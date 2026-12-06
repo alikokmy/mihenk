@@ -289,7 +289,9 @@ export function kur(hedefDizin: string, secenek: KurSecenekleri = {}): KurSonucu
         mcp.mihenk = { type: 'local', command: komut };
       } else {
         delete mcp.mihenk;
-        mcp.servers = { ...(mcp.servers ?? {}), mihenk: { type: 'local', command: komut, codemode: false } };
+        // protocol 'legacy' (2026-12-06): 2.4.5 yeni MCP surumunu yoklar, eski surumdeki mihenk sunucusu yanit vermeyince baglanti 9-20 sn
+        // gecikiyordu (ilk tur defter araclari yok). legacy ile 2 sn; 2.3.2 de kabul ediyor.
+        mcp.servers = { ...(mcp.servers ?? {}), mihenk: { type: 'local', command: komut, codemode: false, protocol: 'legacy' } };
       }
     });
   }
