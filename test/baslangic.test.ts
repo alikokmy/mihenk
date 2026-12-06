@@ -95,7 +95,8 @@ test('KABUL liste calisirken proje degismez', async () => {
   const { p, api } = await ortam();
   try {
     assert.equal((await api('/api/proje', { kok, kur: true })).veri.kurulu, true);
-    assert.equal((await api('/api/sur', {})).kod, 200);
+    assert.equal((await api('/api/sur', {})).kod, 400);
+    assert.equal((await api('/api/sur', { guveniyorum: true })).kod, 200);
     assert.equal((await api('/api/sur')).veri.calisiyor, true);
     assert.equal((await api('/api/proje', { kok: null })).kod, 409);
     assert.equal((await api('/api/durum')).veri.secim, false, 'proje ayni kaldi');

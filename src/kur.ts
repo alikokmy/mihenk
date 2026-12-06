@@ -9,6 +9,7 @@ import { OPENCODE } from './ajanlar.js';
 import { ayarlariOku } from './ayar.js';
 import { t } from './dil.js';
 import { bosDizinleriSil, dosyayiGeriAl, kayitOku, kayitYaz, ozet, yedegiSil, yedekYaz } from './kaldir.js';
+import { projeYolu } from './proje-yolu.js';
 
 export type Arac = 'claude' | 'codex' | 'gemini' | 'antigravity' | 'opencode' | 'kilo' | 'cline' | 'qwen';
 export const ARACLAR: readonly Arac[] = ['claude', 'codex', 'gemini', 'antigravity', 'opencode', 'kilo', 'cline', 'qwen'];
@@ -51,6 +52,7 @@ export function opencodeSurumu(): string | null {
 
 export function kur(hedefDizin: string, secenek: KurSecenekleri = {}): KurSonucu {
   const hedef = resolve(hedefDizin);
+  mkdirSync(hedef, { recursive: true });
   const ayar = ayarlariOku(hedef);
   const araclar = secenek.araclar ?? ARACLAR.filter((a) => ayar[`arac_${a}`] !== false);
   const skiller = ayar.skiller !== false;
@@ -88,7 +90,7 @@ export function kur(hedefDizin: string, secenek: KurSecenekleri = {}): KurSonucu
 
   const yaz = (goreli: string, icerik: string): void => {
     istenen.add(egik(goreli));
-    const yol = join(hedef, goreli);
+    const yol = projeYolu(hedef, egik(goreli), 'dosya');
     if (existsSync(yol) && readFileSync(yol, 'utf8') === icerik) {
       sonuc.degismeyen.push(goreli);
       return;
@@ -101,7 +103,7 @@ export function kur(hedefDizin: string, secenek: KurSecenekleri = {}): KurSonucu
   };
 
   const oku = (goreli: string): string | undefined => {
-    const yol = join(hedef, goreli);
+    const yol = projeYolu(hedef, egik(goreli), 'dosya');
     return existsSync(yol) ? readFileSync(yol, 'utf8') : undefined;
   };
 
@@ -137,7 +139,7 @@ export function kur(hedefDizin: string, secenek: KurSecenekleri = {}): KurSonucu
         const kaynak = join(dosya.parentPath, dosya.name);
         const goreli = join(goreliDizin, d.name, kaynak.slice(join(paket, 'skills', d.name).length + 1));
         const icerik = readFileSync(kaynak);
-        const yol = join(hedef, goreli);
+        const yol = projeYolu(hedef, egik(goreli), 'dosya');
         istenen.add(egik(goreli));
         if (existsSync(yol) && readFileSync(yol).equals(icerik)) {
           sonuc.degismeyen.push(egik(goreli));
@@ -313,7 +315,7 @@ export function kur(hedefDizin: string, secenek: KurSecenekleri = {}): KurSonucu
     // Bu dosya en sonda kendini siler: "(goto) 2>nul & del" kalibi cmd'nin "batch file cannot be found" uyarisini onler.
     // Kaldirma (--cmd-den) bu dosyaya dokunmaz; icerik kurulumun yazdigi gibi degilse cmd de silmez.
     yaz('mihenk-kaldir.cmd', ['@echo off', 'rem mihenk: mihenk\'in bu projeye ekledigi her seyi geri alir; sizin dosyalariniza dokunmaz. Cift tiklayin.',
-      `"${process.execPath}" --disable-warning=ExperimentalWarning "${cli}" kaldir --hedef "%~dp0." --cmd-den`, 'echo.', 'pause', '(goto) 2>nul & del "%~f0"', ''].join('\r\n'));
+      `"${process.execPath}" --disable-warning=ExperimentalWarning "${cli}" kaldir --hedef "%~dp0." --cmd-den`, 'if errorlevel 1 (pause & exit /b 1)', 'echo.', 'pause', '(goto) 2>nul & del "%~f0"', ''].join('\r\n'));
   }
 
   // Esitleme: kayitta olup bu kosuda istenmeyen dosyalar (kapatilan ozellik ya da arac) geri alinir. mihenk.json ayarlarin kendisidir.

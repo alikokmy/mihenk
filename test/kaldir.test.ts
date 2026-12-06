@@ -63,6 +63,26 @@ test('KABUL: bos projede (git yok) kur + kaldir sonrasi proje bayt bayt ayni', (
   assert.ok(s.silinen.includes('AGENTS.md') && s.silinen.includes('mihenk-kaldir.cmd'));
 });
 
+test('kaldırma önizlemesi dosyalara dokunmaz ve temiz kaldırmayla aynı işlemleri gösterir', () => {
+  const kok = doluProje();
+  kur(kok);
+  const kurulu = fotograf(kok);
+  const plan = kaldir(kok, { deneme: true });
+  assert.deepEqual(fotograf(kok), kurulu);
+  const uygulanan = kaldir(kok, { arsivDizini: arsiv() });
+  for (const alan of ['silinen', 'geri_yuklenen', 'ayiklanan'] as const) assert.deepEqual(plan[alan], uygulanan[alan]);
+});
+
+test('kurulum kaydı yoksa adı Mihenk dosyasına benzeyen kullanıcı dosyaları korunur', () => {
+  const kok = yeni();
+  mkdirSync(join(kok, '.agents', 'skills', 'mihenk-kisisel'), { recursive: true });
+  writeFileSync(join(kok, '.agents', 'skills', 'mihenk-kisisel', 'SKILL.md'), 'Kullanıcının kendi skill dosyası.');
+  writeFileSync(join(kok, 'mihenk-isler.ornek.json'), '{"benim":true}');
+  const once = fotograf(kok);
+  assert.deepEqual(kaldir(kok).silinen, []);
+  assert.deepEqual(fotograf(kok), once);
+});
+
 test('KABUL: dolu projede (kendi AGENTS.md, CLAUDE.md, kancasi, ayarlari) kur + kaldir sonrasi her dosya bayt bayt ayni, git temiz', () => {
   const kok = doluProje();
   const once = fotograf(kok);
@@ -160,16 +180,12 @@ test('cift tiklanan mihenk-kaldir.cmd (Windows): proje bayt bayt eski haline don
   assert.deepEqual(fotograf(kok), once);
 });
 
-test('kurulum kaydi olmayan eski kurulum: mihenk parcalari yine cikarilir', () => {
+test('kurulum kaydi olmayan eski kurulumda dosyalar yerinde kalir', () => {
   const kok = doluProje();
   kur(kok);
   rmSync(join(kok, '.mihenk'), { recursive: true, force: true });
+  const once = fotograf(kok);
   const s = kaldir(kok, { arsivDizini: arsiv() });
-  assert.ok(s.birakilan.some((b) => b.includes('kurulum kaydi yok')));
-  assert.doesNotMatch(readFileSync(join(kok, 'AGENTS.md'), 'utf8'), /mihenk/);
-  assert.match(readFileSync(join(kok, 'AGENTS.md'), 'utf8'), /Kendi kurallarim/);
-  assert.ok(!existsSync(join(kok, '.claude', 'skills')));
-  assert.ok(!existsSync(join(kok, 'mihenk-kaldir.cmd')));
-  assert.doesNotMatch(readFileSync(join(kok, '.claude', 'settings.json'), 'utf8'), /kapi-bin/);
-  assert.match(readFileSync(join(kok, '.claude', 'settings.json'), 'utf8'), /echo benim/);
+  assert.ok(s.birakilan.some((b) => /kurulum kaydi yok/i.test(b)));
+  assert.deepEqual(fotograf(kok), once);
 });

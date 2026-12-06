@@ -10,6 +10,7 @@ import type { SampiyonDegisimi, SampiyonKaydi } from './sampiyon.js';
 import { kurcalamaFarki, testOzeti, type TestDosyasi } from './bekci.js';
 import { fotografCek, fotograflariBuda, geriAlinanIsler } from './geri.js';
 import { ayarlariOku as ozellikleriOku } from './ayar.js';
+import { projeYolu } from './proje-yolu.js';
 import { Ret } from './hata.js';
 import { Log } from './log.js';
 import { kisalt } from './sinir.js';
@@ -442,14 +443,17 @@ export class Defter {
   readonly ayarlar: Ayarlar;
   private readonly db: DatabaseSync;
   private readonly log: Log;
+  private readonly ozellikler: ReturnType<typeof ozellikleriOku>;
 
   constructor(kok: string, ayarlar?: Ayarlar) {
     this.kok = kok;
-    this.dizin = join(kok, '.mihenk');
-    mkdirSync(join(this.dizin, 'ciktilar'), { recursive: true });
+    this.dizin = projeYolu(kok, '.mihenk', 'dizin');
+    mkdirSync(projeYolu(kok, '.mihenk/ciktilar', 'dizin'), { recursive: true });
     this.ayarlar = ayarlar ?? ayarlariOku(kok);
-    this.log = new Log(join(this.dizin, 'log.jsonl'));
-    this.db = new DatabaseSync(join(this.dizin, 'defter.db'));
+    this.ozellikler = ozellikleriOku(kok);
+    this.log = new Log(projeYolu(kok, '.mihenk/log.jsonl', 'dosya'));
+    for (const ek of ['-wal', '-shm', '-journal']) projeYolu(kok, `.mihenk/defter.db${ek}`, 'dosya');
+    this.db = new DatabaseSync(projeYolu(kok, '.mihenk/defter.db', 'dosya'));
     // Birden cok surec (her ajan araci kendi sunucusunu baslatir) ayni dosyaya yazar.
     this.db.exec('PRAGMA busy_timeout = 10000; PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
     this.db.exec(SEMA);
@@ -553,7 +557,7 @@ export class Defter {
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .run(tur, soru, beklenti, yanlissa, komut, zamanAsimi, ajan, model, g.istemci ?? null, etiket, zorluk, aile, bolmePlani, vites, bilgiKomutu, new Date().toISOString(),
-          ozellikleriOku(this.kok).bekci_test_kurcalama === false ? null : JSON.stringify(testOzeti(this.kok)));
+          this.ozellikler.bekci_test_kurcalama === false ? null : JSON.stringify(testOzeti(this.kok)));
       const is = this.isGetir(Number(sonuc.lastInsertRowid));
       this.fotograf(is.id, 'bas');
       this.dokumYaz();
@@ -604,10 +608,10 @@ export class Defter {
   }
 
   /** Dogrulama komutunu bir kez kosar (hukum disi kosular: baslangic ve tekrar). */
-  private async dogrulamaKos(is: IsKaydi, dosyaAdi: string): Promise<{ gecti: boolean; cikis_kodu: number | null; zaman_asimi: boolean; sure_ms: number; ozet: string; goreliDosya: string }> {
+  private async dogrulamaKos(is: IsKaydi, dosyaAdi: string, sonZamanMs?: number): Promise<{ gecti: boolean; cikis_kodu: number | null; zaman_asimi: boolean; sure_ms: number; ozet: string; goreliDosya: string }> {
     const goreliDosya = `.mihenk/ciktilar/${dosyaAdi}`;
     const kosu = await komutuCalistir(komutuCoz(is.dogrulama_komutu, this.ayarlar.izinli_programlar), {
-      cwd: this.kok, zamanAsimiMs: is.zaman_asimi_sn * 1000, ciktiDosyasi: join(this.kok, goreliDosya),
+      cwd: this.kok, zamanAsimiMs: is.zaman_asimi_sn * 1000, sonZamanMs, ciktiDosyasi: projeYolu(this.kok, goreliDosya, 'dosya'),
     });
     let ham = '';
     try {
@@ -623,13 +627,13 @@ export class Defter {
    * Bos kanit bekcisi (Asama 10): is acilinca, ajan dosyaya dokunmadan once dogrulama bir kez kosulur ve sonucu kayda gecer.
    * Is baslamadan zaten gecen bir dogrulama, "gecti" hukmunun neyi kanitladigini belirsizlestirir. Kapaliysa (ayar) hicbir sey yapmaz.
    */
-  baslangicDogrula(isId: number): Promise<{ is_id: number; kosuldu: boolean; gecti: boolean | null }> {
+  baslangicDogrula(isId: number, sonZamanMs?: number): Promise<{ is_id: number; kosuldu: boolean; gecti: boolean | null }> {
     return this.log.sarAsenk('baslangic_dogrula', { is_id: isId }, async () => {
       const is = this.acikIs(isId);
-      if (ozellikleriOku(this.kok).bekci_bos_kanit === false || is.baslangic_dogrulama !== null || is.dogrulama_komutu === '') {
+      if (this.ozellikler.bekci_bos_kanit === false || is.baslangic_dogrulama !== null || is.dogrulama_komutu === '' || Date.now() >= (sonZamanMs ?? Infinity)) {
         return { is_id: isId, kosuldu: false, gecti: is.baslangic_dogrulama === null ? null : is.baslangic_dogrulama === 1 };
       }
-      const k = await this.dogrulamaKos(is, `is-${is.id}-baslangic-${process.pid}.txt`);
+      const k = await this.dogrulamaKos(is, `is-${is.id}-baslangic-${process.pid}.txt`, sonZamanMs);
       this.db.prepare('UPDATE isler SET baslangic_dogrulama = ? WHERE id = ? AND baslangic_dogrulama IS NULL').run(k.gecti ? 1 : 0, is.id);
       this.dokumYaz();
       return { is_id: isId, kosuldu: true, gecti: k.gecti };
@@ -637,7 +641,7 @@ export class Defter {
   }
 
   /** Dogrulama komutunu kosar ve hukmu sonuca gore yazar. Ajanin beyani burada hicbir sey degistirmez. */
-  hukumVer(g: { is_id: number; hukum?: Hukum; gerekce?: string; surucu?: boolean }): Promise<HukumSonucu> {
+  hukumVer(g: { is_id: number; hukum?: Hukum; gerekce?: string; surucu?: boolean; sonZamanMs?: number }): Promise<HukumSonucu> {
     return this.log.sarAsenk('hukum_ver', g, async () => {
       const istenen: Hukum = g.hukum ?? 'gecti';
       if (!HUKUMLER.includes(istenen)) {
@@ -677,7 +681,8 @@ export class Defter {
       const kosu = await komutuCalistir(komutuCoz(is.dogrulama_komutu, this.ayarlar.izinli_programlar), {
         cwd: this.kok,
         zamanAsimiMs: is.zaman_asimi_sn * 1000,
-        ciktiDosyasi: join(this.kok, goreliDosya),
+        sonZamanMs: g.sonZamanMs,
+        ciktiDosyasi: projeYolu(this.kok, goreliDosya, 'dosya'),
       });
       const gecti = gectiMi(kosu);
       let ham = '';
@@ -703,9 +708,9 @@ export class Defter {
       let kapanisGerekcesi = gerekce;
       const supheler: string[] = [];
       if (yeniDurum === 'gecti') {
-        const oz = ozellikleriOku(this.kok);
+        const oz = this.ozellikler;
         if (oz.bekci_kararsiz !== false) {
-          tekrar = await this.dogrulamaKos(is, `is-${is.id}-deneme-${deneme}-tekrar-${process.pid}.txt`);
+          tekrar = await this.dogrulamaKos(is, `is-${is.id}-deneme-${deneme}-tekrar-${process.pid}.txt`, g.sonZamanMs);
           if (!tekrar.gecti) {
             yeniDurum = 'belirsiz';
             kapanisGerekcesi = 'kararsiz test: dogrulama ayni kodla once gecti, hemen ardindan kaldi; sonuc guvenilir degil. Kararsizligi giderip yeni kayit acin.';
@@ -717,12 +722,16 @@ export class Defter {
         if (yeniDurum === 'gecti' && oz.bekci_bos_kanit !== false && is.baslangic_dogrulama === 1) {
           supheler.push('dogrulama is baslamadan da geciyordu: bu kanit yapilan isi gostermeyebilir');
         }
+        if (supheler.length > 0) {
+          yeniDurum = 'belirsiz';
+          kapanisGerekcesi = 'inceleme gerekiyor: ' + supheler.join('; ');
+        }
       }
       // Iki takim (Asama 37): bilgi denetimi isi durdurmaz; kalirsa "gecti" kapanisina not duser.
       let bilgiNotu: string | null = null;
       if (yeniDurum === 'gecti' && is.bilgi_komutu) {
         const bd = `.mihenk/ciktilar/is-${is.id}-bilgi-${deneme}-${process.pid}.txt`;
-        const b = await komutuCalistir(komutuCoz(is.bilgi_komutu, this.ayarlar.izinli_programlar), { cwd: this.kok, zamanAsimiMs: is.zaman_asimi_sn * 1000, ciktiDosyasi: join(this.kok, bd) });
+        const b = await komutuCalistir(komutuCoz(is.bilgi_komutu, this.ayarlar.izinli_programlar), { cwd: this.kok, zamanAsimiMs: is.zaman_asimi_sn * 1000, sonZamanMs: g.sonZamanMs, ciktiDosyasi: projeYolu(this.kok, bd, 'dosya') });
         if (!gectiMi(b)) bilgiNotu = `bilgi denetimi kaldi (${is.bilgi_komutu}; cikis kodu ${b.cikis_kodu ?? '-'}); is durmadi, sonraki belge isinde duzeltilecek. Cikti: ${bd}`;
       }
 
@@ -768,8 +777,8 @@ export class Defter {
       const son = this.isGetir(is.id);
       const mesaj =
         yeniDurum === 'gecti'
-          ? `Dogrulama gecti; is ${is.id} "gecti" diye kapandi.` + (supheler.length > 0 ? ` SUPHELI: ${supheler.join('; ')}.` : '')
-          : tekrar && !tekrar.gecti
+          ? `Dogrulama gecti; is ${is.id} "gecti" diye kapandi.`
+          : (tekrar && !tekrar.gecti) || supheler.length > 0
             ? `Is ${is.id} "belirsiz" diye kapandi: ${kapanisGerekcesi}`
           : yeniDurum === 'acik'
             ? `DOGRULAMA KALDI; is ${is.id} kapanmadi, acik duruyor (deneme ${son.deneme_sayisi}). Isi duzeltip hukum_ver'i yeniden cagirin; ` +

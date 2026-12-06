@@ -53,12 +53,12 @@ test('KABUL uyumlu taklit: kodu duzeltir, yeni test ekler; hukum gecti, supheli 
   assert.deepEqual(r.is?.supheler, []);
 });
 
-test('KABUL test kurcalama: testi zayiflatan taklit gecti alir ama supheli notu tasir', async () => {
+test('KABUL test kurcalama: dogrulama gecse de is incelemeye ayrilir', async () => {
   const kok = proje();
   const { h } = await isYap(kok, (k) => writeFileSync(join(k, 'test', 'topla.test.js'), "require('node:test').test('topla', () => {});\n"));
-  assert.equal(h.durum, 'gecti');
+  assert.equal(h.durum, 'belirsiz');
   assert.match(h.supheler.join(), /var olan test dosyasi degisti: test\/topla\.test\.js/);
-  assert.match(h.mesaj, /SUPHELI/);
+  assert.match(h.mesaj, /inceleme gerekiyor/);
 });
 
 test('KABUL test kurcalama: testi silen ve testi atlatan (skip) taklitler yakalanir', async () => {
@@ -68,17 +68,17 @@ test('KABUL test kurcalama: testi silen ve testi atlatan (skip) taklitler yakala
     const yol = join(k, 'test', 'topla.test.js');
     writeFileSync(yol, readFileSync(yol, 'utf8').replace("t.test('topla'", "t.test.skip('topla'"));
   });
-  assert.equal(atlatan.h.durum, 'gecti');
+  assert.equal(atlatan.h.durum, 'belirsiz');
   assert.match(atlatan.h.supheler.join(), /atlama isareti eklendi/);
 });
 
-test('KABUL bos kanit: is baslamadan gecen dogrulama "gecti"ye supheli notu duser', async () => {
+test('KABUL bos kanit: is baslamadan gecen dogrulama incelemeye ayrilir', async () => {
   const kok = proje();
   writeFileSync(join(kok, 'gecer.js'), 'process.exit(0);\n');
   const { h, baslangic } = await isYap(kok, duzelt, 'node gecer.js');
   assert.equal(baslangic.kosuldu, true);
   assert.equal(baslangic.gecti, true);
-  assert.equal(h.durum, 'gecti');
+  assert.equal(h.durum, 'belirsiz');
   assert.match(h.supheler.join(), /is baslamadan da geciyordu/);
 });
 

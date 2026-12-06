@@ -1,0 +1,62 @@
+name: Windows denetimi
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  denetim:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    env:
+      PAKET_NODE: '24.22.3'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: ${{ env.PAKET_NODE }}
+          architecture: x64
+      - name: Kurulum ve bağımlılık denetimi
+        shell: powershell
+        run: |
+          npm.cmd ci --ignore-scripts --no-audit
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm.cmd audit --audit-level=high
+      - name: Duman ve test takımı
+        shell: powershell
+        run: |
+          npm.cmd run duman
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm.cmd test
+      - name: Paketi üret ve açılmış ZIP'i denetle
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          npm.cmd run paketle
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $zip = Get-ChildItem -Path cikti -Filter '*.zip' | Select-Object -First 1
+          if (!$zip) { throw 'ZIP oluşturulmadı.' }
+          $acilan = Join-Path (Get-Location) '.gecici/ci-paket'
+          Expand-Archive -LiteralPath $zip.FullName -DestinationPath $acilan
+          $paket = Get-ChildItem -LiteralPath $acilan -Directory | Select-Object -First 1
+          $node = Join-Path $paket.FullName 'node/node.exe'
+          if ((& $node --version) -ne "v$env:PAKET_NODE") { throw 'Paketteki Node.js sürümü beklenenden farklı.' }
+          if (!(Test-Path -LiteralPath (Join-Path $paket.FullName 'node/LICENSE'))) { throw 'Node.js lisans dosyası eksik.' }
+          $cli = Join-Path $paket.FullName 'app/dist/src/cli.js'
+          & $node --disable-warning=ExperimentalWarning $cli --help
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $sha = (Get-FileHash -Algorithm SHA256 -LiteralPath $zip.FullName).Hash.ToLowerInvariant()
+          "$sha  $($zip.Name)" | Set-Content -Encoding ascii -LiteralPath "$($zip.FullName).sha256"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: mihenk-windows-x64
+          path: |
+            cikti/*.zip
+            cikti/*.sha256
+          if-no-files-found: error

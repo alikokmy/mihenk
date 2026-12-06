@@ -16,6 +16,17 @@ function retBekle(f: () => unknown, kod: string): void {
   assert.throws(f, (e: unknown) => e instanceof Ret && e.kod === kod, `beklenen ret: ${kod}`);
 }
 
+test('doğrulama süresi önceden dolduysa komut başlamaz', async () => {
+  const kok = gecici();
+  const k = await komutuCalistir(komutuCoz('node --version', VARSAYILAN_IZINLI), {
+    cwd: kok, zamanAsimiMs: 5_000, sonZamanMs: Date.now() - 1, ciktiDosyasi: join(kok, 'sonuc.txt'),
+  });
+  assert.equal(k.zaman_asimi, true);
+  assert.equal(k.cikis_kodu, null);
+  assert.match(k.baslatma_hatasi ?? '', /baslatilmadi/);
+  assert.equal(readFileSync(k.cikti_dosyasi, 'utf8'), '');
+});
+
 test('komut cozumu: izinli program ve arguman ayrilir', () => {
   const c = komutuCoz('node --test "dist/test/a b.js" x', VARSAYILAN_IZINLI);
   assert.equal(c.program, 'node');

@@ -1,9 +1,9 @@
-// Dogruluk bekcileri (Asama 10): test kurcalama ve bos kanit icin yardimcilar. Bekciler hukmu engellemez, "supheli" notu duser:
-// yeni test eklemek ya da testi gercekten duzeltmek mesru olabilir; karar kullaniciya (ve oneri hesabina) gorunur kalir.
+// Dogruluk bekcileri (Asama 10): test kurcalama ve bos kanit icin yardimcilar. Supheli sonuc incelemeye ayrilir.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { projeYolu } from './proje-yolu.js';
 
 /** Test ya da beklenen cikti sayilan yollar (dil bagimsiz yaygin adlandirmalar). */
 export const TEST_DOSYASI =
@@ -53,10 +53,10 @@ export function projeDosyalari(kok: string): string[] {
 
 /** Projedeki test dosyalarinin ozeti ve atlama isareti sayisi. */
 export function testOzeti(kok: string): Record<string, TestDosyasi> {
-  const sonuc: Record<string, TestDosyasi> = {};
+  const sonuc = Object.create(null) as Record<string, TestDosyasi>;
   for (const yol of projeDosyalari(kok).filter((y) => TEST_DOSYASI.test(y) && !/^(\.mihenk|node_modules)\//.test(y)).slice(0, SINIR)) {
     try {
-      const tam = join(kok, yol);
+      const tam = projeYolu(kok, yol, 'dosya');
       if (!statSync(tam).isFile()) continue;
       const icerik = readFileSync(tam);
       sonuc[yol] = { ozet: createHash('sha256').update(icerik).digest('hex'), atla: (icerik.toString('utf8').match(ATLA) ?? []).length };

@@ -51,7 +51,14 @@ test('KABUL guvenlik: yalniz 127.0.0.1; anahtarsiz ve yabanci Host reddedilir', 
     assert.equal((await istek(p.port, '/api/durum', { anahtar: 'yanlis' })).kod, 403, 'yanlis anahtar');
     assert.equal((await istek(p.port, '/api/durum', { anahtar: p.anahtar, host: 'kotu.example:80' })).kod, 403, 'yabanci Host (DNS yeniden baglama)');
     assert.equal((await istek(p.port, '/')).kod, 403, 'sayfa da anahtarsiz acilmaz');
-    assert.equal((await istek(p.port, `/?anahtar=${p.anahtar}`)).kod, 200);
+    const acilis = await fetch(p.url, { redirect: 'manual' });
+    assert.equal(acilis.status, 303);
+    assert.equal(acilis.headers.get('location'), '/');
+    const cerez = acilis.headers.get('set-cookie')!;
+    assert.match(cerez, /HttpOnly; SameSite=Strict/);
+    assert.equal((await fetch(new URL('/', p.url), { headers: { cookie: cerez.split(';')[0]! } })).status, 200);
+    assert.equal((await fetch(p.url, { redirect: 'manual' })).status, 403, 'açılış tek kullanımlık');
+    assert.equal((await istek(p.port, '/api/ayar', { anahtar: p.anahtar, yontem: 'POST', govde: { deger: 'a'.repeat(1_000_000) } })).kod, 413);
     assert.equal((await istek(p.port, '/api/durum', { anahtar: p.anahtar })).kod, 200);
   } finally {
     await p.kapat();

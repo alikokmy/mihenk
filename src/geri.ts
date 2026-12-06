@@ -6,6 +6,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmdirSync, statSync, 
 import { dirname, join } from 'node:path';
 import { projeDosyalari } from './bekci.js';
 import { t } from './dil.js';
+import { goreliYolMu, projeYolu } from './proje-yolu.js';
 
 /** Bundan buyuk dosyalar fotografa girmez (geri alinamaz; atlananlar listesine yazilir). */
 const EN_BUYUK = 5 * 1024 * 1024;
@@ -33,26 +34,37 @@ export interface GeriAlmaSonucu {
   deneme: boolean;
 }
 
-const dizin = (kok: string): string => join(kok, '.mihenk', 'geri');
-const nesneYolu = (kok: string, ozet: string): string => join(kok, '.mihenk', 'nesneler', ozet.slice(0, 2), ozet);
-const fotografYolu = (kok: string, isId: number, an: 'bas' | 'son'): string => join(dizin(kok), `is-${isId}-${an}.json`);
+const dizin = (kok: string): string => projeYolu(kok, '.mihenk/geri', 'dizin');
+const SHA256 = /^[a-f0-9]{64}$/;
+const nesneYolu = (kok: string, ozet: string): string => projeYolu(kok, `.mihenk/nesneler/${ozet.slice(0, 2)}/${ozet}`, 'dosya');
+const fotografYolu = (kok: string, isId: number, an: 'bas' | 'son'): string => projeYolu(kok, `.mihenk/geri/is-${isId}-${an}.json`, 'dosya');
 const ozetle = (b: Buffer): string => createHash('sha256').update(b).digest('hex');
 
 function hedefDisi(yol: string): boolean {
-  return /^(\.mihenk|\.git|node_modules)(\/|$)/.test(yol);
+  return !goreliYolMu(yol) || /^(\.mihenk|\.git|node_modules)(\/|$)/i.test(yol);
+}
+
+function fotografOku(yol: string): Fotograf {
+  const f = JSON.parse(readFileSync(yol, 'utf8')) as Fotograf | null;
+  if (!f || !f.dosyalar || typeof f.dosyalar !== 'object' || Array.isArray(f.dosyalar) ||
+      !Array.isArray(f.atlanan) || f.atlanan.some((g) => typeof g !== 'string') ||
+      Object.entries(f.dosyalar).some(([g, o]) => hedefDisi(g) || typeof o !== 'string' || !SHA256.test(o))) {
+    throw new Error(t('g_fotograf_gecersiz'));
+  }
+  return { ...f, dosyalar: Object.assign(Object.create(null), f.dosyalar) };
 }
 
 /** Projenin fotografini alir ve kaydeder. Var olan fotograf ezilmez (is basina bir kez). */
 export function fotografCek(kok: string, isId: number, an: 'bas' | 'son'): Fotograf {
   const yol = fotografYolu(kok, isId, an);
-  if (existsSync(yol)) return JSON.parse(readFileSync(yol, 'utf8')) as Fotograf;
-  const f: Fotograf = { zaman: new Date().toISOString(), dosyalar: {}, atlanan: [] };
+  if (existsSync(yol)) return fotografOku(yol);
+  const f: Fotograf = { zaman: new Date().toISOString(), dosyalar: Object.create(null), atlanan: [] };
   for (const g of projeDosyalari(kok)) {
     if (hedefDisi(g)) continue;
-    const tam = join(kok, g);
-    // Git'in listesinde olup diskte olmayan (silinmis) dosya fotografta "yok"tur, atlanan degil.
-    if (!existsSync(tam)) continue;
     try {
+      const tam = projeYolu(kok, g, 'dosya');
+      // Git'in listesinde olup diskte olmayan dosya fotografta yoktur.
+      if (!existsSync(tam)) continue;
       const st = statSync(tam);
       if (!st.isFile()) continue;
       if (st.size > EN_BUYUK) {
@@ -99,17 +111,22 @@ export function fotograflariBuda(kok: string, sakla: number): number[] {
   const kullanilan = new Set<string>();
   for (const a of readdirSync(d).filter((x) => /^is-\d+-(bas|son)\.json$/.test(x))) {
     try {
-      for (const o of Object.values((JSON.parse(readFileSync(join(d, a), 'utf8')) as Fotograf).dosyalar)) kullanilan.add(o);
+      const yol = projeYolu(kok, `.mihenk/geri/${a}`, 'dosya');
+      for (const o of Object.values(fotografOku(yol).dosyalar)) kullanilan.add(o);
     } catch {
       // bozuk fotograf: iceriklerini korumak icin temizlik durur
       return silinecek;
     }
   }
-  const nesneler = join(kok, '.mihenk', 'nesneler');
+  const nesneler = projeYolu(kok, '.mihenk/nesneler', 'dizin');
   if (existsSync(nesneler)) {
-    for (const alt of readdirSync(nesneler)) {
+    for (const g of readdirSync(nesneler, { withFileTypes: true })) {
+      const alt = g.name;
+      if (!g.isDirectory() || !/^[a-f0-9]{2}$/.test(alt)) continue;
       const ad = join(nesneler, alt);
-      for (const n of readdirSync(ad)) if (!kullanilan.has(n)) unlinkSync(join(ad, n));
+      for (const n of readdirSync(ad, { withFileTypes: true })) {
+        if (n.isFile() && SHA256.test(n.name) && !kullanilan.has(n.name)) unlinkSync(join(ad, n.name));
+      }
       if (readdirSync(ad).length === 0) rmdirSync(ad);
     }
   }
@@ -128,22 +145,14 @@ export function geriAlinanIsler(kok: string): Set<number> {
     const m = /^is-(\d+)-geri-alindi-\d+\.json$/.exec(ad);
     if (!m) continue;
     try {
-      const r = JSON.parse(readFileSync(join(d, ad), 'utf8')) as GeriAlmaSonucu;
+      const yol = projeYolu(kok, `.mihenk/geri/${ad}`, 'dosya');
+      const r = JSON.parse(readFileSync(yol, 'utf8')) as GeriAlmaSonucu;
       if (r.geri_yuklenen.length + r.silinen.length + r.geri_getirilen.length > 0) s.add(Number(m[1]));
     } catch {
       // bozuk kayit sayilmaz
     }
   }
   return s;
-}
-
-function mevcutOzet(kok: string, g: string): string | null {
-  const tam = join(kok, g);
-  try {
-    return statSync(tam).isFile() ? ozetle(readFileSync(tam)) : null;
-  } catch {
-    return null;
-  }
 }
 
 /**
@@ -157,8 +166,8 @@ export function geriAl(kok: string, isId: number, o: { deneme?: boolean } = {}):
   if (!existsSync(fotografYolu(kok, isId, 'son'))) {
     throw new Error(t('g_acik', { id: isId }));
   }
-  const bas = JSON.parse(readFileSync(fotografYolu(kok, isId, 'bas'), 'utf8')) as Fotograf;
-  const son = JSON.parse(readFileSync(fotografYolu(kok, isId, 'son'), 'utf8')) as Fotograf;
+  const bas = fotografOku(fotografYolu(kok, isId, 'bas'));
+  const son = fotografOku(fotografYolu(kok, isId, 'son'));
   const s: GeriAlmaSonucu = { is_id: isId, geri_yuklenen: [], silinen: [], geri_getirilen: [], cakisan: [], atlanan: [...new Set([...bas.atlanan, ...son.atlanan])], deneme: o.deneme === true };
   const yollar = [...new Set([...Object.keys(bas.dosyalar), ...Object.keys(son.dosyalar)])].sort();
   const silinecekDizinler = new Set<string>();
@@ -167,21 +176,39 @@ export function geriAl(kok: string, isId: number, o: { deneme?: boolean } = {}):
     const e = son.dosyalar[g] ?? null;
     if (b === e) continue; // is bu dosyaya dokunmadi
     if (s.atlanan.includes(g)) continue;
-    const simdi = mevcutOzet(kok, g);
+    let tam: string;
+    let simdi: string | null;
+    try {
+      tam = projeYolu(kok, g, 'dosya');
+      simdi = existsSync(tam) ? ozetle(readFileSync(tam)) : null;
+    } catch {
+      s.cakisan.push(g);
+      continue;
+    }
     if (simdi === b) continue; // zaten isten onceki halinde
     if (simdi !== e) {
       s.cakisan.push(g);
       continue;
     }
-    const tam = join(kok, g);
     if (b === null) {
       if (!s.deneme) unlinkSync(tam);
       s.silinen.push(g);
       silinecekDizinler.add(dirname(g));
     } else {
+      let icerik: Buffer;
+      try {
+        icerik = readFileSync(nesneYolu(kok, b));
+        if (ozetle(icerik) !== b) {
+          s.atlanan.push(g);
+          continue;
+        }
+      } catch {
+        s.atlanan.push(g);
+        continue;
+      }
       if (!s.deneme) {
         mkdirSync(dirname(tam), { recursive: true });
-        writeFileSync(tam, readFileSync(nesneYolu(kok, b)));
+        writeFileSync(tam, icerik, { flag: e === null ? 'wx' : 'w' });
       }
       (e === null ? s.geri_getirilen : s.geri_yuklenen).push(g);
     }
@@ -192,7 +219,7 @@ export function geriAl(kok: string, isId: number, o: { deneme?: boolean } = {}):
     for (const d of [...silinecekDizinler].sort((a, b) => b.length - a.length)) {
       for (let x = d; x && x !== '.' && !basDizinleri.has(x); x = dirname(x) === '.' ? '' : dirname(x).replace(/\\/g, '/')) {
         try {
-          const tam = join(kok, x);
+          const tam = projeYolu(kok, x.replace(/\\/g, '/'), 'dizin');
           if (existsSync(tam) && readdirSync(tam).length === 0) rmdirSync(tam);
           else break;
         } catch {
@@ -200,7 +227,8 @@ export function geriAl(kok: string, isId: number, o: { deneme?: boolean } = {}):
         }
       }
     }
-    writeFileSync(join(dizin(kok), `is-${isId}-geri-alindi-${Date.now()}.json`), JSON.stringify(s));
+    const yol = projeYolu(kok, `.mihenk/geri/is-${isId}-geri-alindi-${Date.now()}.json`, 'dosya');
+    writeFileSync(yol, JSON.stringify(s), { flag: 'wx' });
   }
   return s;
 }

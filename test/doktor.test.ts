@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { doktor, hataPaketi, temizle } from '../src/doktor.js';
+import { doktor, hataPaketi } from '../src/doktor.js';
 import { kur } from '../src/kur.js';
 
 const CLI = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'cli.js');
@@ -100,8 +100,8 @@ test('KABUL hata paketi: ev dizini yolu, kullanici adi, e-posta ve anahtarlar te
     assert.ok(!icerik.includes(gizli), gizli);
   }
   assert.match(icerik, /== doktor ==/);
-  assert.match(icerik, /~/);
-  assert.equal(temizle('"password": "x"'), '"password": "<gizli>"');
+  assert.match(icerik, /kurulum: tamam/);
+  assert.ok(!icerik.includes('ornek'), 'serbest metinli günlük pakete alınmaz');
 });
 
 test('doktor OpenCode: iki bicim (mcp.mihenk, mcp.servers.mihenk) TAMAM; komutsuz kayit SORUN', () => {

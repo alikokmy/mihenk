@@ -1,16 +1,15 @@
 // Komutsuz is (Asama 32): kodlama bilmeyen kullanici "isin bittigini gosteren komut" yazamaz. Bu durumda is iki adimda yurur:
 // 1. HAZIRLIK: ajan isi yapmadan yalniz kabul testini yazar ve testi kosan komutu bildirir. Surucu denetler: yalniz test dosyalari
 //    degismis olmali, komut izin listesinde olmali ve test simdi KALMALI (is yapilmadan gecen test isi olcmuyor demektir).
-// 2. Is kaydi bu komutla acilir. Kayit acilirken test dosyalarinin ozeti alinir; ajan isi yaparken testi degistirirse "gecti" hukmu
-//    supheli notu tasir (test kurcalama bekcisi, Asama 10).
+// 2. Is kaydi bu komutla acilir. Kayit acilirken test dosyalarinin ozeti alinir. Ajan testi degistirirse sonuc incelemeye ayrilir.
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import type { AjanTanimi } from './ajanlar.js';
 import { projeDosyalari, TEST_DOSYASI } from './bekci.js';
 import { t } from './dil.js';
 import { gectiMi, komutuCalistir, komutuCoz } from './dogrulama.js';
 import { kayitOku } from './kaldir.js';
+import { projeYolu } from './proje-yolu.js';
 
 export interface HazirlikKosusu {
   son_metin: string;
@@ -41,7 +40,7 @@ function fotograf(kok: string): Map<string, string> {
   for (const y of projeDosyalari(kok)) {
     if (ARAC_KLASORU.test(y) || kurulan.has(y)) continue;
     try {
-      m.set(y, createHash('sha256').update(readFileSync(join(kok, y))).digest('hex'));
+      m.set(y, createHash('sha256').update(readFileSync(projeYolu(kok, y, 'dosya'))).digest('hex'));
     } catch {
       // okunamayan dosya atlanir
     }
@@ -89,6 +88,7 @@ export async function testOnceYazdir(o: {
   izinli: readonly string[];
   ciktiDosyasi: string;
   dogrulamaCiktisi: string;
+  sonZamanMs?: number;
   kosucu: (tanim: AjanTanimi, istem: string) => Promise<HazirlikKosusu>;
 }): Promise<TestOnceSonucu> {
   const once = fotograf(o.kok);
@@ -108,7 +108,7 @@ export async function testOnceYazdir(o: {
   } catch (e) {
     return { tamam: false, neden: t('to_komut_red', { komut, neden: e instanceof Error ? e.message.split('\n')[0]! : String(e) }), test_dosyalari: testler, kosu };
   }
-  const k = await komutuCalistir(cozulmus, { cwd: o.kok, zamanAsimiMs: (o.is.zaman_asimi_sn ?? 120) * 1000, ciktiDosyasi: o.dogrulamaCiktisi });
+  const k = await komutuCalistir(cozulmus, { cwd: o.kok, zamanAsimiMs: (o.is.zaman_asimi_sn ?? 120) * 1000, sonZamanMs: o.sonZamanMs, ciktiDosyasi: o.dogrulamaCiktisi });
   if (gectiMi(k)) return { tamam: false, neden: t('to_test_geciyor', { komut }), test_dosyalari: testler, kosu };
   return { tamam: true, komut, test_dosyalari: testler, kosu };
 }

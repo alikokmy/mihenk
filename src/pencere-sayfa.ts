@@ -41,14 +41,13 @@ details summary{cursor:pointer;color:var(--soluk)}
 <section id="ayarlar" hidden></section><section id="oneri" hidden></section>
 </main>
 <script>
-const ANAHTAR = new URLSearchParams(location.search).get('anahtar') || '';
 let M = {}; let D = null;
 const $ = (id) => document.getElementById(id);
 const koy = (yer, ...c) => yer.replaceChildren(...c.filter(Boolean)); // null ogeler sayfaya 'null' yazisi olarak dusmesin
 const el = (ad, ozellik = {}, ...cocuklar) => { const e = document.createElement(ad); for (const [k, v] of Object.entries(ozellik)) { if (k === 'metin') e.textContent = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v); } for (const c of cocuklar) if (c) e.append(c); return e; };
 const m = (k, d = {}) => (M[k] || k).replace(/\\{([a-z_]+)\\}/g, (_, a) => (a in d ? String(d[a]) : '{' + a + '}'));
 async function api(yol, govde) {
-  const r = await fetch(yol, { method: govde === undefined ? 'GET' : 'POST', headers: { 'x-mihenk-anahtar': ANAHTAR, 'content-type': 'application/json' }, body: govde === undefined ? undefined : JSON.stringify(govde) });
+  const r = await fetch(yol, { method: govde === undefined ? 'GET' : 'POST', headers: { 'content-type': 'application/json' }, body: govde === undefined ? undefined : JSON.stringify(govde) });
   const j = await r.json(); if (!r.ok) throw new Error(j.hata || r.status); return j;
 }
 // Sayi kutusu: bos -> null; ondalik izinli ise adim 0.01 (Asama 30).
@@ -112,14 +111,26 @@ async function durumCiz(yer) {
   koy(yer, el('b', { metin: m('p_durum_baslik') }), ...satirlar.map((x) => el('div', { class: 'durum-satir', 'data-durum': x.kimlik },
     el('span', { class: 'durum-etiket durum-' + x.durum, metin: x.durum === 'tamam' ? '✓' : x.durum === 'sorun' ? '✗' : 'ℹ' }),
     el('div', {}, el('div', { metin: x.metin }), x.cozum && x.durum !== 'tamam' ? el('div', { class: 'soluk', metin: x.cozum }) : null))),
-    el('button', { class: 'dugme ikincil kucuk', 'data-eylem': 'hata-paketi', metin: m('p_hata_paketi'), onclick: async () => { try { const r = await api('/api/hata-paketi', {}); ileti(sonuc, r.yol); } catch (e) { ileti(sonuc, m('p_hata', { hata: e.message }), true); } } }), sonuc);
+    el('button', { class: 'dugme ikincil kucuk', 'data-eylem': 'hata-paketi', metin: m('p_hata_paketi'), onclick: async () => { try { const r = await api('/api/hata-paketi', {}); koy(sonuc, el('p', { metin: r.yol }), el('pre', { metin: r.onizleme })); } catch (e) { ileti(sonuc, m('p_hata', { hata: e.message }), true); } } }), sonuc);
 }
 
 function projeCiz() {
   const s = $('proje'); const sonuc = el('div', { class: 'ileti' }); const o = D.ozet; const durumKarti = el('div', { class: 'kart', id: 'durum' });
   const kaldirKutusu = el('div', { class: 'satir', hidden: '' });
   const dahil = el('input', { type: 'checkbox', id: 'defter-dahil' });
-  kaldirKutusu.append(el('button', { class: 'dugme tehlike', 'data-eylem': 'kaldir-eminim', metin: m('p_eminim'), onclick: async () => { try { const r = await api('/api/kaldir', { onay: true, defter_dahil: dahil.checked }); ileti(sonuc, r.defter); await yukle(); } catch (e) { ileti(sonuc, m('p_hata', { hata: e.message }), true); } } }),
+  const plan = el('div', { class: 'onizleme' });
+  const kaldirOnayi = el('button', { class: 'dugme tehlike', 'data-eylem': 'kaldir-eminim', metin: m('p_eminim'), onclick: async () => { try { const r = await api('/api/kaldir', { onay: true, defter_dahil: dahil.checked }); ileti(sonuc, r.defter); await yukle(); } catch (e) { ileti(sonuc, m('p_hata', { hata: e.message }), true); } } });
+  const kaldirmaPlani = async () => {
+    kaldirOnayi.disabled = true;
+    try {
+      const r = await api('/api/kaldir', { deneme: true, defter_dahil: dahil.checked });
+      const satirlar = [...r.silinen.map((yol) => m('p_onizleme_silinecek', { yol })), ...r.geri_yuklenen.map((yol) => m('p_onizleme_yuklenecek', { yol })), ...r.ayiklanan.map((yol) => m('p_kaldir_ayiklanacak', { yol })), ...r.birakilan];
+      koy(plan, el('p', { metin: r.defter }), el('ul', {}, ...satirlar.map((metin) => el('li', { metin }))));
+      kaldirOnayi.disabled = false;
+    } catch (e) { ileti(plan, m('p_hata', { hata: e.message }), true); }
+  };
+  dahil.onchange = kaldirmaPlani;
+  kaldirKutusu.append(plan, kaldirOnayi,
     el('button', { class: 'dugme ikincil', metin: m('p_vazgec'), onclick: () => kaldirKutusu.hidden = true }), el('label', {}, dahil, document.createTextNode(' ' + m('p_defter_dahil'))));
   koy(s, 
     el('div', { class: 'kart' }, el('p', { metin: D.proje.kurulu ? m('p_kurulu') : m('p_kurulu_degil') }),
@@ -127,7 +138,7 @@ function projeCiz() {
     el('div', { class: 'kart' }, el('p', { class: 'soluk', metin: m('p_kur_aciklama') }),
       el('button', { class: 'dugme', 'data-eylem': 'kur', metin: m('p_kur'), onclick: async () => { try { const r = await api('/api/kur', {}); ileti(sonuc, m('p_kaydedildi') + ' (' + r.yazilan + '/' + r.degismeyen + ')' + (r.uyarilar.length ? ' ' + r.uyarilar.join(' ') : '')); await yukle(); } catch (e) { ileti(sonuc, m('p_hata', { hata: e.message }), true); } } })),
     el('div', { class: 'kart' }, el('p', { class: 'soluk', metin: m('p_kaldir_aciklama') }),
-      el('button', { class: 'dugme ikincil', 'data-eylem': 'kaldir', metin: m('p_kaldir'), onclick: () => kaldirKutusu.hidden = false }), kaldirKutusu),
+      el('button', { class: 'dugme ikincil', 'data-eylem': 'kaldir', metin: m('p_kaldir'), onclick: () => { kaldirKutusu.hidden = false; void kaldirmaPlani(); } }), kaldirKutusu),
     sonuc, durumKarti);
   durumCiz(durumKarti);
 }
@@ -204,7 +215,15 @@ async function listeCiz() {
   const kaydet = async () => { const r = await api('/api/liste', { isler, ajan: ajan.value, liste_ayarlari: la }); uyarilariGoster(r.uyarilar); };
   const baslat = el('button', { class: 'dugme', 'data-eylem': 'baslat', metin: m('p_baslat') });
   const durdur = el('button', { class: 'dugme ikincil', metin: m('p_durdur'), onclick: () => api('/api/sur/durdur', {}) });
-  baslat.onclick = async () => { try { await kaydet(); await api('/api/sur', {}); izle(); } catch (e) { ileti(sonuc, m('p_hata', { hata: e.message }), true); } };
+  baslat.onclick = async () => {
+    const saklama = la.saklama || D.ayarlar.find((a) => a.ad === 'saklama')?.deger;
+    const komutlar = isler.map((is) => is.dogrulama_komutu).filter(Boolean);
+    const ozet = m('p_sur_onizleme', { arac: ajan.value || m('p_ajan_otomatik'), proje: D.proje.kok, denetim: komutlar.slice(0, 6).join(', ') || m('p_sur_uretilen_test') });
+    if (!confirm(m('p_sur_guven') + '\\n\\n' + ozet)) return;
+    const gonder = saklama === 'yerel_gonder' && confirm(m('p_sur_gonder'));
+    try { await kaydet(); await api('/api/sur', { guveniyorum: true, gonder }); izle(); }
+    catch (e) { ileti(sonuc, m('p_hata', { hata: e.message }), true); }
+  };
   let izleyici;
   // Islerin durumu duz dille (Asama 32); teknik kayit "Ayrintili kayit" altinda kalir.
   const durumKarti = el('div', { class: 'kart', id: 'islerin-durumu' });
@@ -239,7 +258,7 @@ async function listeCiz() {
 
 async function defterCiz() {
   const s = $('defter'); const isler = await api('/api/isler');
-  const ust = el('div', { class: 'satir' }, el('a', { class: 'dugme ikincil', href: '/rapor?anahtar=' + ANAHTAR, target: '_blank', metin: m('p_rapor_ac') }), el('button', { class: 'dugme ikincil', metin: m('p_yenile'), onclick: () => defterCiz() }));
+  const ust = el('div', { class: 'satir' }, el('a', { class: 'dugme ikincil', href: '/rapor', target: '_blank', rel: 'noopener', metin: m('p_rapor_ac') }), el('button', { class: 'dugme ikincil', metin: m('p_yenile'), onclick: () => defterCiz() }));
   const kartlar = isler.length === 0 ? [el('div', { class: 'kart' }, el('p', { metin: m('p_defter_bos') }))] : isler.map((i) => {
     const sonuc = el('div', { class: 'ileti' }); const onizleme = el('div', { class: 'onizleme', 'data-onizleme': String(i.id) });
     return el('div', { class: 'kart is ' + i.durum, 'data-is': String(i.id) },

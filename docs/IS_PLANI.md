@@ -304,6 +304,13 @@ düzelten madde.
 - Eşli kıyas: şampiyonla adayı aynı işlerde kıyaslamak için aynı işin iki ajana yaptırılması gerekir. Bunun maliyeti var; isteğe bağlı bir
   "eşli deneme" kipi önerilir.
 
+## 0.7.1 güvenlik ve güvenilirlik düzeltmeleri (2026-12-06)
+
+- Dosya ve Git işlemleri: geri alma ve kaldırma hedefleri proje içinde kalır. Kaldırma sahipliği doğrulanabilen dosyalarla sınırlıdır. Otomatik commit önceden bekleyen değişiklikleri korur. Gönderim açık çalıştırma kararı gerektirir.
+- Doğrulama: şüpheli sonuç incelemeye bırakılır ve otomatik kayda girmez. Test çalıştırıcısına gereken ortam aktarılır. İşletim sistemi izolasyonu ayrı kabul ölçütüdür ve Windows'ta gerçek ortamda gösterilmelidir.
+- Pencere ve sürücü: açılış anahtarı oturumdan ayrılır, gövde boyutu sınırlanır, hata paketi serbest metinli günlükleri dışarı çıkarmaz. Aynı projede bir sürücü çalışır. Windows iş akışı kurulum, test ve paket üretimini denetler.
+- Bölme planı: dosya sınırı ve kaldırma, Git kaydı, hüküm güvenilirliği, pencere ve sürücü, dağıtım ayrı ayrı doğrulanabilir.
+
 ## Öneri nasıl hesaplanacak (ilk tasarım)
 
 - **Birim:** kapanmış iş. Alanlar: iş türü, ajan, model, süre, maliyet, hüküm (geçti / kaldı / belirsiz), yeniden deneme sayısı, uyum işaretleri.

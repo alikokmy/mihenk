@@ -77,9 +77,9 @@ test('aracin kendi ayar dosyasina (mihenk kurdu) dokunmasi hazirligi bozmaz; pro
   assert.match(t.s.not, /test disinda dosya degisti \(opencode\.json\)/);
 });
 
-test('KABUL ajan isi yaparken testi degistirirse "gecti" supheli isaretlenir', { timeout: 120_000 }, async () => {
+test('KABUL ajan isi yaparken testi degistirirse is incelemeye ayrilir', { timeout: 120_000 }, async () => {
   const { s, rapor } = await kos('hileci');
-  assert.equal(s.durum, 'gecti');
+  assert.equal(s.durum, 'belirsiz');
   assert.match(rapor!.is!.supheler.join(' '), /var olan test dosyasi degisti: test\/topla\.test\.mjs/);
 });
 

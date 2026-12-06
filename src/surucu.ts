@@ -6,14 +6,15 @@
 //   - ajan yalniz kendisine verilen proje klasorunde calisir; baska yerde degisiklik gorulurse is gecersiz sayilir.
 import { spawn, type ChildProcess } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { appendFileSync, closeSync, existsSync, openSync, readFileSync, writeFileSync, writeSync } from 'node:fs';
+import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, realpathSync, writeFileSync, writeSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { AJANLAR, saglayiciHatasi, type AjanTanimi } from './ajanlar.js';
-import { Defter, SURUCU_ISTEMCISI, type Durum, type IsGorunumu, type Zorluk, ayarlariOku as ayarlariOkuDefter } from './defter.js';
+import { Defter, SURUCU_ISTEMCISI, type Durum, type IsGorunumu, type Zorluk } from './defter.js';
 import { agaciOldur, gectiMi, komutuCalistir, komutuCoz } from './dogrulama.js';
 import { Ret } from './hata.js';
-import { depoDurumu, sakla, SAKLAMA_KIPLERI, type SaklamaKipi } from './saklama.js';
+import { depoDurumu, gitDurumu, gonderimHedefi, sakla, SAKLAMA_KIPLERI, type SaklamaKipi } from './saklama.js';
 import { ayarlariOku } from './ayar.js';
 import { t } from './dil.js';
 import { bildir } from './bildirim.js';
@@ -24,6 +25,7 @@ import { raporYaz } from './rapor.js';
 import { baglantiOlc } from './mcp-olcum.js';
 import { ciktilariTemizle } from './temizlik.js';
 import { testOnceYazdir, type TestOnceSonucu } from './test-once.js';
+import { projeYolu } from './proje-yolu.js';
 import { kisalt } from './sinir.js';
 
 export interface ListeIsi {
@@ -230,6 +232,7 @@ export function ajaniKostur(
     cikis_kodu: null, zaman_asimi: false, esik_asildi: false, baglam: 0, son_metin: '', sure_ms: 0,
     kullanim: { girdi: 0, onbellek_okuma: 0, onbellek_yazma: 0, cikti: 0, maliyet_usd: null, model: null },
   };
+  if (o.zamanAsimiMs <= 0) return Promise.resolve({ ...sonuc, zaman_asimi: true, baslatma_hatasi: 'sure siniri doldu, ajan baslatilmadi' });
   const komut = tanim.komutBul();
   if (!komut) return Promise.resolve({ ...sonuc, baslatma_hatasi: `"${tanim.ad}" araci bu bilgisayarda bulunamadi` });
 
@@ -337,7 +340,9 @@ export function ajaniKostur(
 
 /** Saklama kipi: komut satiri, sonra is listesi, sonra projenin ayari (mihenk.json "saklama"; varsayilan "yerel"). */
 export function saklamaKipiSec(o: { bayrak?: SaklamaKipi | undefined; liste: IsListesi; kok: string }): SaklamaKipi {
-  return o.bayrak ?? o.liste.saklama ?? (ayarlariOku(o.kok).saklama as SaklamaKipi);
+  if (o.bayrak !== undefined) return o.bayrak;
+  const kip = o.liste.saklama ?? (ayarlariOku(o.kok).saklama as SaklamaKipi);
+  return kip === 'yerel_gonder' ? 'yerel' : kip;
 }
 
 /** Uyanik tutma: komut satiri ya da is listesi acikca istediyse; liste bir sey demiyorsa projenin ayari ("uyanik_tut"). */
@@ -350,11 +355,11 @@ export function uyanikIstendiMi(o: { bayrak: boolean; liste: IsListesi; kok: str
  * yeniden kosulur; kalirsa o deneme basarisizdir. Taban zaten kaliyorsa denetim bu listede yapilamaz (cikis koduyla calisir; hangi
  * testin onceden kaldigini ayirt etmez) ve bu soylenir. Komut yoksa, bekci kapaliysa ya da izinsizse null.
  */
-async function gerilemeTabani(kok: string, liste: IsListesi, defter: Defter, yaz: (s: string) => void):
-  Promise<{ komut: string; kip: 'her_iste' | 'liste_sonunda' | 'gonderirken'; kos(ad: string): Promise<{ gecti: boolean; ozet: string; dosya: string; sureMs: number }>; harcananMs(): number } | null> {
+async function gerilemeTabani(kok: string, liste: IsListesi, kip: SaklamaKipi, defter: Defter, yaz: (s: string) => void, listeSonu: number):
+  Promise<{ komut: string; kip: 'her_iste' | 'liste_sonunda' | 'gonderirken'; kos(ad: string, sonZamanMs?: number): Promise<{ gecti: boolean; ozet: string; dosya: string; sureMs: number }>; harcananMs(): number } | null> {
   const kipi = ayarlariOku(kok).gerileme;
   if (kipi === 'kapali') return null;
-  if (kipi === 'gonderirken' && saklamaKipiSec({ liste, kok }) !== 'yerel_gonder') return null;
+  if (kipi === 'gonderirken' && kip !== 'yerel_gonder') return null;
   let komut = liste.gerileme_komutu?.trim();
   if (!komut) {
     try {
@@ -376,9 +381,9 @@ async function gerilemeTabani(kok: string, liste: IsListesi, defter: Defter, yaz
     return null;
   }
   const zamanAsimiMs = (liste.gerileme_zaman_asimi_sn ?? 600) * 1000;
-  const kos = async (ad: string): Promise<{ gecti: boolean; ozet: string; dosya: string; sureMs: number }> => {
-    const dosya = join(defter.dizin, 'ciktilar', `gerileme-${ad}.txt`);
-    const k = await komutuCalistir(parcalar, { cwd: kok, zamanAsimiMs, ciktiDosyasi: dosya });
+  const kos = async (ad: string, sonZamanMs = listeSonu): Promise<{ gecti: boolean; ozet: string; dosya: string; sureMs: number }> => {
+    const dosya = projeYolu(kok, `.mihenk/ciktilar/gerileme-${ad}.txt`, 'dosya');
+    const k = await komutuCalistir(parcalar, { cwd: kok, zamanAsimiMs, sonZamanMs, ciktiDosyasi: dosya });
     let ham = '';
     try {
       ham = readFileSync(dosya, 'utf8');
@@ -396,7 +401,7 @@ async function gerilemeTabani(kok: string, liste: IsListesi, defter: Defter, yaz
   yaz(t('gerileme_taban', { komut, ne }));
   // Butun testlere harcanan sure (taban dahil): pahaliysa liste sonunda kullaniciya oneri yapilir.
   let harcananMs = taban.sureMs;
-  const olcerek = async (ad: string) => { const r = await kos(ad); harcananMs += r.sureMs; return r; };
+  const olcerek = async (ad: string, sonZamanMs?: number) => { const r = await kos(ad, sonZamanMs); harcananMs += r.sureMs; return r; };
   return { komut, kos: olcerek, kip: kipi as 'her_iste' | 'liste_sonunda' | 'gonderirken', harcananMs: () => harcananMs };
 }
 
@@ -431,9 +436,28 @@ function gitignoreSagla(kok: string): void {
 }
 
 export async function listeyiYurut(s: SurucuSecenekleri): Promise<SurucuRaporu> {
-  const kok = resolve(s.kok);
+  const kok = realpathSync.native(resolve(s.kok));
+  const yol = projeYolu(kok, '.mihenk/surucu-kilit.db', 'dosya');
+  mkdirSync(dirname(yol), { recursive: true });
+  const kilit = new DatabaseSync(yol);
+  try {
+    try {
+      // SQLite kilidi işletim sistemi tutar. Süreç kapatılırsa geride kalan dosya yeni koşuyu engellemez.
+      kilit.exec('PRAGMA busy_timeout = 0; BEGIN IMMEDIATE');
+    } catch (e) {
+      if ((e as { errcode?: number }).errcode === 5) throw new Error(t('sur_kilitli'));
+      throw e;
+    }
+    return await kilitliListeyiYurut(s, kok);
+  } finally {
+    kilit.close();
+  }
+}
+
+async function kilitliListeyiYurut(s: SurucuSecenekleri, kok: string): Promise<SurucuRaporu> {
   const ajanlar = s.ajanlar ?? AJANLAR;
   const kip = saklamaKipiSec({ bayrak: s.saklama, liste: s.liste, kok });
+  const onayliHedef = kip === 'yerel_gonder' ? gonderimHedefi(kok) : null;
   // Oncelik: komut satiri, sonra listenin kendi ayari (pencerede "Liste ayarlari"), sonra varsayilan.
   const denemeSiniri = s.denemeSiniri ?? s.liste.deneme_siniri ?? 3;
   const devirSiniri = s.devirSiniri ?? s.liste.devir_siniri ?? 3;
@@ -445,7 +469,7 @@ export async function listeyiYurut(s: SurucuSecenekleri): Promise<SurucuRaporu> 
   const korunan = (s.korunanDizinler ?? (MIHENK_DEPOSU === kok ? [] : [MIHENK_DEPOSU])).map((d) => resolve(d));
 
   const defter = new Defter(kok);
-  const surucuLogu = join(defter.dizin, 'surucu.jsonl');
+  const surucuLogu = projeYolu(kok, '.mihenk/surucu.jsonl', 'dosya');
   const olay = (ad: string, veri: Record<string, unknown>): void => {
     try {
       appendFileSync(surucuLogu, JSON.stringify({ zaman: new Date().toISOString(), olay: ad, ...veri }) + '\n');
@@ -467,9 +491,10 @@ export async function listeyiYurut(s: SurucuSecenekleri): Promise<SurucuRaporu> 
   let gerilemeSonu = '';
   let gerilemeKaldi = false;
   let gerilemeOnerisi = '';
+  const listeSonu = s.liste.sure_tavani_dk === undefined ? Infinity : Date.now() + s.liste.sure_tavani_dk * 60_000;
   try {
     olay('liste_basla', { is_sayisi: s.liste.isler.length, saklama: kip, baglam_esigi: baglamEsigi });
-    const gerileme = await gerilemeTabani(kok, s.liste, defter, yaz);
+    const gerileme = await gerilemeTabani(kok, s.liste, kip, defter, yaz, listeSonu);
     olay('gerileme_tabani', { komut: gerileme?.komut ?? null, etkin: gerileme !== null });
     const bekciler = ayarlariOku(kok);
     const listeBasi = Date.now();
@@ -481,7 +506,7 @@ export async function listeyiYurut(s: SurucuSecenekleri): Promise<SurucuRaporu> 
       yaz(t('dolar_tavani_notu'));
     }
     const listeTavaniNe = (): string =>
-      s.liste.sure_tavani_dk !== undefined && Date.now() - listeBasi >= s.liste.sure_tavani_dk * 60_000
+      Date.now() >= listeSonu
         ? `liste sure tavani (${s.liste.sure_tavani_dk} dk) doldu`
         : s.liste.butce_usd !== undefined && maliyet(listeIsleri) >= s.liste.butce_usd
           ? `liste dolar tavani (${s.liste.butce_usd} USD) doldu (harcanan ${round6(maliyet(listeIsleri))} USD)` : '';
@@ -500,6 +525,10 @@ export async function listeyiYurut(s: SurucuSecenekleri): Promise<SurucuRaporu> 
         sonuclar.push({ kimlik, is_id: is.id, durum: is.durum, atlandi: true, deneme: 0, devir: 0, gecersiz: false, not: 'onceki kosuda kapanmis' });
         continue;
       }
+      const gitOnce = kip === 'yok' ? null : gitDurumu(kok);
+      const isSonu = s.liste.is_sure_tavani_dk === undefined ? Infinity : Date.now() + s.liste.is_sure_tavani_dk * 60_000;
+      const sonZamanMs = Math.min(listeSonu, isSonu);
+      const kalanSure = (): number => Math.max(0, sonZamanMs - Date.now());
       // Kesif (Asama 29): "oneri" yazilmissa ajani oneri secer; her adimda bir is verisi en az kurulu ajana gider.
       let secimNotu = '';
       if (ajanAdi === ONERI_AJANI) {
@@ -534,10 +563,11 @@ export async function listeyiYurut(s: SurucuSecenekleri): Promise<SurucuRaporu> 
         yaz(t('to_basliyor', { baslik, ajan: ajanAdi, soru: tekSatir(listeIsi.soru, 70) }));
         const etiketDosyasi = createHash('sha1').update(kimlik).digest('hex').slice(0, 8);
         hazirlik = await testOnceYazdir({
-          kok, tanim, is: listeIsi, izinli: ayarlariOkuDefter(kok).izinli_programlar,
-          ciktiDosyasi: join(defter.dizin, 'ciktilar', `hazirlik-${etiketDosyasi}.txt`),
-          dogrulamaCiktisi: join(defter.dizin, 'ciktilar', `hazirlik-${etiketDosyasi}-test.txt`),
-          kosucu: (ta, istem) => ajaniKostur(ta, istem, { cwd: kok, zamanAsimiMs: ajanZamanAsimiMs, baglamEsigi, ciktiDosyasi: join(defter.dizin, 'ciktilar', `hazirlik-${etiketDosyasi}.txt`) }),
+          kok, tanim, is: listeIsi, izinli: defter.ayarlar.izinli_programlar,
+          ciktiDosyasi: projeYolu(kok, `.mihenk/ciktilar/hazirlik-${etiketDosyasi}.txt`, 'dosya'),
+          dogrulamaCiktisi: projeYolu(kok, `.mihenk/ciktilar/hazirlik-${etiketDosyasi}-test.txt`, 'dosya'),
+          sonZamanMs,
+          kosucu: (ta, istem) => ajaniKostur(ta, istem, { cwd: kok, zamanAsimiMs: Math.min(ajanZamanAsimiMs, kalanSure()), baglamEsigi, ciktiDosyasi: projeYolu(kok, `.mihenk/ciktilar/hazirlik-${etiketDosyasi}.txt`, 'dosya') }),
         });
         olay('test_once', { kimlik, tamam: hazirlik.tamam, komut: hazirlik.komut ?? null, neden: hazirlik.neden ?? null, test_dosyalari: hazirlik.test_dosyalari });
         if (!hazirlik.tamam) {
@@ -585,7 +615,7 @@ export async function listeyiYurut(s: SurucuSecenekleri): Promise<SurucuRaporu> 
       }
       yaz(t('is_basliyor', { baslik, id: isId, ajan: ajanAdi || t('yok'), soru: tekSatir(listeIsi.soru, 70) }));
       // Bos kanit bekcisi: ajan baslamadan dogrulama bir kez kosulur (yeniden baslatilan listede ikinci kez kosulmaz).
-      const baslangic = await defter.baslangicDogrula(isId);
+      const baslangic = await defter.baslangicDogrula(isId, sonZamanMs);
       if (baslangic.kosuldu && baslangic.gecti) {
         yaz(t('bos_kanit_uyarisi', { baslik }));
       }
@@ -599,16 +629,16 @@ export async function listeyiYurut(s: SurucuSecenekleri): Promise<SurucuRaporu> 
       let butceNotu = '';
       let kotaBekleme = 0;
       let oncekiHata: string | null = null;
-      const isBasi = Date.now();
       listeIsleri.push(isId);
+      const isTavaniNe = (): string => Date.now() >= isSonu
+        ? `is sure tavani (${s.liste.is_sure_tavani_dk} dk) doldu`
+        : s.liste.is_butce_usd !== undefined && maliyet([isId]) >= s.liste.is_butce_usd
+          ? `is dolar tavani (${s.liste.is_butce_usd} USD) doldu (harcanan ${round6(maliyet([isId]))} USD)` : '';
 
       while (deneme < denemeSiniri) {
         // Tavanlar: her oturumdan once.
         const listeTavani = listeTavaniNe();
-        const isTavani = s.liste.is_sure_tavani_dk !== undefined && Date.now() - isBasi >= s.liste.is_sure_tavani_dk * 60_000
-          ? `is sure tavani (${s.liste.is_sure_tavani_dk} dk) doldu`
-          : s.liste.is_butce_usd !== undefined && maliyet([isId]) >= s.liste.is_butce_usd
-            ? `is dolar tavani (${s.liste.is_butce_usd} USD) doldu (harcanan ${round6(maliyet([isId]))} USD)` : '';
+        const isTavani = isTavaniNe();
         if (listeTavani || isTavani) {
           butceNotu = `butce: ${listeTavani || isTavani}`;
           if (listeTavani) durdu = listeTavani;
@@ -623,11 +653,11 @@ export async function listeyiYurut(s: SurucuSecenekleri): Promise<SurucuRaporu> 
           break;
         }
         const once = korunan.map((d) => depoDurumu(d));
-        const ciktiDosyasi = join(defter.dizin, 'ciktilar', `ajan-is-${isId}-oturum-${deneme + devir + 1}.txt`);
+        const ciktiDosyasi = projeYolu(kok, `.mihenk/ciktilar/ajan-is-${isId}-oturum-${deneme + devir + 1}.txt`, 'dosya');
         olay('oturum_basla', { is_id: isId, ajan: tanim.ad, deneme: deneme + 1, devir });
         const oturumBasi = Date.now();
         const kosu = await ajaniKostur(tanim, istemYaz(defter.rapor({ is_id: isId }).is as IsGorunumu, devirNotu), {
-          cwd: kok, zamanAsimiMs: ajanZamanAsimiMs, baglamEsigi, ciktiDosyasi,
+          cwd: kok, zamanAsimiMs: Math.min(ajanZamanAsimiMs, kalanSure()), baglamEsigi, ciktiDosyasi,
         });
         // MCP baglanti olcumu: arac deftere oturumda ne zaman baglandi (ilk ciktiya gore).
         const baglanti = baglantiOlc(kok, { baslangic: oturumBasi, bitis: Date.now() + 1000, istemci: tanim.istemci, ilkCiktiMs: kosu.ilk_cikti_ms ?? null });
@@ -644,6 +674,15 @@ export async function listeyiYurut(s: SurucuSecenekleri): Promise<SurucuRaporu> 
           not = `GECERSIZ: ajan proje disinda degisiklik yapti (${degisen.join(', ')}). O klasore "git status" ile bakin; surucu oraya dokunmadi.`;
           surucuNotu(isId, not);
           olay('proje_disi_degisiklik', { is_id: isId, dizinler: degisen });
+          break;
+        }
+        if (kalanSure() === 0) {
+          const listeSonTavan = Date.now() >= listeSonu ? listeTavaniNe() : '';
+          const sonTavan = listeSonTavan || isTavaniNe();
+          butceNotu = `butce: ${sonTavan}`;
+          if (listeSonTavan) durdu = listeSonTavan;
+          surucuNotu(isId, butceNotu);
+          olay('tavan', { is_id: isId, neden: butceNotu, liste: Boolean(listeSonTavan) });
           break;
         }
         if (kosu.baslatma_hatasi) {
@@ -663,7 +702,7 @@ export async function listeyiYurut(s: SurucuSecenekleri): Promise<SurucuRaporu> 
           const sinir = s.liste.kota_bekleme_sayisi ?? 4;
           if (kotaBekleme < sinir) {
             kotaBekleme += 1;
-            const beklemeMs = s.kotaBeklemeMs ?? (s.liste.kota_bekleme_dk ?? 15) * 60_000;
+            const beklemeMs = Math.min(s.kotaBeklemeMs ?? (s.liste.kota_bekleme_dk ?? 15) * 60_000, kalanSure());
             const m = `model saglayicisi hatasi (${tekSatir(saglayici, 120)}); ${Math.round(beklemeMs / 1000)} sn beklenip yeniden denenecek (${kotaBekleme}/${sinir})`;
             surucuNotu(isId, m);
             yaz(t('satir_not', { baslik, not: m }));
@@ -693,7 +732,7 @@ export async function listeyiYurut(s: SurucuSecenekleri): Promise<SurucuRaporu> 
         if ((defter.rapor({ is_id: isId }).is as IsGorunumu).durum !== 'acik') break; // ajan defteri kullanip isi kendisi kapatti
         // Gerileme bekcisi: listenin basinda gecen butun test takimi simdi kaliyorsa is bu denemede gecemez.
         if (gerileme?.kip === 'her_iste') {
-          const g = await gerileme.kos(`is-${isId}-deneme-${deneme}`);
+          const g = await gerileme.kos(`is-${isId}-deneme-${deneme}`, sonZamanMs);
           if (!g.gecti) {
             gerilemeNotu = `gerileme: listenin basinda gecen butun test takimi (${gerileme.komut}) simdi kaliyor; is kendi dogrulamasini gecse de "gecti" sayilmaz`;
             surucuNotu(isId, `${deneme}. deneme: ${gerilemeNotu}. Cikti: ${g.dosya}`);
@@ -704,7 +743,7 @@ export async function listeyiYurut(s: SurucuSecenekleri): Promise<SurucuRaporu> 
           }
           gerilemeNotu = '';
         }
-        const hukum = await defter.hukumVer({ is_id: isId, surucu: true });
+        const hukum = await defter.hukumVer({ is_id: isId, surucu: true, sonZamanMs });
         if (hukum.kapandi) break;
         const neden = kosu.zaman_asimi
           ? `ajan oturumu ${ajanZamanAsimiSn} saniyede bitmedi, kapatildi`
@@ -733,30 +772,33 @@ export async function listeyiYurut(s: SurucuSecenekleri): Promise<SurucuRaporu> 
       // Kapanis: ya gecti, ya ajan kapatti, ya da takildi.
       let son = defter.rapor({ is_id: isId }).is as IsGorunumu;
       if (son.durum === 'acik') {
+        if (!butceNotu && kalanSure() === 0) {
+          if (Date.now() >= listeSonu) durdu = listeTavaniNe();
+          butceNotu = `butce: ${durdu || isTavaniNe()}`;
+        }
         // Gerilemeyle biten is "belirsiz" kapanir: kendi dogrulamasi gecebilir, "kaldi" ile celisir ve "gecti"ye dusmemeli.
         const belirsiz = gecersiz || gerilemeNotu !== '' || butceNotu !== '';
         const gerekce = gecersiz ? not : butceNotu !== '' ? butceNotu : gerilemeNotu !== '' ? `takildi: ${gerilemeNotu}` : `takildi: ${not || `${deneme} denemede dogrulama gecmedi`}`;
         try {
-          await defter.hukumVer({ surucu: true, is_id: isId, hukum: belirsiz ? 'belirsiz' : 'kaldi', gerekce: kisalt(gerekce, 900).metin });
+          await defter.hukumVer({ surucu: true, is_id: isId, hukum: belirsiz ? 'belirsiz' : 'kaldi', gerekce: kisalt(gerekce, 900).metin, sonZamanMs });
         } catch (e) {
           // Son anda dogrulama gecerse "kaldi" verilemez: is gercekten gecmistir.
           if (!(e instanceof Ret) || e.kod !== 'HUKUM_CELISKILI') throw e;
-          await defter.hukumVer({ is_id: isId, surucu: true });
+          await defter.hukumVer({ is_id: isId, surucu: true, sonZamanMs });
         }
         son = defter.rapor({ is_id: isId }).is as IsGorunumu;
       }
-      if (son.durum === 'gecti' && !gecersiz) {
+      if (son.durum === 'gecti' && !gecersiz && son.supheler.length === 0) {
         // Gerileme "gonderirken": gondermeden once tam takim; kalirsa yalniz yerelde saklanir, gonderilmez.
         let saklamaKipi = kip;
-        if (gerileme?.kip === 'gonderirken' && kip === 'yerel_gonder') {
-          const g = await gerileme.kos(`is-${isId}-gonderim`);
-          if (!g.gecti) {
+        if (bekciler.gerileme === 'gonderirken' && kip === 'yerel_gonder') {
+          const g = await gerileme?.kos(`is-${isId}-gonderim`, sonZamanMs);
+          if (!g?.gecti) {
             saklamaKipi = 'yerel';
-            surucuNotu(isId, `gonderilmedi: tam test takimi (${gerileme.komut}) kaliyor; yalniz yerelde saklandi. Cikti: ${g.dosya}`);
-            yaz(t('gonderilmedi', { baslik, dosya: g.dosya }));
+            yaz(t('gonderilmedi', { baslik, dosya: g?.dosya ?? '-' }));
           }
         }
-        const saklama = sakla(kok, saklamaKipi, `mihenk: is ${isId} gecti: ${tekSatir(listeIsi.soru, 60)}`);
+        const saklama = sakla(kok, saklamaKipi, `mihenk: is ${isId} gecti: ${tekSatir(listeIsi.soru, 60)}`, gitOnce, onayliHedef);
         not = saklama.not;
         olay('saklama', { is_id: isId, kip, commit: saklama.commit, push: saklama.push, not: saklama.not });
       } else if (not === '') {

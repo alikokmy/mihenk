@@ -2,7 +2,7 @@
 // Guvenlik varsayilani (IS_PLANI "Acik kararlar" 3): kabuk yok, program izin listesinden, calisma dizini proje koku, zaman asimi var.
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { closeSync, existsSync, mkdirSync, openSync, writeSync } from 'node:fs';
-import { dirname, extname, join } from 'node:path';
+import { dirname, extname, isAbsolute, join } from 'node:path';
 import { Ret } from './hata.js';
 
 /** Varsayilan izin listesi: test kosuculari ve derleme araclari. Indirip calistiranlar (npx, curl...) ve kabuklar bilerek yok. */
@@ -70,6 +70,7 @@ export function komutuCoz(komut: string, izinli: readonly string[]): CozulmusKom
 export interface KosuSecenekleri {
   cwd: string;
   zamanAsimiMs: number;
+  sonZamanMs?: number;
   ciktiDosyasi: string;
   /** Dosyaya yazilacak en fazla bayt (disk korumasi). Varsayilan 5 MB. */
   enFazlaBayt?: number;
@@ -91,7 +92,7 @@ export function gectiMi(s: KosuSonucu): boolean {
 }
 
 function winProgramBul(program: string): string | null {
-  const yollar = (process.env.PATH ?? '').split(';').filter(Boolean);
+  const yollar = (process.env.PATH ?? '').split(';').filter(isAbsolute);
   const uzantilar = extname(program) ? [''] : (process.env.PATHEXT ?? '.COM;.EXE;.BAT;.CMD').split(';');
   for (const d of yollar) {
     for (const u of uzantilar) {
@@ -109,10 +110,11 @@ function winTirnakla(parca: string): string {
 }
 
 function baslat(k: CozulmusKomut, cwd: string): ChildProcess {
-  // Dogrulama, cagiranin ortamindan bagimsiz sonuc vermeli. Node'un test kosucusu alt sureclere NODE_TEST_CONTEXT gecirir;
-  // ic ice "node --test" bunu gorunce kalan testte de 0 ile cikar (2026-11-20'de yakalandi). Bu degisken aktarilmaz.
-  const env: Record<string, string | undefined> = { ...process.env };
-  delete env.NODE_TEST_CONTEXT;
+  // Çalıştırma araçları için gerekenleri aktar. Ajanın ve sağlayıcıların ortamı doğrulama komutuna geçmez.
+  const izinliOrtam = new Set(['PATH', 'PATHEXT', 'SYSTEMROOT', 'WINDIR', 'SYSTEMDRIVE', 'COMSPEC', 'TEMP', 'TMP', 'TMPDIR',
+    'HOME', 'USERPROFILE', 'HOMEDRIVE', 'HOMEPATH', 'APPDATA', 'LOCALAPPDATA', 'PROGRAMDATA', 'PROGRAMFILES', 'PROGRAMFILES(X86)',
+    'LANG', 'LC_ALL', 'TERM', 'GIT_CEILING_DIRECTORIES', 'JAVA_HOME', 'DOTNET_ROOT', 'GOROOT', 'GOPATH', 'CARGO_HOME', 'RUSTUP_HOME']);
+  const env = Object.fromEntries(Object.entries(process.env).filter(([ad]) => izinliOrtam.has(ad.toUpperCase())));
   const ortak = { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] as ['ignore', 'pipe', 'pipe'], windowsHide: true };
   if (process.platform !== 'win32') {
     return spawn(k.program, k.argumanlar, { ...ortak, detached: true });
@@ -122,7 +124,7 @@ function baslat(k: CozulmusKomut, cwd: string): ChildProcess {
   if (/\.(cmd|bat)$/i.test(tam)) {
     // .cmd/.bat dosyalari Windows'ta ancak cmd.exe ile kosar. Girdi kabuk karakterlerinden arindigi icin satir sabittir.
     const satir = [tam, ...k.argumanlar].map(winTirnakla).join(' ');
-    return spawn(process.env.ComSpec ?? 'cmd.exe', ['/d', '/s', '/c', `"${satir}"`], { ...ortak, windowsVerbatimArguments: true });
+    return spawn(join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'cmd.exe'), ['/d', '/s', '/c', `"${satir}"`], { ...ortak, windowsVerbatimArguments: true });
   }
   return spawn(tam, k.argumanlar, ortak);
 }
@@ -143,8 +145,14 @@ export function agaciOldur(cocuk: ChildProcess): void {
 export function komutuCalistir(k: CozulmusKomut, s: KosuSecenekleri): Promise<KosuSonucu> {
   const enFazla = s.enFazlaBayt ?? 5 * 1024 * 1024;
   const t0 = Date.now();
+  const zamanAsimiMs = Math.min(s.zamanAsimiMs, (s.sonZamanMs ?? Infinity) - t0);
   mkdirSync(dirname(s.ciktiDosyasi), { recursive: true });
   const fd = openSync(s.ciktiDosyasi, 'w');
+  if (zamanAsimiMs <= 0) {
+    closeSync(fd);
+    return Promise.resolve({ cikis_kodu: null, zaman_asimi: true, sure_ms: 0, cikti_bayt: 0, cikti_kesildi: false,
+      cikti_dosyasi: s.ciktiDosyasi, baslatma_hatasi: 'sure siniri doldu, dogrulama baslatilmadi' });
+  }
   let bayt = 0;
   let yazilan = 0;
   let kesildi = false;
@@ -229,6 +237,6 @@ export function komutuCalistir(k: CozulmusKomut, s: KosuSecenekleri): Promise<Ko
         cocuk.stderr?.destroy();
         bitir(null);
       }, 3000);
-    }, s.zamanAsimiMs);
+    }, zamanAsimiMs);
   });
 }

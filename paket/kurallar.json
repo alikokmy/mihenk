@@ -107,9 +107,9 @@
       "skill": "mihenk-is-ailesi",
       "surum": "0.7",
       "yerine": "O2",
-      "metin": "Dogrulamayi degistiren is ile dogrulanani degistiren is ayri istir: is sirasinda var olan test degisirse gecti hukmu supheli isaretlenir.",
+      "metin": "Dogrulamayi degistiren is ile dogrulanani degistiren is ayri istir. Is sirasinda var olan test degisirse sonuc incelemeye ayrilir.",
       "denetim": { "dosya": "test/bekci.test.ts",
-        "test": "KABUL test kurcalama: testi zayiflatan taklit gecti alir ama supheli notu tasir"
+        "test": "KABUL test kurcalama: dogrulama gecse de is incelemeye ayrilir"
       }
     },
     {

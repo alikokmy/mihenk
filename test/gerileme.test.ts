@@ -116,7 +116,7 @@ test('gerileme "gonderirken" (varsayilan): yerel kipte tam takim kosmaz; yerel_g
     spawnSync('git', a, { cwd: kok2 });
   }
   const satirlar: string[] = [];
-  await listeyiYurut({ kok: kok2, liste: liste('bozan', { saklama: 'yerel_gonder' }), ajanlar: AJANLAR, korunanDizinler: [], yaz: (s) => satirlar.push(s), denemeSiniri: 1 });
+  await listeyiYurut({ kok: kok2, liste: liste('bozan'), saklama: 'yerel_gonder', ajanlar: AJANLAR, korunanDizinler: [], yaz: (s) => satirlar.push(s), denemeSiniri: 1 });
   assert.ok(satirlar.some((s) => /GONDERILMEDI: tam test takimi kaliyor/.test(s)), satirlar.join('\n'));
   const say = (d: string) => spawnSync('git', ['rev-list', '--count', 'main'], { cwd: d, encoding: 'utf8' }).stdout.trim();
   assert.equal(say(kok2), '2', 'yerelde commit edildi');
