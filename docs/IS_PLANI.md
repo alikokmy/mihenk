@@ -3,8 +3,8 @@
 ## Şimdi (2026-12-06; en çok 15 satır; tarihçe [SONUCLAR.md](SONUCLAR.md))
 
 - **Sürüm:** 0.10.1 (v0.10.1): OpenCode önce: pencereden tek tıkla kurulum, OpenCode'lu paket, OpenCode kapısı (Aşama 47-50); reddedilen hazırlık geri alınır (Aşama 51).
-- **Sıradaki üç iş:** plan listesinde açık aşama yok; adaylar: Antigravity kapısının Antigravity'de canlı denenmesi, agy komut satırı
-  aracıyla sürücü ve uyum, Codex'te model seçimi ve model adının kayda girmesi; ayrıca karar 4, eşli kıyas kipi, OpenCode "bitti" kapısı.
+- **Sıradaki üç iş:** plan listesinde açık aşama yok; adaylar: Antigravity kapısının ve agy bağdaştırıcısının canlı denenmesi
+  (Antigravity'de ya da agy kurulu bir bilgisayarda), karar 4, eşli kıyas kipi, OpenCode "bitti" kapısı.
 - **Açık hatlar:** yok (sürücü sırayla yürütür).
 - **Kullanıcıda bekleyen kararlar:** karar 4 (net katkı) beklemede, öneri: süre birimi; eşli kıyas kipi (aynı işi iki ajana yaptırmanın maliyeti);
   Cline, Qwen Code ve gerçek Qwen / DeepSeek sunucusuyla deneme için hesap ya da ortam.
@@ -360,6 +360,7 @@ Bulgu: 2.4.5'te mihenk defterine bağlantı her oturumda ilk çıktıdan sonra (
 | 50 | **tamam, bir notla** (2026-12-06; bkz. [SONUCLAR.md](SONUCLAR.md) "Sürüm 0.10 sonucu"). OpenCode kapısı (deneme): eklenti (`.opencode/plugins/`) commit ve yıkıcı komutu reddeder | gerçek OpenCode 2.4.5'te kanıtsız commit reddedilir; olmazsa olumsuz sonuç yazılır, kapı OpenCode'da "yok" kalır |
 | 51 | **tamam** (2026-12-06; bkz. [SONUCLAR.md](SONUCLAR.md) "Aşama 51 sonucu"). Reddedilen hazırlık geri alınır: hazırlığın değiştirdiği dosyalar eski haline döner (yeni dosya kalkar, değişen dosya eski içeriğine döner), hazırlıktaki halleri `.mihenk/ciktilar/hazirlik-<etiket>-geri` altında saklanır | reddedilen hazırlıktan sonra projede ajanın yazdığı test ve kod kalmaz, var olan test eski içeriğine döner, kopyası durur; kayıt açılınca kopya temizlenir |
 | 52 | **tamam, bir notla** (2026-12-06; bkz. [SONUCLAR.md](SONUCLAR.md) "Aşama 52 sonucu"; iki dış deneme raporundan). Codex ve Antigravity açıkları: Codex npm'siz Windows'ta (masaüstü uygulamasının codex.exe'si) bulunur, Git deposu olmayan yeni projede ve planlamada çalışır, MCP kaydı mihenk'in node'unu çağırır; Antigravity için eklenti kapısı (hooks.json); ikinci kurulum .gitignore'u geri almaz | gerçek Codex ile Git'siz klasörde çalışır; Antigravity kanca komutu Antigravity girdisiyle kanıtsız commit ve bitişi onun biçiminde reddeder; esitlemeden sonra .mihenk/ satırı durur |
+| 53 | **tamam, bir notla** (2026-12-06; bkz. [SONUCLAR.md](SONUCLAR.md) "Aşama 53 sonucu"). Dış raporlardan kalanlar: Codex'te model seçimi (MIHENK_CODEX_MODEL) ve kullanılan modelin kayda girmesi; agy bağdaştırıcısı (sürücü ve uyum, belgeye göre); Antigravity masaüstü oturumlarının token ölçümü | Codex modeli Codex'in oturum dosyasından okunur; agy çıktısı belgedeki örnekle okunur; gerçek Antigravity kaydından elle hesapla aynı toplam |
 
 **Kullanıcıda:** 2.4.5'te defter bağlantısının geç gelmesi; önceki karar "şimdilik ölçmekle yetinelim" (2026-11-21). Sürücü kipinde iş
 etkilenmiyor (hükmü sürücü veriyor); etkileşimli oturumda ajan ilk turda defter araçlarını görmeyebilir.

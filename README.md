@@ -96,10 +96,10 @@ içinde.
 | Araç | Kurulum | Gerçek denemede | Kapı (kanca) |
 |---|---|---|---|
 | Claude Code | var | defter, sürücü, uyum 16/16, maliyet | var, denendi |
-| Codex CLI | var; npm ya da masaüstü uygulamasının codex.exe'si bulunur | defter, sürücü, uyum 15/16, token (maliyet abonelikte bilinmiyor); Git deposu olmayan yeni projede de çalışır | var, denendi (bir kez onay ister) |
+| Codex CLI | var; npm ya da masaüstü uygulamasının codex.exe'si bulunur | defter, sürücü, uyum 15/16, token ve model adı (maliyet abonelikte bilinmiyor; model `MIHENK_CODEX_MODEL` ile seçilir); Git deposu olmayan yeni projede de çalışır | var, denendi (bir kez onay ister) |
 | OpenCode | var; pencereden tek tıkla ya da OpenCode'lu paketle | defter, sürücü, uyum 16/16, maliyet; 2.4.5 hesapsız ücretsiz modelle uçtan uca (Node'suz temiz ortamda paketle 2/2); internet kesikken yerel model (sahte sunucuyla) | var (2.4.5, eklenti): kanıtsız commit, yıkıcı komut, döngü; "bitti" kapısı yok (OpenCode'da o olay yok) |
 | Kilo Code CLI | var | defter, sürücü, uyum 16/16, maliyet; ücretsiz modelle oturumsuz | yok |
-| Antigravity | var | masaüstünde defter (dış deneme: beş araç da çalıştı); sürücü ve uyum yok (agy komut satırı aracı henüz eklenmedi) | belgeye göre yazıldı (eklenti hooks.json: kanıtsız bitti ve commit, yıkıcı komut, döngü), Antigravity'de denenmedi |
+| Antigravity | var | masaüstünde defter (dış deneme: beş araç da çalıştı), token (`maliyet-topla`); agy komut satırı aracıyla sürücü ve uyum belgeye göre yazıldı, **denenmedi** | belgeye göre yazıldı (eklenti hooks.json: kanıtsız bitti ve commit, yıkıcı komut, döngü), Antigravity'de denenmedi |
 | Cline CLI | var | **denenmedi**: hesapla oturum açmak gerekiyor | yok |
 | Qwen Code | var | **denenmedi**: ücretsiz katmanı kapandı; kurulum belgeye göre yazıldı | belgeye göre yazıldı, denenmedi |
 | Gemini CLI | var | **denenmedi**: ücretsiz katmanda kaldırılmış | yok |
@@ -211,7 +211,7 @@ Paket, PATH'te Node olmayan ortamda ve başka bir klasöre açılmış haliyle d
 - **Gece boyu bir iş listesi çalıştırmak istiyorum.** Pencerede **İş listesi** sekmesinde işleri yazıp "Listeyi başlat" ya da `mihenk sur`.
   Uyku açıksa **Ayarlar** sekmesinde "Liste sürerken bilgisayarı uyanık tut".
 - **Hangi yapay zekâ aracı hangi işte daha iyi?** Pencerede **Öneri ve maliyet** sekmesi ya da `mihenk oneri`.
-- **Kendi açtığım Claude Code oturumları ne kadar harcadı?** `mihenk maliyet-topla` (ya da **Öneri ve maliyet** sekmesindeki düğme).
+- **Kendi açtığım Claude Code ya da Antigravity oturumları ne kadar harcadı?** `mihenk maliyet-topla` (ya da **Öneri ve maliyet** sekmesindeki düğme).
 - **Bir özelliği kapatmak istiyorum.** Pencerede **Ayarlar** sekmesi ya da `mihenk ayar <ad> kapa`.
 - **Bir sorun var, nasıl bildiririm?** `mihenk hata-paketi` (ya da **Proje** sekmesinde "Hata raporu oluştur"): durum, ayarlar ve son günlüklerden oluşan, ev klasörü
   yolu ve anahtarları çıkarılmış tek dosya üretir.
@@ -336,7 +336,7 @@ Bilmeniz gerekenler:
   bilgisayarı uyanık tutar (yalnız Windows; yönetici izni istemez; kapağı kapatmak ya da güç düğmesi yine uyutur).
 - **Yönetici izni gerekmez.** Sürücü yalnız proje klasörüne yazar. Ajan proje dışında bir şey değiştirirse o iş geçersiz sayılır ve
   size bildirilir.
-- Sınır: sürücü Antigravity'yi henüz kullanamaz (agy komut satırı aracı eklenmedi). Ajan araçlarını kurmak ve onlarda oturum açmak sizin
+- Sınır: sürücü Antigravity'yi yalnız agy komut satırı aracı kuruluysa kullanır; bu yol belgeye göre yazıldı, denenmedi. Ajan araçlarını kurmak ve onlarda oturum açmak sizin
   işinizdir.
 
 ## Kendi açtığınız oturumda kapı (Claude Code ve Codex)

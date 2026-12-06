@@ -1540,3 +1540,23 @@ ile uyumlu. Uçtan uca: komutlu ve komutsuz (önce test) iş 2/2 geçti, 123 sn;
   bilgisayarda agy yok); Antigravity masaüstü oturumlarından token ölçümü.
 - **Kanıt:** `test/ajanlar.test.ts` 2, `test/antigravity-kapi.test.ts` 2 yeni test; `kur` ve `fikir` testlerinde yeni denetimler.
   Hepsi düzeltmeden önce kırmızıydı. `npm test` 312/312.
+
+## Aşama 53 sonucu: dış raporlardan kalanlar (2026-12-06)
+
+- **Codex modeli:** `codex exec --json` çıktısında model adı yok (canlı bakıldı). Codex'in kendi oturum dosyasında var:
+  `CODEX_HOME/sessions/YYYY/MM/DD/rollout-<zaman>-<thread_id>.jsonl`, `turn_context` satırında `payload.model`. Tur sonunda
+  oradan okunuyor; bulunamazsa "bilinmiyor" kalıyor. `MIHENK_CODEX_MODEL` verilirse `-m` ile geçiyor. Canlı: ChatGPT hesabı
+  `gpt-5.4-mini`yi reddetti ("not supported when using Codex with a ChatGPT account"); böyle bir seçim işi "başlamadı" yapar.
+  Abonelikte dolar maliyeti yine uydurulmuyor.
+- **agy bağdaştırıcısı (DENENMEDİ):** resmi belgeden (cli/headless, cli/reference): `agy -p <istem> --output-format stream-json`;
+  `init` (model), `step_update` (bağlam), `result` (yanıt ve `usage`: input, output, thinking, cache_read). İzin için bayrak
+  verilmedi: `-p` varsayılan olarak "auto" kipte koşar (Windows'ta v1.4.4+), onay isteyen çağrı reddedilip koşu sürer.
+  Antigravity yalnız agy kuruluysa (PATH ya da `%LOCALAPPDATA%/agy/bin`) seçenek olur; bu bilgisayarda agy yok.
+- **Antigravity masaüstü token ölçümü:** `<ev>/.gemini/antigravity/brain/<konuşma>/.system_generated/logs/transcript.jsonl`
+  (ve agy için `antigravity-cli`). Model adımlarında `created_at`, `model`, `input_tokens`, `cache_read_tokens`,
+  `output_tokens` var (bu bilgisayardaki 44.9.1 kaydı; eski kayıtlarda token yok). Konuşma projeye, kapı kaydında kimliği varsa
+  ya da kaydında proje yolu geçiyorsa bağlanıyor; Antigravity'nin açtığı işe Antigravity adımları, ötekilere Claude Code yanıtları.
+  Gerçek kayıtta `deneme/antigravity` için 27 adım, 84.786 / 685.615 / 6.118 token; elle toplamla aynı.
+- **Olumsuz not:** proje yolu eşleşmesi alt klasörü de kapsar: üst klasör projesi, alt klasörde çalışan konuşmanın adımlarını da
+  alabilir. İş zaman aralığı ve "Antigravity'nin açtığı iş" koşulu bunu daraltır; kapı kaydı varsa kimlik kesin eşleşir.
+- **Kanıt:** `test/ajanlar.test.ts` 2, `test/el-oturumu.test.ts` 1 yeni test; düzeltmeden önce üçü de kırmızıydı. `npm test` 315/315.

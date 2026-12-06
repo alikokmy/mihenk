@@ -1,7 +1,7 @@
 // Ajan araclarinin bassiz (etkilesimsiz) kipleri: surucu isi bunlarla verir.
 // Komutlar ve cikti alanlari her aracin kendi yardim ciktisindan ve gercek kosu ciktisindan dogrulandi
 // (2026-11-20: Claude Code 2.1.326, Codex CLI 0.170.0, OpenCode 2.3.2). Yeni arac eklenirken ayni yol izlenir; ezberden yazilmaz.
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { delimiter, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -143,6 +143,41 @@ export const CLAUDE: AjanTanimi = {
   },
 };
 
+function codexEvi(): string {
+  return process.env.CODEX_HOME ?? join(homedir(), '.codex');
+}
+
+/**
+ * Codex'in kullandigi model: exec --json ciktisinda yok; Codex'in kendi oturum dosyasinda var (gercek bicim, 0.170 / 0.171,
+ * 2026-12-06): CODEX_HOME/sessions/YYYY/MM/DD/rollout-<zaman>-<thread_id>.jsonl, "turn_context" satirinda payload.model.
+ * Yalniz en yeni uc gun klasorune bakilir; bulunamazsa null (uydurulmaz).
+ */
+export function codexModeli(iplik: string, ev = codexEvi()): string | null {
+  const kok = join(ev, 'sessions');
+  const yeni = (d: string): string[] => (existsSync(d) ? readdirSync(d).sort((a, b) => b.localeCompare(a, undefined, { numeric: true })) : []);
+  const gunler: string[] = [];
+  for (const y of yeni(kok)) for (const a of yeni(join(kok, y))) for (const g of yeni(join(kok, y, a))) if (gunler.length < 3) gunler.push(join(kok, y, a, g));
+  for (const g of gunler) {
+    const ad = readdirSync(g).find((x) => x.endsWith(`-${iplik}.jsonl`));
+    if (!ad) continue;
+    let model: string | null = null;
+    for (const satir of readFileSync(join(g, ad), 'utf8').split('\n')) {
+      if (!satir.includes('"turn_context"')) continue;
+      try {
+        const s = JSON.parse(satir) as { type?: string; payload?: { model?: unknown } };
+        if (s.type === 'turn_context' && typeof s.payload?.model === 'string') model = s.payload.model;
+      } catch {
+        // bozuk satir
+      }
+    }
+    return model;
+  }
+  return null;
+}
+
+/** Son "thread.started" olayinin kimligi: surucu ajanlari sirayla kosar, tur sonunda model bu kimlikle okunur. */
+let codexIpligi: string | null = null;
+
 export const CODEX: AjanTanimi = {
   ad: 'codex',
   istemci: /^codex-mcp-client/,
@@ -159,7 +194,7 @@ export const CODEX: AjanTanimi = {
     // uygulamasinin CODEX_HOME altina indirdigi surumlerin en yenisi (packages/app-server-daemon/releases/<surum>/bin/codex.exe).
     const exe = yoldaBul(['codex.exe']);
     if (exe) return { program: exe, onEk: [] };
-    const surumler = join(process.env.CODEX_HOME ?? join(homedir(), '.codex'), 'packages', 'app-server-daemon', 'releases');
+    const surumler = join(codexEvi(), 'packages', 'app-server-daemon', 'releases');
     if (!existsSync(surumler)) return null;
     const adlar = readdirSync(surumler).sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
     for (const ad of adlar) {
@@ -170,15 +205,27 @@ export const CODEX: AjanTanimi = {
   },
   // --trust olmadan projedeki MCP kaydi okunmaz; --approve-for-me olmadan bassiz kipte arac cagrisi reddedilir;
   // --skip-git-repo-check olmadan Git deposu olmayan klasorde (pencerenin actigi yeni proje) calismaz.
-  argumanlar: (istem) => ['exec', '--trust', '--skip-git-repo-check', '--approve-for-me', '--json', istem],
+  // MIHENK_CODEX_MODEL verilirse -m ile gecer (ChatGPT hesabinda her model kabul edilmez; Codex reddederse is "baslamadi" olur).
+  argumanlar: (istem) => {
+    const m = process.env.MIHENK_CODEX_MODEL;
+    return ['exec', '--trust', '--skip-git-repo-check', '--approve-for-me', '--json', ...(m ? ['-m', m] : []), istem];
+  },
   // Planlama gecici bos klasorde ve defter olmadan calisir: --trust o klasoru kullanicinin Codex ayarina kalici yazardi.
   planlamaArgumanlari: (istem) => ['exec', '--skip-git-repo-check', '--approve-for-me', '--json', istem],
   kullanimKatkisi(satir) {
     const s = nesne(satir);
+    if (s?.type === 'thread.started' && typeof s.thread_id === 'string') { codexIpligi = s.thread_id; return undefined; }
     const k = s?.type === 'turn.completed' ? nesne(s.usage) : undefined;
     if (!k) return undefined;
     const okuma = sayi(k.cached_input_tokens);
-    return { tur: 'artis', girdi: Math.max(0, sayi(k.input_tokens) - okuma), onbellek_okuma: okuma, onbellek_yazma: sayi(k.cache_write_input_tokens), cikti: sayi(k.output_tokens) };
+    let model: string | null = null;
+    try {
+      model = codexIpligi ? codexModeli(codexIpligi) : null;
+    } catch {
+      // oturum dosyasi okunamadi: model bilinmiyor kalir
+    }
+    return { tur: 'artis', girdi: Math.max(0, sayi(k.input_tokens) - okuma), onbellek_okuma: okuma, onbellek_yazma: sayi(k.cache_write_input_tokens), cikti: sayi(k.output_tokens),
+      ...(model ? { model } : {}) };
   },
   kullanimOku(satir) {
     // Codex kullanimi yalniz tur sonunda ve toplam olarak verir; canli baglam olcumu yoktur (surucu cikti hacminden tahmin eder).
@@ -310,7 +357,44 @@ export const QWEN: AjanTanimi = {
   argumanlar: (istem) => ['-p', istem, '--yolo', '--output-format', 'stream-json'],
 };
 
-export const AJANLAR: Readonly<Record<string, AjanTanimi>> = { claude: CLAUDE, codex: CODEX, opencode: OPENCODE, kilo: KILO, cline: CLINE, qwen: QWEN };
+/**
+ * Antigravity CLI (agy). DENENMEDI: bu bilgisayarda kurulu degil. Komut ve cikti bicimi yalniz resmi belgeden
+ * (antigravity.google/docs/cli/headless, cli/reference; 2026-12-06): -p, --output-format stream-json; olaylar "event" alaniyla
+ * init (model), step_update (usage), result (response, usage: input_tokens, output_tokens, thinking_tokens, cache_read_tokens).
+ * Izin: -p varsayilan olarak "auto" kipte kosar (Windows'ta v1.4.4+); onay isteyen arac cagrisi reddedilir ve kosu surer.
+ * Varsayilan kurulum yeri %LOCALAPPDATA%/agy/bin. MCP ve kapi proje icindeki .agents/plugins/mihenk/ eklentisinden yuklenir.
+ */
+export const ANTIGRAVITY: AjanTanimi = {
+  ad: 'antigravity',
+  istemci: /antigravity|agy/i,
+  komutBul() {
+    const yolda = yoldaBul(process.platform === 'win32' ? ['agy.exe'] : ['agy']);
+    if (yolda) return { program: yolda, onEk: [] };
+    if (process.platform !== 'win32') return null;
+    const yer = join(process.env.LOCALAPPDATA ?? '', 'agy', 'bin', 'agy.exe');
+    return existsSync(yer) ? { program: yer, onEk: [] } : null;
+  },
+  argumanlar: (istem) => ['-p', istem, '--output-format', 'stream-json'],
+  kullanimKatkisi(satir) {
+    const s = nesne(satir);
+    if (s?.event === 'init' && typeof nesne(s.init)?.model === 'string') return { tur: 'artis', model: nesne(s.init)!.model };
+    const u = s?.event === 'result' ? nesne(nesne(s.result)?.usage) : undefined;
+    if (!u) return undefined;
+    return { tur: 'toplam', girdi: sayi(u.input_tokens), onbellek_okuma: sayi(u.cache_read_tokens), onbellek_yazma: 0, cikti: sayi(u.output_tokens) + sayi(u.thinking_tokens) };
+  },
+  kullanimOku(satir) {
+    const s = nesne(satir);
+    const u = s?.event === 'step_update' ? nesne(nesne(s.step_update)?.usage) : undefined;
+    return u ? { baglam: sayi(u.input_tokens) + sayi(u.cache_read_tokens), cikti: sayi(u.output_tokens) } : undefined;
+  },
+  metinOku(satir) {
+    const s = nesne(satir);
+    const r = s?.event === 'result' ? nesne(s.result) : undefined;
+    return typeof r?.response === 'string' ? r.response : undefined;
+  },
+};
+
+export const AJANLAR: Readonly<Record<string, AjanTanimi>> = { claude: CLAUDE, codex: CODEX, opencode: OPENCODE, kilo: KILO, cline: CLINE, qwen: QWEN, antigravity: ANTIGRAVITY };
 
 /**
  * Ajan ciktisinda modeli sunan tarafin hatasi (hiz siniri, kota, asiri yuk, 5xx) var mi? Varsa kisa aciklama.
