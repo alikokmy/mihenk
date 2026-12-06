@@ -202,6 +202,37 @@ test('KABUL: uzak deposu olmayan projede "yerel" kipte biter: her gecen is icin 
   assert.ok(dosyalar.includes('y1.txt') && !dosyalar.includes('.mihenk/defter.db'), dosyalar);
 });
 
+test('yerel kayıt, işten önceki hazırlanmamış dosyaları commit dışında tutar', async () => {
+  const kok = proje(true);
+  writeFileSync(join(kok, 'kisisel-not.txt'), 'önceki taslak');
+  const r = await listeyiYurut({ kok, liste: { ajan: 'yapan', isler: [is('teslim.txt')] }, saklama: 'yerel', ...sessiz });
+  assert.equal(r.ozet.gecti, 1);
+  const dosyalar = spawnSync('git', ['diff-tree', '--no-commit-id', '--name-only', '-r', 'HEAD'], { cwd: kok, encoding: 'utf8' }).stdout.trim();
+  assert.equal(dosyalar, 'teslim.txt');
+  assert.equal(readFileSync(join(kok, 'kisisel-not.txt'), 'utf8'), 'önceki taslak');
+});
+
+test('yerel kayıt, kullanıcının hazırlama alanı doluyken sonraki commit kararını kullanıcıya bırakır', async () => {
+  const kok = proje(true);
+  writeFileSync(join(kok, 'kisisel-not.txt'), 'hazırlanmış taslak');
+  assert.equal(spawnSync('git', ['add', '--', 'kisisel-not.txt'], { cwd: kok }).status, 0);
+  const r = await listeyiYurut({ kok, liste: { ajan: 'yapan', isler: [is('teslim.txt')] }, saklama: 'yerel', ...sessiz });
+  assert.equal(r.ozet.gecti, 1);
+  assert.equal(commitSayisi(kok), 1);
+  const dosyalar = spawnSync('git', ['diff', '--cached', '--name-only'], { cwd: kok, encoding: 'utf8' }).stdout.trim();
+  assert.equal(dosyalar, 'kisisel-not.txt');
+  assert.ok(existsSync(join(kok, 'teslim.txt')));
+});
+
+test('aynı projede bir sürücü çalışır ve bitince kilit kendiliğinden boşalır', async () => {
+  const kok = proje();
+  const secenek = { kok, liste: { ajan: 'yapan', isler: [is('tek.txt')] }, saklama: 'yok' as const, ...sessiz };
+  const ilk = listeyiYurut(secenek);
+  await assert.rejects(listeyiYurut(secenek), /zaten çalışıyor|already running/);
+  assert.equal((await ilk).ozet.gecti, 1);
+  assert.equal((await listeyiYurut(secenek)).isler[0]?.atlandi, true);
+});
+
 test('saklama "yok": commit yapilmaz. "yerel_gonder": uzak depo yoksa gonderilmez, varsa gonderilir', async () => {
   const yok = proje(true);
   await listeyiYurut({ kok: yok, liste: { ajan: 'yapan', isler: [is('n1.txt')] }, saklama: 'yok', ...sessiz });

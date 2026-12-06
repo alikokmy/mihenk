@@ -45,9 +45,9 @@ Everything it needs is inside; nothing else to install.
 
 1. On the **Job list** tab, type what you want into **Describe your idea**. Example: "I want a simple app to store and search my recipes."
 2. Press **Split into jobs**. The AI splits the idea into small jobs. Read them; delete what you don't want, fix what is wrong.
-3. Press **Start the list**. The jobs run one by one, and the page shows each job's state: waiting, running, done, failed.
-4. A job counts as **done** only when mihenk's check passes. If the AI tries to make its own check easier, the job is marked
-   **suspicious**.
+3. Press **Start the list**. Review the project, tool and checks, then confirm the run. Jobs run in order and the page shows their status.
+4. A job can count as **done** after mihenk's check passes. A changed test or insufficient evidence sends the job for **review** and
+   prevents an automatic commit.
 
 You can leave a long list running overnight; "keep the computer awake while the list runs" in **Settings** stops the computer from
 sleeping.
@@ -60,8 +60,8 @@ When you close the browser tab, mihenk closes by itself within a few minutes; if
   was found, go back to step 1.
 - **I want to undo a change the AI made.** **Ledger** tab, **Undo its changes** next to that job. It shows what will happen first.
 - **How much did I spend, which tool is better?** The **Recommendation and cost** tab.
-- **I want to report a bug.** **Project** tab, **Create a problem report**. It makes one file with personal paths and keys removed; attach it
-  to a [new GitHub issue](https://github.com/alikokmy/mihenk/issues).
+- **I want to report a bug.** Choose **Create a problem report** on the **Project** tab to preview the version and check results. After
+  reviewing the file, you can attach it to a [new GitHub issue](https://github.com/alikokmy/mihenk/issues).
 - **I want to remove mihenk.** From a project: **Remove** on the **Project** tab; the project returns to how it was before mihenk. From
   the computer: delete the folder you downloaded.
 - **No internet / I want to use my own model.** See "Offline use with a local model" below.
@@ -137,9 +137,12 @@ model's `mihenk_is_ac` call opened a ledger record. It was not tested against a 
 ## Job list (driver)
 
 Copy `mihenk-isler.ornek.json` to `mihenk-isler.json`, describe each job (what to do, what success looks like, what failure looks
-like, one check command) and double-click `mihenk-baslat.cmd`. The driver gives each job to an agent, retries, hands over to a
-fresh session when the context grows, saves each passed job as a local commit, and never pushes unless you ask. You can set
-dollar and time caps per job and per list; it waits and retries when the AI service hits a usage limit.
+like, one check command) and double-click `mihenk-baslat.cmd`. The agent and the checks run with your account's permissions. For a
+non-interactive CLI run on a trusted project, pass `--guveniyorum`. Cloud tools may send job and project data to their providers.
+
+The driver retries jobs and hands over to a fresh session when the context grows. It excludes pre-existing changes from automatic
+commits and leaves the commit to you when the Git index already contains staged changes. Pushing requires confirmation for the run
+or `--saklama yerel_gonder` on the command line. You can set spending and time limits for the job and the list.
 
 ## Undo and report
 

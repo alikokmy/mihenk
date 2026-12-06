@@ -43,9 +43,9 @@ CLI. Hangi aracın ne kadar denendiği aşağıdaki "Ayrıntılar" bölümünde.
 1. **İş listesi** sekmesinde "Fikrinizi yazın" kutusuna ne istediğinizi yazın. Örnek: "Yemek tariflerimi saklayıp arayabileceğim basit
    bir uygulama istiyorum."
 2. **İşlere böl**'e basın. Yapay zekâ fikri küçük işlere böler. Önerilen işleri okuyun; istemediğinizi silin, yanlışı düzeltin.
-3. **Listeyi başlat**'a basın. İşler sırayla yapılır. Her işin durumunu sayfada görürsünüz: sırada, yapılıyor, bitti, olmadı.
-4. Bir iş ancak mihenk'in denetimi geçince **bitti** sayılır. Yapay zekâ kendi denetimini kolaylaştırmaya çalışırsa iş **şüpheli**
-   diye işaretlenir.
+3. **Listeyi başlat**'a basın. Projeyi, aracı ve denetimi gözden geçirip çalıştırmayı onaylayın. İşler sırayla yürür ve her birinin durumu görünür.
+4. Bir iş mihenk'in denetimini geçince **bitti** sayılabilir. Mevcut test değişmişse veya etkin bir bekçi kanıtı yetersiz bulursa
+   iş **inceleme gerekiyor** olarak gösterilir. Mihenk bu sonucu otomatik olarak Git'e kaydetmez.
 
 Bilgisayarı kapatmadan uzun bir listeyi gece boyu çalıştırabilirsiniz. **Ayarlar** sekmesindeki "Liste sürerken bilgisayarı uyanık
 tut" uykuyu önler.
@@ -60,8 +60,8 @@ Tarayıcı sekmesini kapatınca mihenk birkaç dakika içinde kendiliğinden kap
   Önce ne olacağını gösterir.
 - **Ne kadar harcadım, hangi araç daha iyi?** **Öneri ve maliyet** sekmesi.
 - **Dili İngilizce yapmak istiyorum.** **Ayarlar** sekmesinde **Dil**.
-- **Hata bildirmek istiyorum.** **Proje** sekmesinde **Hata raporu oluştur**. Kişisel yollar ve anahtarlar temizlenmiş tek dosya üretir;
-  onu [GitHub'da yeni bir konu](https://github.com/alikokmy/mihenk/issues) açarak ekleyin.
+- **Hata bildirmek istiyorum.** **Proje** sekmesinde **Hata raporu oluştur**. Pencere, sürüm ve denetim durumlarından oluşan dosyanın
+  içeriğini gösterir. Gözden geçirdikten sonra [GitHub'da yeni bir konu](https://github.com/alikokmy/mihenk/issues) açarak ekleyebilirsiniz.
 - **mihenk'i kaldırmak istiyorum.** Bir projeden: **Proje** sekmesinde **Kaldır**; proje mihenk'ten önceki haline döner. Bilgisayardan:
   indirdiğiniz klasörü silin.
 - **İnternetim yok / kendi modelimi kullanmak istiyorum.** Aşağıda "İnternetsiz ortam ve yerel model".
@@ -104,7 +104,7 @@ Ajan araçları deftere MCP üzerinden bağlanır. Beş araç vardır:
 | `is_ac` | İşe başlamadan kısa kayıt açar: tür, soru, beklenti, "yanlışsa ne görürüz", doğrulama komutu, ajan ve model |
 | `kanit_ekle` | Ajanın notunu ekler. Beyandır; hükmü etkilemez |
 | `karar_yaz` | Karar notu: seçenekler, seçilen, en güçlü karşı görüş |
-| `hukum_ver` | Doğrulama komutunu **sunucuda** koşar. Komut 0 ile çıkarsa iş "geçti" diye kapanır; çıkmazsa iş açık kalır |
+| `hukum_ver` | Doğrulama komutunu **sunucuda** koşar. Geçerli sonuç işi kapatır, şüpheli sonuç incelemeye ayrılır, başarısız doğrulamada iş açık kalır |
 | `rapor` | Durum sayıları, iş listesi ya da tek işin ayrıntısı |
 
 Kurallar metinde değil, kodda ve veritabanında durur: kaydı olmayan işe yazılmaz, doğrulama geçmeden iş "geçti" olmaz, kapanan iş değişmez.
@@ -197,8 +197,7 @@ Paket, PATH'te Node olmayan ortamda ve başka bir klasöre açılmış haliyle d
 - **Hangi yapay zekâ aracı hangi işte daha iyi?** Pencerede **Öneri ve maliyet** sekmesi ya da `mihenk oneri`.
 - **Kendi açtığım Claude Code oturumları ne kadar harcadı?** `mihenk maliyet-topla` (ya da **Öneri ve maliyet** sekmesindeki düğme).
 - **Bir özelliği kapatmak istiyorum.** Pencerede **Ayarlar** sekmesi ya da `mihenk ayar <ad> kapa`.
-- **Bir sorun var, nasıl bildiririm?** `mihenk hata-paketi` (ya da **Proje** sekmesinde "Hata raporu oluştur"): kişisel yolları ve
-  anahtarları temizlenmiş tek dosya üretir.
+- **Bir sorun var, nasıl bildiririm?** `mihenk hata-paketi` (ya da **Proje** sekmesinde "Hata raporu oluştur") sürümü ve denetim durumlarını içeren bir dosya üretir.
 - **mihenk'i kaldırmak istiyorum.** `mihenk-kaldir.cmd` dosyasına çift tıklayın ya da `mihenk kaldir`.
 
 ## Pencere: her şeyi tek yerden yönetmek
@@ -238,8 +237,8 @@ açılır ya da kapanır ve hemen uygulanır, yalnız Enter çıkar. (Komut sat�
 | `bilgi_notlari` | ayarların altında amaç, sonuç ve varsayılan bilgisi | açık |
 | `geri_alma` | her işin başında ve sonunda fotoğraf; `geri-al` bunu kullanır | açık |
 | `geri_alma_sakla` | geri alınabilecek en son kaç işin fotoğrafı saklansın (0: hiçbiri) | 5 |
-| `bekci_test_kurcalama` | iş sırasında var olan test değişti, silindi ya da atlandıysa "geçti"ye şüpheli notu | açık |
-| `bekci_bos_kanit` | iş açılınca doğrulama bir kez koşar; zaten geçiyorsa "geçti"ye şüpheli notu | kapalı |
+| `bekci_test_kurcalama` | iş sırasında var olan test değişti, silindi ya da atlandıysa inceleme gerekir | açık |
+| `bekci_bos_kanit` | iş açılınca doğrulama bir kez koşar. Zaten geçiyorsa inceleme gerekir | kapalı |
 | `gerileme` | bütün test takımı ne zaman koşsun: `liste_sonunda`, `gonderirken`, `her_iste`, `kapali` | `liste_sonunda` |
 | `bekci_dongu` | iş listesinde, aynı hatayı iki kez veren işte kalan denemeler harcanmaz | açık |
 | `bekci_yikici` | proje dışını silen ve git geçmişini ezen komutlar reddedilir | açık |
@@ -277,11 +276,15 @@ ya da sizin değiştirdiğiniz dosyalara dokunulmaz; bunlar "dokunulmadı" diye 
 Proje klasöründeki `mihenk-kaldir.cmd` dosyasına çift tıklayın (ya da: `node <mihenk yolu>/dist/src/cli.js kaldir --hedef <proje>`).
 mihenk'in eklediği her şey geri alınır: oluşturduğu dosyalar silinir, değiştirdiği dosyalar kurulumdan önceki haline bayt bayt döner.
 Kurulumdan sonra sizin değiştirdiğiniz dosyalarda yalnız mihenk'in parçası çıkarılır, sizin eklediğiniz durur. Ne yapıldığı tek tek yazılır.
+Kaldırma planını pencerede veya `mihenk kaldir --deneme` ile görebilirsiniz. Kurulum kaydı eksikse dosyalar yerinde bırakılır.
 
 İş kaydınız (defter) silinmez: proje dışına, `%LOCALAPPDATA%\mihenk\kaldirilan\` altına taşınır ve yeri yazılır. Böylece proje kurulumdan
 önceki gibi kalır, kayıt da kaybolmaz. Kaydı da silmek isterseniz: `kaldir --defter-dahil`. Vazgeçerseniz yeniden `mihenk kur` yeter.
 
 ## İş listesini yürütmek (sürücü)
+
+Ajan ve doğrulama komutları hesabınızın yetkileriyle çalışır. Pencere başlamadan önce onay ister. Etkileşimsiz bir CLI çağrısında,
+güvendiğiniz proje için `--guveniyorum` belirtin. Bulut araçları iş ve proje verilerini sağlayıcılarına gönderebilir.
 
 Sürücü, yazdığınız iş listesini sırayla bir ajan aracına verir ve liste bitene dek siz başında olmadan sürdürür.
 
@@ -310,7 +313,8 @@ Bilmeniz gerekenler:
 - **Hangi araç:** listede `ajan` yazarsınız (`codex`, `opencode`, `kilo`, `claude`; denenmemiş: `cline`, `qwen`); yazmazsanız kurulu olan ilk araç kullanılır. İş başına ayrı
   araç da seçilebilir.
 - **Saklama (`saklama`):** `yok` (yalnız kayıt tutulur), `yerel` (her geçen iş için yalnız bu bilgisayarda commit; varsayılan),
-  `yerel_gonder` (commit ve uzak depoya gönderme). İnternet ya da GitHub gerekmez; siz açmadıkça hiçbir şey gönderilmez.
+  `yerel_gonder` (commit ve uzak depoya gönderme). Gönderim, pencerede her çalıştırma için ayrı onay veya komutta `--saklama yerel_gonder`
+  gerektirir. Mihenk işe başlamadan önce değişmiş dosyaları otomatik commit'e almaz. Hazırlama alanında değişiklik varsa commit kararını size bırakır.
 - **Uyku:** bilgisayar uyursa liste durur. Uyku açıksa sürücü başlarken uyarır. Listede `"uyanik_tut": true` yazarsanız liste bitene dek
   bilgisayarı uyanık tutar (yalnız Windows; yönetici izni istemez; kapağı kapatmak ya da güç düğmesi yine uyutur).
 - **Yönetici izni gerekmez.** Sürücü yalnız proje klasörüne yazar. Ajan proje dışında bir şey değiştirirse o iş geçersiz sayılır ve

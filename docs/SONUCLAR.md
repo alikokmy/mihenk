@@ -1342,3 +1342,12 @@ Kullanıcı isteği: README'nin ilk bölümü sıradan bir insanın yapacağı �
 - **Duman.** Zip sistem tar'ıyla `.gecici/` altına açıldı; `mihenk.cmd kur` 41 dosya yazdı, `doktor` çalıştı.
 - **Sınır.** Bağlantı depo açık (public) olana dek yalnız depoya erişimi olana çalışır; görünürlüğü kullanıcı değiştirecek.
   Claude Code kurulumu tek satırlık bir PowerShell komutu istiyor; bu mihenk'in elinde değil.
+
+## Güvenlik ve güvenilirlik düzeltmeleri (2026-12-06)
+
+- Geri alma ve kaldırma doğrulanmış proje yollarını kullanır. Kaldırma önizlemesi yazma yapmaz ve kayıt bulunmayan eski kurulumda dosyalar korunur.
+- Git kaydı, iş öncesindeki değişiklikleri dışarıda bırakır. Hazırlama alanı doluysa commit kullanıcıya kalır. Push için çalıştırmaya özel onay ve aynı uzak hedef gerekir.
+- Şüpheli doğrulama incelemeye ayrılır. Aynı projede sürücü kilidi, ajan ve test süreçlerinde kalan süre sınırı, tek kullanımlık pencere açılışı ve sınırlı hata paketi etkin.
+- Windows ve Node.js `24.22.3`: `npm run duman` başarılı. `npm test` ile 285 testten 284'ü geçti. OpenCode kurulumu olmadığı için bir test atlandı. `npm audit --audit-level=high` sıfır bulgu verdi.
+- `npm run paketle` çıktısı açıldı. İçindeki Node.js sürümü ve lisans dosyası doğrulandı. Paketlenmiş CLI, `--help` ile çalıştı ve ZIP için SHA-256 hesaplandı. GitHub iş akışının adımları yerelde denendi.
+- Açık çalışma: ajan ve doğrulama mevcut kullanıcı yetkileriyle çalışır. İşletim sistemi izolasyonu ve gerçek model sağlayıcısıyla Windows uçtan uca denemesi ayrı doğrulama ister.

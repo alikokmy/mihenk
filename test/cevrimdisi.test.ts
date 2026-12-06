@@ -75,8 +75,11 @@ test('KABUL: zip baska klasore acilinca PATH\'te Node yokken kurulum, doktor ve 
       sunucu.stdout.on('data', (p: Buffer) => { s += p.toString(); const m = /(http:\/\/127\.0\.0\.1:\d+\/\?anahtar=[0-9a-f]+)/.exec(s); if (m) ok(new URL(m[1]!)); });
       sunucu.on('exit', () => red(new Error('sunucu kapandi: ' + s)));
     });
+    const acilis = await fetch(url, { redirect: 'manual' });
+    assert.equal(acilis.status, 303);
+    const cerez = acilis.headers.get('set-cookie')!.split(';')[0]!;
     const api = async (yol: string, govde?: unknown) => {
-      const r = await fetch(new URL(yol, url), { method: govde === undefined ? 'GET' : 'POST', headers: { 'x-mihenk-anahtar': url.searchParams.get('anahtar')!, 'content-type': 'application/json' }, ...(govde === undefined ? {} : { body: JSON.stringify(govde) }) });
+      const r = await fetch(new URL(yol, url), { method: govde === undefined ? 'GET' : 'POST', headers: { cookie: cerez, 'content-type': 'application/json' }, ...(govde === undefined ? {} : { body: JSON.stringify(govde) }) });
       return r.json() as Promise<any>;
     };
     assert.equal((await api('/api/durum')).secim, true, 'baslangic ekrani');

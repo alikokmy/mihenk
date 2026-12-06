@@ -4,15 +4,25 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ayarYaz } from '../src/ayar.js';
 import { Defter } from '../src/defter.js';
 import { geriAl } from '../src/geri.js';
+import { projeYolu } from '../src/proje-yolu.js';
 
 const CLI = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'cli.js');
+
+test('proje yolu normal dizini kabul eder ve bağlantılı dizini reddeder', () => {
+  const kok = mkdtempSync(join(tmpdir(), 'mihenk-yol-'));
+  mkdirSync(join(kok, 'dosyalar'));
+  writeFileSync(join(kok, 'dosyalar', 'a.txt'), 'örnek');
+  symlinkSync(join(kok, 'dosyalar'), join(kok, 'baglanti'), 'junction');
+  assert.equal(readFileSync(projeYolu(kok, 'dosyalar/a.txt', 'dosya'), 'utf8'), 'örnek');
+  assert.throws(() => projeYolu(kok, 'baglanti/a.txt', 'dosya'), /unsafe project path/);
+});
 
 function fotograf(kok: string, d = ''): Record<string, string> {
   const s: Record<string, string> = {};

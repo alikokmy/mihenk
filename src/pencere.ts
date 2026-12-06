@@ -100,6 +100,7 @@ export const SECENEK_ESLEME: Record<string, SecenekKarsiligi[]> = {
   '--json': [{ yok: 'makine ciktisi; pencere zaten veriyi kendisi gosterir' }],
   '--ac': [{ yer: 'p_rapor_ac' }],
   '--deneme': [{ yer: 'geri-al' }, { liste: 'deneme_siniri' }],
+  '--guveniyorum': [{ yer: 'sur' }],
   '--defter-dahil': [{ yer: 'defter-dahil' }],
   '--cmd-den': [{ yok: 'ic kullanim: mihenk-kaldir.cmd kendini en son siler' }],
   '--liste': [{ yok: 'pencere projenin kendi listesini (mihenk-isler.json) duzenler' }],
@@ -316,6 +317,8 @@ function listeDurumu(kok: string, calisiyor: boolean) {
 export function pencereAc(hedef: string | null, o: PencereSecenekleri = {}): Promise<PencereSunucusu> {
   let kok = hedef ? resolve(hedef) : '';
   const anahtar = randomBytes(24).toString('hex');
+  let acilisAnahtari = randomBytes(24).toString('hex');
+  const acilisSonu = Date.now() + 5 * 60_000;
   let surucu: { cocuk: ChildProcess; satirlar: string[]; bitti: boolean; cikis: number | null } | null = null;
   let port = 0;
   let sonNabiz = 0;
@@ -331,26 +334,48 @@ export function pencereAc(hedef: string | null, o: PencereSecenekleri = {}): Pro
     res.writeHead(kod, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
     res.end(JSON.stringify(veri));
   };
-  const govde = (req: IncomingMessage): Promise<Record<string, unknown>> => new Promise((ok, red) => {
-    let s = '';
-    req.on('data', (p: Buffer) => { s += p.toString('utf8'); if (s.length > 1_000_000) red(new Error('govde cok buyuk')); });
-    req.on('end', () => { try { ok(s ? (JSON.parse(s) as Record<string, unknown>) : {}); } catch (e) { red(e as Error); } });
-  });
+  const limit = 1_000_000;
+  const buyukGovde = new Error('govde cok buyuk');
+  const govde = async (req: IncomingMessage): Promise<Record<string, unknown>> => {
+    if (Number(req.headers['content-length']) > limit) throw buyukGovde;
+    const parcalar: Buffer[] = [];
+    let bayt = 0;
+    for await (const p of req.iterator({ destroyOnReturn: false }) as AsyncIterable<Buffer>) {
+      bayt += p.length;
+      if (bayt > limit) throw buyukGovde;
+      parcalar.push(p);
+    }
+    if (bayt === 0) return {};
+    const d: unknown = JSON.parse(Buffer.concat(parcalar, bayt).toString('utf8'));
+    if (d === null || typeof d !== 'object' || Array.isArray(d)) throw new Error('JSON nesnesi gerekli');
+    return d as Record<string, unknown>;
+  };
 
-  const sunucu: Server = createServer(async (req, res) => {
+  const sunucu: Server = createServer({ requestTimeout: 30_000, headersTimeout: 10_000 }, async (req, res) => {
     try {
-      // DNS yeniden baglama ve baska sitelere karsi: Host yalniz bu sunucu, API isteginde anahtar zorunlu.
+      res.setHeader('referrer-policy', 'no-referrer');
+      res.setHeader('x-content-type-options', 'nosniff');
+      res.setHeader('x-frame-options', 'DENY');
       const host = req.headers.host ?? '';
       if (host !== `127.0.0.1:${port}` && host !== `localhost:${port}`) return json(res, 403, { hata: 'host' });
       const u = new URL(req.url ?? '/', `http://127.0.0.1:${port}`);
+      const origin = req.headers.origin;
+      if (origin !== undefined && origin !== `http://${host}`) return json(res, 403, { hata: 'origin' });
+      const cerezAdi = `mihenk_${port}`;
+      if (req.method === 'GET' && u.pathname === '/' && acilisAnahtari && Date.now() < acilisSonu && u.searchParams.get('anahtar') === acilisAnahtari) {
+        acilisAnahtari = '';
+        sonNabiz = Date.now();
+        res.writeHead(303, { location: '/', 'cache-control': 'no-store', 'set-cookie': `${cerezAdi}=${anahtar}; Path=/; HttpOnly; SameSite=Strict` });
+        return res.end();
+      }
+      const oturum = req.headers.cookie?.split(';').some((cerez) => cerez.trim() === `${cerezAdi}=${anahtar}`);
+      const anahtarGecerli = req.headers['x-mihenk-anahtar'] === anahtar || oturum === true;
+      if (!anahtarGecerli) return json(res, 403, { hata: 'anahtar' });
       dilKur(kok);
-      const anahtarGecerli = req.headers['x-mihenk-anahtar'] === anahtar || u.searchParams.get('anahtar') === anahtar;
       if (u.pathname === '/' && req.method === 'GET') {
-        if (!anahtarGecerli) return json(res, 403, { hata: 'anahtar' });
-        res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-security-policy': "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'" });
+        res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-security-policy': "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'" });
         return res.end(PENCERE_SAYFASI);
       }
-      if (!anahtarGecerli) return json(res, 403, { hata: 'anahtar' });
       if (u.pathname === '/rapor' && req.method === 'GET') {
         if (!kok) return json(res, 409, { hata: 'proje' });
         res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
@@ -402,8 +427,7 @@ export function pencereAc(hedef: string | null, o: PencereSecenekleri = {}): Pro
       if (yol === 'POST /api/maliyet-topla') return json(res, 200, existsSync(join(kok, '.mihenk', 'defter.db')) ? { ...elOturumlariniTopla(kok), mesaj: METINLER.mt_fiyat[hangiDil()] } : { eklenen: 0, bos: 0, zaten: 0, mesaj: METINLER.p_defter_bos[hangiDil()] });
       if (yol === 'POST /api/hata-paketi') {
         const p = hataPaketi(kok);
-        (o.dosyaAcici ?? isletimSistemiyleAc)(p);
-        return json(res, 200, { yol: p.slice(kok.length + 1).replace(/\\/g, '/') });
+        return json(res, 200, { yol: `.mihenk/${basename(p)}`, onizleme: readFileSync(p, 'utf8') });
       }
       if (yol === 'POST /api/ayar') {
         const g = await govde(req);
@@ -427,15 +451,22 @@ export function pencereAc(hedef: string | null, o: PencereSecenekleri = {}): Pro
         return json(res, 200, { yazilan: s.yazilan.length, degismeyen: s.degismeyen.length, geri_alinan: s.geri_alinan?.length ?? 0, uyarilar: s.uyarilar });
       }
       if (yol === 'POST /api/kaldir') {
+        const hedefKok = kok;
         const g = await govde(req);
+        if (kok !== hedefKok) return json(res, 409, { hata: METINLER.p_proje_degisti[hangiDil()] });
+        if (g.deneme === true) return json(res, 200, kaldir(kok, { deneme: true, defterDahil: g.defter_dahil === true }));
         if (g.onay !== true) return json(res, 400, { hata: METINLER.p_onay_gerekli[hangiDil()] });
+        if (listeCalisiyor() || fikirIsi?.calisiyor) return json(res, 409, { hata: METINLER.p_zaten_calisiyor[hangiDil()] });
         return json(res, 200, kaldir(kok, { defterDahil: g.defter_dahil === true }));
       }
       if (yol === 'POST /api/geri-al') {
         // Once onizleme (deneme), sonra acik onay: onaysiz istek dosyaya dokunmaz (Asama 18).
+        const hedefKok = kok;
         const g = await govde(req);
+        if (kok !== hedefKok) return json(res, 409, { hata: METINLER.p_proje_degisti[hangiDil()] });
         if (g.deneme === true) return json(res, 200, geriAl(kok, Number(g.id), { deneme: true }));
         if (g.onay !== true) return json(res, 400, { hata: METINLER.p_onay_gerekli_geri[hangiDil()] });
+        if (listeCalisiyor() || fikirIsi?.calisiyor) return json(res, 409, { hata: METINLER.p_zaten_calisiyor[hangiDil()] });
         return json(res, 200, geriAl(kok, Number(g.id)));
       }
       if (yol === 'GET /api/oneri') {
@@ -523,14 +554,22 @@ export function pencereAc(hedef: string | null, o: PencereSecenekleri = {}): Pro
         return json(res, 200, { tamam: true, uyarilar: listeDenetimi(kok, ham.isler as Record<string, string>[], { ...(typeof ham.ajan === 'string' ? { ajan: ham.ajan as string } : {}) }) });
       }
       if (yol === 'POST /api/sur') {
+        const hedefKok = kok;
         if (surucu && !surucu.bitti) return json(res, 409, { hata: METINLER.p_zaten_calisiyor[hangiDil()] });
         if (!existsSync(join(kok, 'mihenk-isler.json'))) return json(res, 400, { hata: METINLER.p_liste_yok[hangiDil()] });
-        const cocuk = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', CLI, 'sur', '--hedef', kok], { cwd: kok, windowsHide: true });
+        const g = await govde(req);
+        if (kok !== hedefKok) return json(res, 409, { hata: METINLER.p_proje_degisti[hangiDil()] });
+        if (listeCalisiyor()) return json(res, 409, { hata: METINLER.p_zaten_calisiyor[hangiDil()] });
+        if (g.guveniyorum !== true) return json(res, 400, { hata: METINLER.p_sur_guven[hangiDil()] });
+        const argumanlar = ['--disable-warning=ExperimentalWarning', CLI, 'sur', '--hedef', kok, '--guveniyorum'];
+        if (g.gonder === true) argumanlar.push('--saklama', 'yerel_gonder');
+        const cocuk = spawn(process.execPath, argumanlar, { cwd: kok, windowsHide: true });
         const s = { cocuk, satirlar: [] as string[], bitti: false, cikis: null as number | null };
         const ekle = (p: Buffer): void => { s.satirlar.push(...p.toString('utf8').split(/\r?\n/).filter(Boolean)); if (s.satirlar.length > 2000) s.satirlar.splice(0, s.satirlar.length - 2000); };
         cocuk.stdout?.on('data', ekle);
         cocuk.stderr?.on('data', ekle);
         cocuk.on('exit', (k) => { s.bitti = true; s.cikis = k; });
+        cocuk.on('error', (e) => { s.bitti = true; ekle(Buffer.from(e.message)); });
         surucu = s;
         return json(res, 200, { basladi: true });
       }
@@ -570,6 +609,11 @@ export function pencereAc(hedef: string | null, o: PencereSecenekleri = {}): Pro
       }
       return json(res, 404, { hata: 'yok' });
     } catch (e) {
+      if (e === buyukGovde) {
+        res.setHeader('connection', 'close');
+        res.once('finish', () => req.destroy());
+        return json(res, 413, { hata: buyukGovde.message });
+      }
       return json(res, 400, { hata: e instanceof Error ? e.message : String(e) });
     }
   });
@@ -602,7 +646,7 @@ export function pencereAc(hedef: string | null, o: PencereSecenekleri = {}): Pro
         zamanlayici.unref();
       }
       ok({
-        url: `http://127.0.0.1:${port}/?anahtar=${anahtar}`, anahtar, port,
+        url: `http://127.0.0.1:${port}/?anahtar=${acilisAnahtari}`, anahtar, port,
         kapat: () => new Promise((k) => {
           clearInterval(zamanlayici);
           if (surucu && !surucu.bitti) agaciOldur(surucu.cocuk);

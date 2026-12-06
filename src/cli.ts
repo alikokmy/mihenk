@@ -24,6 +24,7 @@ import { projeOnerisi } from './proje-onerisi.js';
 import { TERCIH_SIRASI } from './kesif.js';
 import { listeDenetimi, listeDenetimMetni } from './liste-denetim.js';
 import { spawnSync } from 'node:child_process';
+import { createInterface } from 'node:readline/promises';
 import { ayarKomutu } from './ayar-cli.js';
 import { ayarlariOku } from './ayar.js';
 import { dilAyarla, sistemDili, t } from './dil.js';
@@ -161,13 +162,23 @@ function geriAlKomutu(): number {
 function kaldirKomutu(): number {
   const kok = resolve(secenek('--hedef') ?? process.cwd());
   console.log(t('kaldir_basliyor', { kok }));
-  const s = kaldir(kok, { defterDahil: gerisi.includes('--defter-dahil'), cmdDen: gerisi.includes('--cmd-den') });
+  const deneme = gerisi.includes('--deneme');
+  const s = kaldir(kok, { defterDahil: gerisi.includes('--defter-dahil'), cmdDen: gerisi.includes('--cmd-den'), deneme });
+  if (deneme) {
+    for (const yol of s.silinen) console.log(t('p_onizleme_silinecek', { yol }));
+    for (const yol of s.geri_yuklenen) console.log(t('p_onizleme_yuklenecek', { yol }));
+    for (const yol of s.ayiklanan) console.log(t('p_kaldir_ayiklanacak', { yol }));
+    for (const yol of s.birakilan) console.log(t('kaldir_dokunulmadi', { yol }));
+    console.log(s.defter);
+    return 0;
+  }
   for (const d of s.silinen) console.log(t('kaldir_silindi', { yol: d }));
   for (const d of s.geri_yuklenen) console.log(t('kaldir_geri', { yol: d }));
   for (const d of s.ayiklanan) console.log(t('kaldir_ayiklandi', { yol: d }));
   for (const d of s.birakilan) console.log(t('kaldir_dokunulmadi', { yol: d }));
   console.log(s.defter.charAt(0).toUpperCase() + s.defter.slice(1) + '.');
   console.log(t('kaldir_bitti'));
+  if (gerisi.includes('--cmd-den') && !s.silinen.includes('mihenk-kaldir.cmd (pencere kapanirken)')) return 1;
   return 0;
 }
 
@@ -208,6 +219,16 @@ async function surKomutu(): Promise<number> {
   // Baslamadan once liste denetimi (Asama 20): engellemez, uyarir.
   const uyarilar = listeDenetimi(kok, liste.isler, { ajan });
   if (uyarilar.length) console.log(listeDenetimMetni(uyarilar));
+  if (!gerisi.includes('--guveniyorum')) {
+    if (!process.stdin.isTTY) throw new Error(t('sur_guven_cli'));
+    const girdi = createInterface({ input: process.stdin, output: process.stdout });
+    try {
+      const yanit = await girdi.question(`${t('p_sur_guven')} [e/y] `);
+      if (!/^[ey]$/i.test(yanit.trim())) return 1;
+    } finally {
+      girdi.close();
+    }
+  }
   const uyanikIstendi = uyanikIstendiMi({ bayrak: gerisi.includes('--uyanik-tut'), liste, kok });
   let durdur = (): void => undefined;
   if (uyanikIstendi) {
@@ -268,7 +289,7 @@ try {
     const p = await pencereAc(hedef === null ? null : resolve(hedef), {
       port: sayi('--port') ?? VARSAYILAN_PORT, otomatikKapan: { sureMs: 180_000 }, kapaninca: () => process.exit(0),
     });
-    console.log(t('pencere_acildi', { url: p.url }));
+    console.log(t('pencere_acildi', { url: gerisi.includes('--acma') ? p.url : new URL(p.url).origin }));
     console.log(t('pencere_kapat'));
     if (!gerisi.includes('--acma')) {
       if (process.platform === 'win32') spawnSync('cmd.exe', ['/d', '/c', 'start', '""', `"${p.url}"`], { windowsHide: true, windowsVerbatimArguments: true });
