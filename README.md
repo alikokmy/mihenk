@@ -96,10 +96,10 @@ içinde.
 | Araç | Kurulum | Gerçek denemede | Kapı (kanca) |
 |---|---|---|---|
 | Claude Code | var | defter, sürücü, uyum 16/16, maliyet | var, denendi |
-| Codex CLI | var | defter, sürücü, uyum 15/16, token (maliyet abonelikte bilinmiyor) | var, denendi (bir kez onay ister) |
+| Codex CLI | var; npm ya da masaüstü uygulamasının codex.exe'si bulunur | defter, sürücü, uyum 15/16, token (maliyet abonelikte bilinmiyor); Git deposu olmayan yeni projede de çalışır | var, denendi (bir kez onay ister) |
 | OpenCode | var; pencereden tek tıkla ya da OpenCode'lu paketle | defter, sürücü, uyum 16/16, maliyet; 2.4.5 hesapsız ücretsiz modelle uçtan uca (Node'suz temiz ortamda paketle 2/2); internet kesikken yerel model (sahte sunucuyla) | var (2.4.5, eklenti): kanıtsız commit, yıkıcı komut, döngü; "bitti" kapısı yok (OpenCode'da o olay yok) |
 | Kilo Code CLI | var | defter, sürücü, uyum 16/16, maliyet; ücretsiz modelle oturumsuz | yok |
-| Antigravity | var | masaüstünde defter (4 ölçütten 3'ü); komut satırı kipi olmadığı için sürücü ve uyum yok | yok |
+| Antigravity | var | masaüstünde defter (dış deneme: beş araç da çalıştı); sürücü ve uyum yok (agy komut satırı aracı henüz eklenmedi) | belgeye göre yazıldı (eklenti hooks.json: kanıtsız bitti ve commit, yıkıcı komut, döngü), Antigravity'de denenmedi |
 | Cline CLI | var | **denenmedi**: hesapla oturum açmak gerekiyor | yok |
 | Qwen Code | var | **denenmedi**: ücretsiz katmanı kapandı; kurulum belgeye göre yazıldı | belgeye göre yazıldı, denenmedi |
 | Gemini CLI | var | **denenmedi**: ücretsiz katmanda kaldırılmış | yok |
@@ -336,7 +336,7 @@ Bilmeniz gerekenler:
   bilgisayarı uyanık tutar (yalnız Windows; yönetici izni istemez; kapağı kapatmak ya da güç düğmesi yine uyutur).
 - **Yönetici izni gerekmez.** Sürücü yalnız proje klasörüne yazar. Ajan proje dışında bir şey değiştirirse o iş geçersiz sayılır ve
   size bildirilir.
-- Sınır: Antigravity'nin komut satırı kipi olmadığı için sürücü onu kullanamaz. Ajan araçlarını kurmak ve onlarda oturum açmak sizin
+- Sınır: sürücü Antigravity'yi henüz kullanamaz (agy komut satırı aracı eklenmedi). Ajan araçlarını kurmak ve onlarda oturum açmak sizin
   işinizdir.
 
 ## Kendi açtığınız oturumda kapı (Claude Code ve Codex)

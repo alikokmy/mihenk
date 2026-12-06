@@ -24,7 +24,8 @@ const MCP_DOSYALARI: Record<string, string> = {
   claude: '.mcp.json', codex: '.codex/config.toml', gemini: '.gemini/settings.json', antigravity: '.agents/plugins/mihenk/mcp_config.json',
   opencode: 'opencode.json', kilo: 'kilo.json', cline: '.cline/mcp_settings.json', qwen: '.qwen/settings.json',
 };
-const KANCA_DOSYALARI: Record<string, string> = { claude: '.claude/settings.json', codex: '.codex/hooks.json', qwen: '.qwen/settings.json', opencode: '.opencode/plugins/mihenk-kapi.js' };
+const KANCA_DOSYALARI: Record<string, string> = { claude: '.claude/settings.json', codex: '.codex/hooks.json', qwen: '.qwen/settings.json', opencode: '.opencode/plugins/mihenk-kapi.js',
+  antigravity: '.agents/plugins/mihenk/hooks.json' };
 
 /** Yapilandirmadaki program ve betik yollarini cikarir (JSON ya da TOML metni; mutlak yollar). */
 function yollar(metin: string): string[] {

@@ -215,7 +215,7 @@ function varsayilanArsiv(): string {
 /** Kurulumun sahip olabileceği dosyalar ve dizinler. */
 const BILINEN_OLUSTURULANLAR = ['mihenk-baslat.cmd', 'mihenk-kaldir.cmd', 'mihenk-ayarlar.cmd', 'mihenk-rapor.cmd', 'mihenk-pencere.cmd', 'mihenk-isler.ornek.json', '.opencode/plugins/mihenk-kapi.js'];
 const BILINEN_DUZENLENENLER = ['AGENTS.md', 'CLAUDE.md', '.gitignore', '.mcp.json', '.codex/config.toml', '.codex/hooks.json',
-  '.claude/settings.json', '.gemini/settings.json', 'opencode.json', 'kilo.json', '.qwen/settings.json', '.cline/mcp_settings.json', '.agents/plugins/mihenk/plugin.json', '.agents/plugins/mihenk/mcp_config.json'];
+  '.claude/settings.json', '.gemini/settings.json', 'opencode.json', 'kilo.json', '.qwen/settings.json', '.cline/mcp_settings.json', '.agents/plugins/mihenk/plugin.json', '.agents/plugins/mihenk/mcp_config.json', '.agents/plugins/mihenk/hooks.json'];
 const SKILL_DIZINI = /^\.(agents|claude|cline)\/skills\/mihenk-[a-z0-9-]+(?:\/|$)/;
 const BILINEN_DOSYALAR = new Set([...BILINEN_OLUSTURULANLAR, ...BILINEN_DUZENLENENLER, 'mihenk.json']);
 const BILINEN_DIZINLER = new Set([...BILINEN_DOSYALAR, '.agents/skills/bilinen', '.claude/skills/bilinen', '.cline/skills/bilinen']

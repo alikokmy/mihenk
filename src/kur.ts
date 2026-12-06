@@ -268,6 +268,13 @@ export function kur(hedefDizin: string, secenek: KurSecenekleri = {}): KurSonucu
     jsonGuncelle('.agents/plugins/mihenk/mcp_config.json', (n) => {
       n.mcpServers = { ...(n.mcpServers ?? {}), mihenk: mcpKaydi };
     });
+    // Kapi (dis deneme raporu, 2026-12-06; bicim resmi belgeden: antigravity.google/docs/hooks, build-plugins): eklenti kokunde
+    // hooks.json; ustte kanca adi; SessionStart ve Stop duz dizi, PreToolUse matcher gruplu. Komut eklenti klasorunde kosar; proje
+    // --kok ile verilir. Gercek Antigravity'de denenmedi.
+    const k = (olay: string) => ({ type: 'command', command: `"${NODE}" --disable-warning=ExperimentalWarning "${kapiBin}" antigravity ${olay} --kok "${egik(hedef)}"`, timeout: 30 });
+    jsonGuncelle('.agents/plugins/mihenk/hooks.json', (n) => {
+      n['mihenk-kapi'] = { SessionStart: [k('oturum')], Stop: [k('bitir')], PreToolUse: [{ matcher: '*', hooks: [k('arac')] }] };
+    });
   }
 
   if (araclar.includes('opencode')) {
@@ -328,7 +335,8 @@ export function kur(hedefDizin: string, secenek: KurSecenekleri = {}): KurSonucu
 
   // Defter klasoru projeyle birlikte saklanmaz.
   const yoksay = oku('.gitignore') ?? '';
-  if (/^\.mihenk\/?\s*$/m.test(yoksay)) sonuc.degismeyen.push('.gitignore');
+  // Satir zaten varsa dosya yine istenenlerdendir: yoksa esitleme (ikinci kurulum, onarim) onu "artik istenmeyen" sanip geri alirdi.
+  if (/^\.mihenk\/?\s*$/m.test(yoksay)) { sonuc.degismeyen.push('.gitignore'); istenen.add('.gitignore'); }
   else yaz('.gitignore', `${yoksay}${yoksay === '' || yoksay.endsWith('\n') ? '' : '\n'}.mihenk/\n`);
 
   // Surucu icin ornek is listesi: kullanici kopyalayip mihenk-isler.json adiyla duzenler.

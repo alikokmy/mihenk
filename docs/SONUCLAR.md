@@ -1513,3 +1513,30 @@ ile uyumlu. Uçtan uca: komutlu ve komutsuz (önce test) iş 2/2 geçti, 123 sn;
 - Aşama 51 (reddedilen hazırlık geri alınır) ile yayımlandı. Paketler: `mihenk-0.10.1-win32-x64.zip` 42 MB;
   `mihenk-opencode-0.10.1-win32-x64.zip` 177 MB (OpenCode 2.4.5, SHA-256 doğrulandı). İki pakette de düzeltme var
   (`app/dist/src/test-once.js`). `npm test` 308/308.
+
+## Aşama 52 sonucu: Codex ve Antigravity dış deneme raporları (2026-12-06)
+
+İki dış deneme raporu geldi: Codex CLI 0.174 (ChatGPT hesabıyla, 1/1 iş geçti) ve Antigravity masaüstü (defterin beş aracı canlı
+çalıştı). İddialar önce kodda ve aracın kendi belgesinde doğrulandı; doğru çıkanlar düzeltildi.
+
+- **Codex bulunamıyordu (doğru):** Windows'ta yalnız npm'in `codex.cmd`'si aranıyordu. Şimdi sırayla: npm, PATH'teki `codex.exe`,
+  masaüstü uygulamasının `CODEX_HOME` altına indirdiği en yeni `packages/app-server-daemon/releases/<sürüm>/bin/codex.exe`.
+  Canlı: PATH'te Node ve npm yokken 0.171 `codex.exe` bulundu.
+- **Git'siz klasör (doğru):** `codex exec` Git deposu olmayan klasörde "Not inside a trusted directory" diye reddediyor (canlı
+  görüldü). Pencerenin açtığı yeni proje ve fikir planlaması böyle klasörler. `--skip-git-repo-check` eklendi; aynı klasörde yanıt
+  geldi. Yan bulgu: planlama `--trust` ile çalışıyordu; bu, her planlamada rastgele adlı geçici klasörü kullanıcının genel Codex
+  ayarına kalıcı "güvenilir" olarak yazardı. Planlama artık `--trust`'sız (defter gerekmiyor); denemeden sonra genel ayarda iz yok.
+- **Codex MCP kaydı PATH'teki node'u çağırıyordu (doğru):** öteki araçlar gibi mihenk'in node'unun tam yolu yazılıyor.
+- **Antigravity kapısı (eksik, eklendi):** biçim resmi belgeden (antigravity.google/docs/hooks, build-plugins): eklenti kökünde
+  `hooks.json`, üstte kanca adı, SessionStart ve Stop düz dizi, PreToolUse matcher gruplu; girdi `conversationId`,
+  `toolCall.name`, `toolCall.args.CommandLine`; ret `{"decision":"deny"}`, sürdürme `{"decision":"continue"}`. Kullanıcı iptali,
+  araç hatası ve aracın kendi sınırı (`USER_CANCELED`, `ERROR`, `MAX_*`) engellenmez; döngüyü kapının kendi engel sınırı keser.
+- **İkinci kurulum .gitignore'u geri alıyordu (doğru, hata):** satır zaten varken dosya "istenen" sayılmıyordu; eşitleme onu geri
+  alıyordu. Bu yalnız elle ikinci kurulumda değil, mihenk'in kendi onarımında (`bekciOnar`, eşitlemeli kurulum) da olurdu. Düzeltildi.
+- **Olumsuz not:** Antigravity kapısı Antigravity'nin içinde denenmedi (masaüstü uygulaması burada sürülemiyor). Belge Windows'ta
+  kanca komutunun hangi kabukta koştuğunu yazmıyor; rapor `cmd /c` diyor, komut ona göre yazıldı. İzin verilen çağrıda
+  `{"decision":"allow"}` dönülüyor (belge alanı zorunlu tutuyor; "auto_approve"dan ayrı, olağan akış).
+- **Yapılmayanlar (aday):** Codex'e model seçimi ve model adının kayda girmesi; agy komut satırı aracıyla sürücü ve uyum (bu
+  bilgisayarda agy yok); Antigravity masaüstü oturumlarından token ölçümü.
+- **Kanıt:** `test/ajanlar.test.ts` 2, `test/antigravity-kapi.test.ts` 2 yeni test; `kur` ve `fikir` testlerinde yeni denetimler.
+  Hepsi düzeltmeden önce kırmızıydı. `npm test` 312/312.
