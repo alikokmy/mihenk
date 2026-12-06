@@ -24,6 +24,7 @@ import { projeOnerisi } from './proje-onerisi.js';
 import { TERCIH_SIRASI } from './kesif.js';
 import { listeDenetimi, listeDenetimMetni } from './liste-denetim.js';
 import { spawnSync } from 'node:child_process';
+import { isabetSatiri } from './sonradan.js';
 import { ayarKomutu } from './ayar-cli.js';
 import { ayarlariOku } from './ayar.js';
 import { dilAyarla, sistemDili, t } from './dil.js';
@@ -115,11 +116,13 @@ function oneriKomutu(): number {
   const uyum = ayarlar.uyum;
   const defter = new Defter(kok);
   const turler = projeOnerisi(defter, ayarlar);
+  const isabet = isabetSatiri(defter.sonradanGirdileri(), defter.sonradanHukumler(), (liste) => t('o_isabet', { liste }));
   defter.kapat();
   if (gerisi.includes('--json')) console.log(JSON.stringify(turler, null, 2));
   else {
     if (uyum) console.log(t('uyum_raporu', { yol: uyumYolu }));
     console.log(oneriMetni(turler, ayarlar));
+    if (isabet) console.log('\n' + isabet);
   }
   return 0;
 }

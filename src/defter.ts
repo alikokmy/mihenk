@@ -11,6 +11,7 @@ import { kurcalamaFarki, testOzeti, type TestDosyasi } from './bekci.js';
 import { fotografCek, fotograflariBuda, geriAlinanIsler, nesneOku } from './geri.js';
 import { ayarlariOku as ozellikleriOku } from './ayar.js';
 import { projeYolu } from './proje-yolu.js';
+import { sonradanHesapla, type SonradanGirdi, type SonradanSonuc } from './sonradan.js';
 import { Ret } from './hata.js';
 import { Log } from './log.js';
 import { kisalt } from './sinir.js';
@@ -956,6 +957,16 @@ export class Defter {
     this.db.prepare('INSERT OR IGNORE INTO kullanici_onaylari (is_id, zaman) VALUES (?, ?)').run(isId, zaman);
     const r = this.db.prepare('SELECT zaman FROM kullanici_onaylari WHERE is_id = ?').get(isId) as { zaman: string };
     return { is_id: isId, zaman: r.zaman };
+  }
+
+  /** Sonradan hukum (Asama 41): her kapanmis isin ve ona bagli kararin hesaplanan hukmu. */
+  sonradanHukumler(): Map<number, SonradanSonuc> {
+    return sonradanHesapla(this.sonradanGirdileri(), { geriAlinan: geriAlinanIsler(this.kok), onaylanan: this.onaylananlar() });
+  }
+
+  /** Sonradan hukmun girdisi: is, durum, ajan ve ayni isi taniyan anahtar (etiket, yoksa soru). */
+  sonradanGirdileri(): SonradanGirdi[] {
+    return (this.db.prepare('SELECT id, durum, ajan, coalesce(etiket, soru) AS anahtar FROM isler ORDER BY id').all() as unknown as SonradanGirdi[]);
   }
 
   /** Kullanicinin kabul ettigi isler: is numarasi -> zaman. */

@@ -13,6 +13,7 @@ import { AYARLAR, ayarlariOku, ayarTanimi, degerCoz, ekAlanYaz, type AyarDegeri 
 import { ayarDegistir, baglamYuku } from './ayar-cli.js';
 import { kapanmaliMi, kisayolKoy, klasorSec, projelerKoku, projeUygunMu, sonProjeCikar, sonProjeEkle, sonProjeler, yeniProjeKlasoru } from './baslangic.js';
 import { ayarlariOku as defterAyarlari, Defter, VARSAYILAN_AYARLAR } from './defter.js';
+import { isabetSatiri } from './sonradan.js';
 import { dilAyarla, hangiDil, METINLER, sec, sistemDili } from './dil.js';
 import { agaciOldur, PROGRAM_ADI, VARSAYILAN_IZINLI } from './dogrulama.js';
 import { geriAl, geriAlinanIsler } from './geri.js';
@@ -132,6 +133,7 @@ function isler(kok: string) {
   const geriAlinan = geriAlinanIsler(kok);
   try {
     const onaylanan = defter.onaylananlar();
+    const sonradan = defter.sonradanHukumler();
     return (defter.rapor({ sinir: 100 }).isler ?? []).map((x) => {
       const is = defter.rapor({ is_id: x.id }).is!;
       return {
@@ -140,6 +142,7 @@ function isler(kok: string) {
         geri_alindi: geriAlinan.has(is.id),
         // Otomatik karar kullanicinin dikkatine sunulur: supheli notlu "gecti" ya da "belirsiz"; kabul edilince isaret kalkar.
         onaylandi: onaylanan.get(is.id) ?? null,
+        sonradan: sonradan.get(is.id)?.hukum ?? null,
         onay_bekliyor: !onaylanan.has(is.id) && is.durum !== 'acik' && (is.supheler.length > 0 || is.durum === 'belirsiz'),
         geri_alinabilir: !geriAlinan.has(is.id) && is.durum !== 'acik' && existsSync(join(kok, '.mihenk', 'geri', `is-${is.id}-son.json`)),
       };
@@ -487,7 +490,8 @@ export function pencereAc(hedef: string | null, o: PencereSecenekleri = {}): Pro
         const d = new Defter(kok);
         try {
           const turler = projeOnerisi(d, projeOneriAyarlari(kok, { kurulu: Object.keys(AJANLAR).filter((a) => AJANLAR[a]!.komutBul() !== null) }));
-          return json(res, 200, { metin: oneriMetni(turler, projeOneriAyarlari(kok)), turler, kullanim: d.rapor({}).kullanim });
+          const isabet = isabetSatiri(d.sonradanGirdileri(), d.sonradanHukumler(), (liste) => METINLER.o_isabet[hangiDil()].replace('{liste}', liste));
+          return json(res, 200, { metin: oneriMetni(turler, projeOneriAyarlari(kok)) + (isabet ? '\n\n' + isabet : ''), turler, kullanim: d.rapor({}).kullanim });
         } finally {
           d.kapat();
         }

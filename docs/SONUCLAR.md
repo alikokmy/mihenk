@@ -1365,3 +1365,16 @@ CONTRIBUTING.md, PR şablonu.
 - Hata paketi ve doğrulama ortamı eski haline döndü.
 
 - `npm test` 289/289 (sürüm 0.8.0, birleştirme ve düzeltmelerden sonra).
+
+## Aşama 41 sonucu: sonradan hüküm (2026-12-06)
+
+- `src/sonradan.ts`: hüküm saklanmaz, kayıttan hesaplanır (kapanan iş değişmez). Öncelik sırası: geri alındı → yanlış; kullanıcı kabul
+  etti → doğru; (Aşama 43 için yer: eski yapı → eskidi); aynı iş yeniden açıldı → kısmen; ardından en az 3 iş kapandı → doğru; kalan
+  bilinmiyor. "3" kaynağı: tahmin; yalnız bekletir, elemez.
+- Pencerede Defter kartında düz dille satır ("Sonradan: doğru çıktı"); öneri metninin sonunda ajan başına "sonradan tutma" (ör. `kilo 2/4`).
+  Kullanıcıya soru yok.
+- **Kanıt:** `test/sonradan.test.ts`, 2 test: dört işaret, öncelik ve isabet; gerçek defterde geri alınan iş "yanlış", kabul edilen
+  "doğru", kapanan işin durumu değişmedi.
+- **Ters denetim:** geri alma işareti devre dışı bırakılınca iki test de kaldı.
+- **Sınır:** "bozulmadan durdu" bir vekil ölçü; sonraki işlerin o işi bozup bozmadığını doğrudan sınamaz (gerileme takımı varsa o ayrıca
+  yakalar).

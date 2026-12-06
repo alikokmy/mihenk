@@ -263,6 +263,7 @@ async function defterCiz() {
       i.onay_bekliyor ? el('p', { class: 'satir' }, el('span', { metin: m('p_kabul_soru') + ' ' }),
         el('button', { class: 'dugme kucuk', 'data-eylem': 'kabul', metin: m('p_kabul'), onclick: async () => { try { await api('/api/onayla', { id: i.id }); await defterCiz(); } catch (e) { ileti(sonuc, m('p_hata', { hata: e.message }), true); } } })) : null,
       i.onaylandi ? el('p', { class: 'soluk', metin: m('p_kabul_edildi') }) : null,
+      i.sonradan && i.sonradan !== 'bilinmiyor' && !i.onaylandi ? el('p', { class: 'soluk', 'data-sonradan': i.sonradan, metin: m('p_sonradan_' + i.sonradan) }) : null,
       el('p', { class: 'soluk', metin: m('p_ayrinti', { sure: i.sure_sn === null ? '-' : i.sure_sn + ' s', maliyet: i.maliyet_usd === null ? m('p_bilinmiyor') : i.maliyet_usd + ' USD', ajan: i.ajan, deneme: i.deneme }) }),
       i.geri_alinabilir ? el('button', { class: 'dugme ikincil', 'data-eylem': 'geri-al', metin: m('p_geri_al'), onclick: () => onizle(i.id, onizleme, sonuc) }) : null,
       onizleme, sonuc);
