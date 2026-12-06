@@ -1378,3 +1378,14 @@ CONTRIBUTING.md, PR şablonu.
 - **Ters denetim:** geri alma işareti devre dışı bırakılınca iki test de kaldı.
 - **Sınır:** "bozulmadan durdu" bir vekil ölçü; sonraki işlerin o işi bozup bozmadığını doğrudan sınamaz (gerileme takımı varsa o ayrıca
   yakalar).
+
+## Aşama 42 sonucu: kısıt yaşam döngüsü (2026-12-06)
+
+- `karar_yaz`'a `kisit` (`gecici` / `kalici` / `gevsetir`), `kalkma_kosulu`, `gevsettigi`. Eski `kisit_ekler: true` = `gecici`;
+  eski defterler göç eder. Kalıcı kısıt koşulsuz reddedilir. "Gevşetir" kararı numarasını verdiği kısıtı yürürlükten kaldırır.
+- Rapor ve Defter sekmesinde kalıcı kısıtın yanında "kalkar: …", 30 günden eskisinde "gözden geçirin" yazar.
+- **Plandan sapma:** plan "koşulu gerçekleşmiş olanları" saymayı söylüyordu; koşul serbest metin olduğu için mihenk onu kendisi
+  sınayamaz. Yerine metamorfik'in aylık budamasına denk: 30 günden eski kalıcı kısıt "budama adayı" (kaynak: tahmin). Karşı görüş:
+  koşul bir komut olarak da yazılabilirdi; o zaman Durum'un komut çalıştırması gerekirdi, Durum yalnız okur.
+- **Kanıt:** `test/kisit.test.ts` 4 test (2 yeni): koşulsuz kalıcı reddi, gevşetme, budama adayı, göç.
+- **Ters denetim:** koşul zorunluluğu kapatılınca yeni test kaldı.

@@ -293,6 +293,21 @@ export interface KotaSiniri {
   tuketim: number;
 }
 
+export type KisitTuru = 'gecici' | 'kalici' | 'gevsetir';
+export const KISIT_TURLERI: readonly KisitTuru[] = ['gecici', 'kalici', 'gevsetir'];
+/** Kalici kisitin budama adayi sayilacagi yas (gun). Kaynak: metamorfik "aylik kural budamasi"; tahmin. */
+export const BUDAMA_GUN = 30;
+export interface KisitKaydi {
+  id: number;
+  is_id: number;
+  zaman: string;
+  konu: string;
+  secilen: string;
+  kisit_turu: 'gecici' | 'kalici';
+  kalkma_kosulu: string | null;
+  budama_adayi: boolean;
+}
+
 /** Raporun ve dokumun gosterdigi is (test ozeti cikmis, supheler dizi). */
 export type IsGorunumu = NonNullable<Rapor['is']>;
 
@@ -486,6 +501,17 @@ export class Defter {
         if (!String(e).includes('duplicate column')) throw e;
       }
     }
+    // Kisit yasam dongusu gocu (Asama 42): tur (gecici / kalici / gevsetir), kalkma kosulu, gevsettigi karar. Eski "kisit ekler" -> gecici.
+    const kararSutunlari = (this.db.prepare('PRAGMA table_info(kararlar)').all() as Array<{ name: string }>).map((s) => s.name);
+    for (const [ad, tur] of [['kisit_turu', 'TEXT'], ['kalkma_kosulu', 'TEXT'], ['gevsettigi', 'INTEGER']] as const) {
+      if (kararSutunlari.includes(ad)) continue;
+      try {
+        this.db.exec(`ALTER TABLE kararlar ADD COLUMN ${ad} ${tur}`);
+      } catch (e) {
+        if (!String(e).includes('duplicate column')) throw e;
+      }
+    }
+    this.db.exec("UPDATE kararlar SET kisit_turu = 'gecici' WHERE kisit_ekler = 1 AND kisit_turu IS NULL");
     const sutunlar = this.db.prepare('PRAGMA table_info(isler)').all() as Array<{ name: string }>;
     for (const [ad, tur] of [['etiket', 'TEXT'], ['testler_ozeti', 'TEXT'], ['baslangic_dogrulama', 'INTEGER'], ['supheler', 'TEXT'], ['zorluk', 'TEXT'], ['aile', 'TEXT'], ['bolme_plani', 'TEXT'], ['vites', 'TEXT'], ['bilgi_komutu', 'TEXT'], ['bilgi_notu', 'TEXT']] as const) {
       if (sutunlar.some((s) => s.name === ad)) continue;
@@ -582,7 +608,8 @@ export class Defter {
     });
   }
 
-  kararYaz(g: { is_id: number; konu: string; secenekler: string[]; secilen: string; karsi_gorus: string; kisit_ekler?: boolean }): { karar_id: number; is_id: number } {
+  kararYaz(g: { is_id: number; konu: string; secenekler: string[]; secilen: string; karsi_gorus: string; kisit_ekler?: boolean;
+    kisit?: KisitTuru; kalkma_kosulu?: string; gevsettigi?: number }): { karar_id: number; is_id: number } {
     return this.log.sar('karar_yaz', g, () => {
       this.acikIs(g.is_id);
       const konu = dolu('konu', g.konu, SINIRLAR.kayit);
@@ -592,9 +619,23 @@ export class Defter {
       const secenekler = g.secenekler.map((s, i) => dolu(`secenekler[${i}]`, s, SINIRLAR.kayit));
       const secilen = dolu('secilen', g.secilen, SINIRLAR.kayit);
       const karsi = dolu('karsi_gorus', g.karsi_gorus, SINIRLAR.kayit);
+      // Kisit yasam dongusu (Asama 42; metamorfik, kullanici 2026-12-05): kalici kisit kalkma kosulunu yazar; gevseten karar hangi kisiti
+      // gevsettigini soyleyebilir. Amac: gereksiz kisit birikmesin (kullanici dongude en az).
+      const kisit: KisitTuru | null = g.kisit ?? (g.kisit_ekler === true ? 'gecici' : null);
+      if (kisit !== null && !KISIT_TURLERI.includes(kisit)) throw new Ret('EKSIK_ALAN', `kisit su degerlerden biri olur: ${KISIT_TURLERI.join(', ')}`);
+      const kosul = g.kalkma_kosulu?.trim() ? dolu('kalkma_kosulu', g.kalkma_kosulu, SINIRLAR.kayit) : null;
+      if (kisit === 'kalici' && !kosul) {
+        throw new Ret('EKSIK_ALAN', 'kalici kisit kalkma_kosulu ister: hangi olcum ya da gozlem onu gereksiz kilar? Bilinmiyorsa kisit "gecici" yazilir.');
+      }
+      if (g.gevsettigi !== undefined) {
+        if (kisit !== 'gevsetir') throw new Ret('EKSIK_ALAN', 'gevsettigi yalniz kisit "gevsetir" iken yazilir');
+        if (!this.db.prepare("SELECT 1 FROM kararlar WHERE id = ? AND kisit_turu IN ('gecici', 'kalici')").get(g.gevsettigi)) {
+          throw new Ret('EKSIK_ALAN', `gevsettigi: ${g.gevsettigi} numarali kisit karari yok`);
+        }
+      }
       const sonuc = this.db
-        .prepare(`INSERT INTO kararlar (is_id, zaman, konu, secenekler, secilen, karsi_gorus, kisit_ekler) VALUES (?, ?, ?, ?, ?, ?, ?)`)
-        .run(g.is_id, new Date().toISOString(), konu, JSON.stringify(secenekler), secilen, karsi, g.kisit_ekler === true ? 1 : 0);
+        .prepare(`INSERT INTO kararlar (is_id, zaman, konu, secenekler, secilen, karsi_gorus, kisit_ekler, kisit_turu, kalkma_kosulu, gevsettigi) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+        .run(g.is_id, new Date().toISOString(), konu, JSON.stringify(secenekler), secilen, karsi, kisit === 'gecici' || kisit === 'kalici' ? 1 : 0, kisit, kosul, g.gevsettigi ?? null);
       this.dokumYaz();
       return { karar_id: Number(sonuc.lastInsertRowid), is_id: g.is_id };
     });
@@ -1033,9 +1074,21 @@ export class Defter {
     return satirlar.map((k) => ({ ...k, secenekler: JSON.parse(k.secenekler) as string[], kisit_ekler: Number((k as unknown as { kisit_ekler?: number | null }).kisit_ekler ?? 0) === 1 }));
   }
 
-  /** Kisit ekleyen kararlar (Asama 36): sira, on kosul ya da yeni basamak ekleyenler; rapor ve pencere ayri listeler. */
-  kisitKararlari(): Array<{ id: number; is_id: number; zaman: string; konu: string; secilen: string }> {
-    return this.db.prepare('SELECT id, is_id, zaman, konu, secilen FROM kararlar WHERE kisit_ekler = 1 ORDER BY id').all() as unknown as Array<{ id: number; is_id: number; zaman: string; konu: string; secilen: string }>;
+  /**
+   * Yururlukteki kisitlar (Asama 36, 42): gecici ya da kalici olup bir "gevsetir" karariyla kaldirilmamis olanlar. Kalici kisit
+   * BUDAMA_GUN'den eskiyse budama adayidir (metamorfik "aylik kural budamasi": kalkma kosulu gerceklesti mi?).
+   */
+  kisitKararlari(simdi = Date.now()): KisitKaydi[] {
+    const satirlar = this.db.prepare(`SELECT id, is_id, zaman, konu, secilen, kisit_turu, kalkma_kosulu FROM kararlar
+      WHERE kisit_turu IN ('gecici', 'kalici') AND id NOT IN (SELECT gevsettigi FROM kararlar WHERE gevsettigi IS NOT NULL) ORDER BY id`).all() as unknown as Array<Omit<KisitKaydi, 'budama_adayi'>>;
+    return satirlar.map((k) => ({ ...k, budama_adayi: k.kisit_turu === 'kalici' && simdi - Date.parse(k.zaman) > BUDAMA_GUN * 86_400_000 }));
+  }
+
+  /** Kisit ozeti (Asama 42): rapor ve Durum gosterir. */
+  kisitOzeti(simdi = Date.now()): { yururlukte: number; kalici: number; budama_adayi: number; gevsetilen: number } {
+    const k = this.kisitKararlari(simdi);
+    const gevsetilen = (this.db.prepare("SELECT count(*) AS n FROM kararlar WHERE kisit_turu = 'gevsetir'").get() as { n: number }).n;
+    return { yururlukte: k.length, kalici: k.filter((x) => x.kisit_turu === 'kalici').length, budama_adayi: k.filter((x) => x.budama_adayi).length, gevsetilen };
   }
 
   /** Okunur dokum: her is, kanitlari ve kararlariyla tek satir. Her degisiklikte bastan yazilir; kaynak veritabanidir. */

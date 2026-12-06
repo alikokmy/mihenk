@@ -268,7 +268,7 @@ async function defterCiz() {
       i.geri_alinabilir ? el('button', { class: 'dugme ikincil', 'data-eylem': 'geri-al', metin: m('p_geri_al'), onclick: () => onizle(i.id, onizleme, sonuc) }) : null,
       onizleme, sonuc);
   });
-  const kisit = D.kisitlar && D.kisitlar.length ? el('div', { class: 'kart uyari', id: 'kisitlar' }, el('b', { metin: m('p_kisit_baslik', { sayi: D.kisitlar.length }) }), el('ul', {}, ...D.kisitlar.map((k) => el('li', { metin: m('p_kisit_satir', { id: k.is_id, konu: k.konu, secilen: k.secilen }) })))) : null;
+  const kisit = D.kisitlar && D.kisitlar.length ? el('div', { class: 'kart uyari', id: 'kisitlar' }, el('b', { metin: m('p_kisit_baslik', { sayi: D.kisitlar.length }) }), el('ul', {}, ...D.kisitlar.map((k) => el('li', { 'data-kisit-turu': k.kisit_turu, metin: m('p_kisit_satir', { id: k.is_id, konu: k.konu, secilen: k.secilen }) + (k.kisit_turu === 'kalici' ? m('p_kalici_ek', { kosul: k.kalkma_kosulu || '-' }) : '') + (k.budama_adayi ? m('p_budama_ek') : '') })))) : null;
   koy(s, el('div', { class: 'kart' }, ust), kisit, ...kartlar);
 }
 

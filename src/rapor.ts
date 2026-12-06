@@ -103,7 +103,7 @@ code{background:var(--cizgi);padding:1px 5px;border-radius:4px}
   <p>${kacis(t('r_toplam', { sure: sure(k.ajan_sure_sn), maliyet: para(k.maliyet_usd, k.maliyeti_bilinmeyen_oturum) }))}</p>
   <p class="kucuk">${kacis(t('r_aciklama'))}</p>
 </div>
-${kisitlar.length ? `<section class="is" id="kisitlar" data-kisit-sayisi="${kisitlar.length}"><h2>${kacis(t('r_kisit_baslik', { sayi: kisitlar.length }))}</h2><ul>${kisitlar.map((k) => `<li>${kacis(t('r_kisit_satir', { id: k.is_id, konu: k.konu, secilen: k.secilen }))}</li>`).join('')}</ul></section>` : ''}
+${kisitlar.length ? `<section class="is" id="kisitlar" data-kisit-sayisi="${kisitlar.length}"><h2>${kacis(t('r_kisit_baslik', { sayi: kisitlar.length }))}</h2><ul>${kisitlar.map((k) => `<li data-kisit-turu="${k.kisit_turu}">${kacis(t('r_kisit_satir', { id: k.is_id, konu: k.konu, secilen: k.secilen }) + (k.kisit_turu === 'kalici' ? t('p_kalici_ek', { kosul: k.kalkma_kosulu ?? '-' }) : '') + (k.budama_adayi ? t('p_budama_ek') : ''))}</li>`).join('')}</ul></section>` : ''}
 ${satirlar}
 </main></body></html>
 `;

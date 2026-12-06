@@ -46,3 +46,41 @@ test('isaretsiz defterde rapor kisit bolumu cizmez; eski defter (kisit_ekler sut
     d2.kapat();
   }
 });
+
+test('KABUL (Asama 42) kisit yasam dongusu: kalici kisit kalkma kosulu ister; gevseten karar kisiti kaldirir; eski kalici kisit budama adayi', () => {
+  const kok = mkdtempSync(join(tmpdir(), 'mihenk-kisit-dongu-'));
+  const d = new Defter(kok);
+  try {
+    const id = d.isAc(G).id;
+    assert.throws(() => d.kararYaz({ is_id: id, ...K, kisit: 'kalici' }), /kalkma_kosulu ister/);
+    const kalici = d.kararYaz({ is_id: id, ...K, konu: 'Her iste tam takim', kisit: 'kalici', kalkma_kosulu: '10 listede gerileme cikmazsa' }).karar_id;
+    const gecici = d.kararYaz({ is_id: id, ...K, konu: 'Once goc', kisit: 'gecici' }).karar_id;
+    assert.deepEqual(d.kisitOzeti(), { yururlukte: 2, kalici: 1, budama_adayi: 0, gevsetilen: 0 });
+    assert.equal(d.kisitOzeti(Date.now() + 31 * 86_400_000).budama_adayi, 1, '30 gunden eski kalici kisit budama adayi');
+    assert.throws(() => d.kararYaz({ is_id: id, ...K, kisit: 'gevsetir', gevsettigi: 9999 }), /kisit karari yok/);
+    assert.throws(() => d.kararYaz({ is_id: id, ...K, kisit: 'gecici', gevsettigi: kalici }), /yalniz kisit "gevsetir"/);
+    d.kararYaz({ is_id: id, ...K, konu: 'Tam takim artik liste sonunda', kisit: 'gevsetir', gevsettigi: kalici });
+    assert.deepEqual(d.kisitKararlari().map((k) => k.id), [gecici]);
+    assert.deepEqual(d.kisitOzeti(), { yururlukte: 1, kalici: 0, budama_adayi: 0, gevsetilen: 1 });
+  } finally {
+    d.kapat();
+  }
+  assert.match(raporHtml(kok).html, /data-kisit-sayisi="1"/);
+});
+
+test('Asama 42 gocu: eski "kisit_ekler" kayitlari gecici kisit sayilir', () => {
+  const kok = mkdtempSync(join(tmpdir(), 'mihenk-kisit-goc-'));
+  const d1 = new Defter(kok);
+  const id = d1.isAc(G).id;
+  d1.kararYaz({ is_id: id, ...K, kisit_ekler: true });
+  d1.kapat();
+  const db = new DatabaseSync(join(kok, '.mihenk', 'defter.db'));
+  db.exec('ALTER TABLE kararlar DROP COLUMN kisit_turu; ALTER TABLE kararlar DROP COLUMN kalkma_kosulu; ALTER TABLE kararlar DROP COLUMN gevsettigi;');
+  db.close();
+  const d2 = new Defter(kok);
+  try {
+    assert.deepEqual(d2.kisitKararlari().map((k) => k.kisit_turu), ['gecici']);
+  } finally {
+    d2.kapat();
+  }
+});
