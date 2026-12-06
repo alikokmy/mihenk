@@ -182,7 +182,7 @@ export function kur(hedefDizin: string, secenek: KurSecenekleri = {}): KurSonucu
       sonuc.uyarilar.push(t('kur_codex_elle'));
     } else {
       const args = mcpKaydi.args.map((a) => JSON.stringify(a)).join(', ');
-      blokGuncelle('.codex/config.toml', bas, son, `[mcp_servers.mihenk]\ncommand = "node"\nargs = [${args}]`);
+      blokGuncelle('.codex/config.toml', bas, son, `[mcp_servers.mihenk]\ncommand = ${JSON.stringify(NODE)}\nargs = [${args}]`);
     }
   }
 

@@ -88,7 +88,8 @@ export async function fikriBol(o: {
   const bos = mkdtempSync(join(tmpdir(), 'mihenk-planlama-'));
   let kosu: HazirlikKosusu;
   try {
-    kosu = await o.kosucu(o.tanim, fikirIstemi(fikir.slice(0, 4000), dosyalar), bos);
+    const tanim = o.tanim.planlamaArgumanlari ? { ...o.tanim, argumanlar: o.tanim.planlamaArgumanlari } : o.tanim;
+    kosu = await o.kosucu(tanim, fikirIstemi(fikir.slice(0, 4000), dosyalar), bos);
   } finally {
     // Gecici planlama klasoru is bitince silinir (kullanim olcutu, Asama 39); kilitliyse kalir, isi bozmaz.
     try { rmSync(bos, { recursive: true, force: true, maxRetries: 3 }); } catch { /* kilitli */ }

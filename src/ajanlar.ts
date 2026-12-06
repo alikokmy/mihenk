@@ -2,6 +2,7 @@
 // Komutlar ve cikti alanlari her aracin kendi yardim ciktisindan ve gercek kosu ciktisindan dogrulandi
 // (2026-11-20: Claude Code 2.1.326, Codex CLI 0.170.0, OpenCode 2.3.2). Yeni arac eklenirken ayni yol izlenir; ezberden yazilmaz.
 import { existsSync, readdirSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { delimiter, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -33,6 +34,8 @@ export interface AjanTanimi {
   /** Calistirilacak program ve basa eklenecek argumanlar; bulunamazsa null. */
   komutBul(): { program: string; onEk: string[] } | null;
   argumanlar(istem: string): string[];
+  /** Fikir planlamasi (gecici bos klasor, defter yok) icin argumanlar; yoksa argumanlar kullanilir. */
+  planlamaArgumanlari?(istem: string): string[];
   /** Ciktinin bir satirindan (JSON ise cozulmus hali, degilse ham metin) kullanim bilgisi. */
   kullanimOku(satir: unknown): Kullanim | undefined;
   /** Ciktinin bir satirindan ajanin yazdigi metin (devir notu icin). */
@@ -146,13 +149,30 @@ export const CODEX: AjanTanimi = {
   komutBul() {
     // npm, Windows'ta codex.cmd sarmalayicisi kurar; .cmd kabuk ister. Kabuga girmemek icin asil betik node ile kosulur.
     const sarmalayici = yoldaBul(process.platform === 'win32' ? ['codex.cmd'] : ['codex']);
-    if (!sarmalayici) return null;
-    const betik = join(dirname(sarmalayici), 'node_modules', '@openai', 'codex', 'bin', 'codex.js');
-    if (existsSync(betik)) return { program: process.execPath, onEk: [betik] };
-    return process.platform === 'win32' ? null : { program: sarmalayici, onEk: [] };
+    if (sarmalayici) {
+      const betik = join(dirname(sarmalayici), 'node_modules', '@openai', 'codex', 'bin', 'codex.js');
+      if (existsSync(betik)) return { program: process.execPath, onEk: [betik] };
+      if (process.platform !== 'win32') return { program: sarmalayici, onEk: [] };
+    }
+    if (process.platform !== 'win32') return null;
+    // npm'siz Windows (Codex raporu, 2026-12-06): PATH'teki codex.exe (tek dosya kurulum ya da uygulama takma adi), yoksa masaustu
+    // uygulamasinin CODEX_HOME altina indirdigi surumlerin en yenisi (packages/app-server-daemon/releases/<surum>/bin/codex.exe).
+    const exe = yoldaBul(['codex.exe']);
+    if (exe) return { program: exe, onEk: [] };
+    const surumler = join(process.env.CODEX_HOME ?? join(homedir(), '.codex'), 'packages', 'app-server-daemon', 'releases');
+    if (!existsSync(surumler)) return null;
+    const adlar = readdirSync(surumler).sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
+    for (const ad of adlar) {
+      const aday = join(surumler, ad, 'bin', 'codex.exe');
+      if (existsSync(aday)) return { program: aday, onEk: [] };
+    }
+    return null;
   },
-  // --trust olmadan projedeki MCP kaydi okunmaz; --approve-for-me olmadan bassiz kipte arac cagrisi reddedilir.
-  argumanlar: (istem) => ['exec', '--trust', '--approve-for-me', '--json', istem],
+  // --trust olmadan projedeki MCP kaydi okunmaz; --approve-for-me olmadan bassiz kipte arac cagrisi reddedilir;
+  // --skip-git-repo-check olmadan Git deposu olmayan klasorde (pencerenin actigi yeni proje) calismaz.
+  argumanlar: (istem) => ['exec', '--trust', '--skip-git-repo-check', '--approve-for-me', '--json', istem],
+  // Planlama gecici bos klasorde ve defter olmadan calisir: --trust o klasoru kullanicinin Codex ayarina kalici yazardi.
+  planlamaArgumanlari: (istem) => ['exec', '--skip-git-repo-check', '--approve-for-me', '--json', istem],
   kullanimKatkisi(satir) {
     const s = nesne(satir);
     const k = s?.type === 'turn.completed' ? nesne(s.usage) : undefined;
