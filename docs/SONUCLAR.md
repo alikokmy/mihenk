@@ -1560,3 +1560,9 @@ ile uyumlu. Uçtan uca: komutlu ve komutsuz (önce test) iş 2/2 geçti, 123 sn;
 - **Olumsuz not:** proje yolu eşleşmesi alt klasörü de kapsar: üst klasör projesi, alt klasörde çalışan konuşmanın adımlarını da
   alabilir. İş zaman aralığı ve "Antigravity'nin açtığı iş" koşulu bunu daraltır; kapı kaydı varsa kimlik kesin eşleşir.
 - **Kanıt:** `test/ajanlar.test.ts` 2, `test/el-oturumu.test.ts` 1 yeni test; düzeltmeden önce üçü de kırmızıydı. `npm test` 315/315.
+
+## Sürüm 0.10.2 (2026-12-06)
+
+- Aşama 52-53 (Codex ve Antigravity dış raporları) ile yayımlandı. Paketler: `mihenk-0.10.2-win32-x64.zip` 42 MB;
+  `mihenk-opencode-0.10.2-win32-x64.zip` 177 MB (OpenCode 2.4.5, SHA-256 doğrulandı). İki pakette de düzeltmeler var. `npm test` 315/315.
+- Antigravity kapısı ve agy yolu canlı denenmedi; deneme rapor sahibinden bekleniyor.

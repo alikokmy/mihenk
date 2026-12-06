@@ -2,7 +2,7 @@
 
 ## Şimdi (2026-12-06; en çok 15 satır; tarihçe [SONUCLAR.md](SONUCLAR.md))
 
-- **Sürüm:** 0.10.1 (v0.10.1): OpenCode önce: pencereden tek tıkla kurulum, OpenCode'lu paket, OpenCode kapısı (Aşama 47-50); reddedilen hazırlık geri alınır (Aşama 51).
+- **Sürüm:** 0.10.2 (v0.10.2): OpenCode önce (Aşama 47-50); reddedilen hazırlık geri alınır (51); Codex ve Antigravity dış raporlarından düzeltmeler (52-53).
 - **Sıradaki üç iş:** plan listesinde açık aşama yok; adaylar: Antigravity kapısının ve agy bağdaştırıcısının canlı denenmesi
   (Antigravity'de ya da agy kurulu bir bilgisayarda), karar 4, eşli kıyas kipi, OpenCode "bitti" kapısı.
 - **Açık hatlar:** yok (sürücü sırayla yürütür).
