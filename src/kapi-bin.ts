@@ -4,6 +4,7 @@
 // Girdi stdin'den aracin JSON'u; cikti aracin bekledigi bicimde. Claude Code ve Codex ayni bicimi kullanir
 // (Stop: {"decision":"block","reason"}; PreToolUse: hookSpecificOutput.permissionDecision "deny").
 // Kapinin kendi hatasi oturumu kilitlememek icin gecit verir ve .mihenk/kapi.jsonl'a "kapi_hatasi" yazar.
+import './node-yolu.js';
 import { appendFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { ayarlariOku } from './ayar.js';

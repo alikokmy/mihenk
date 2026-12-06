@@ -112,6 +112,7 @@ export const SECENEK_ESLEME: Record<string, SecenekKarsiligi[]> = {
   '--port': [{ yok: 'pencerenin kendisi: dolu portta kendiliginden baska port secer' }],
   '--acma': [{ yok: 'pencerenin kendisi' }],
   '--zipsiz': [{ yok: 'paketle: gelistirici araci' }],
+  '--opencode': [{ yok: 'paketle: gelistirici araci (OpenCode ile paket)' }],
 };
 /** Isin formundaki alanlar (data-alan); kimlik ic kullanimdir: listedeki isin kalici adi, pencere korur ama gostermez. */
 export const IS_ALANLARI = ['tur', 'soru', 'beklenti', 'yanlissa', 'dogrulama_komutu', 'zorluk', 'ajan', 'zaman_asimi_sn', 'aile', 'bolme_plani', 'kusur', 'bilgi_komutu'] as const;

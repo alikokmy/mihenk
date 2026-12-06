@@ -6,7 +6,7 @@
 //   4. "opencode --version" ile calistigi denetlenir. Eski kopya ancak yenisi hazir olunca degistirilir.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { createWriteStream, existsSync, mkdirSync, renameSync, rmSync } from 'node:fs';
+import { createWriteStream, existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { mihenkOpencodeDizini } from './ajanlar.js';
 
@@ -31,6 +31,8 @@ export interface OpencodeKurSecenekleri {
   ilerleme?: (d: OpencodeKurDurumu) => void;
   /** Kurulan programi "--version" ile denetle (testlerde sahte dosya oldugu icin kapali). */
   surumDenetle?: boolean;
+  /** OpenCode'un lisans metnini (MIT) de indir; pakete dagitim icin gerekir (Asama 49). */
+  lisans?: boolean;
 }
 
 /** Bu bilgisayar icin zip adi; Windows disinda null (OpenCode'lu kurulum yalniz Windows icin). */
@@ -91,6 +93,11 @@ export async function opencodeKur(o: OpencodeKurSecenekleri = {}): Promise<{ sur
       const m = /(\d+\.\d+\.\d+)/.exec(`${v.stdout ?? ''}`);
       if (v.status !== 0 || !m) throw new Error('Kurulan OpenCode calismadi (--version).');
       gercekSurum = m[1]!;
+    }
+    if (o.lisans) {
+      const l = await fetch(`https://raw.githubusercontent.com/${OPENCODE_DEPOSU}/${bilgi.tag_name}/LICENSE`, { headers: { 'user-agent': 'mihenk' } });
+      if (!l.ok) throw new Error('OpenCode lisans metni indirilemedi; lisanssiz dagitim yapilmaz.');
+      writeFileSync(join(yeni, 'LICENSE'), await l.text());
     }
     rmSync(hedef, { recursive: true, force: true });
     renameSync(yeni, hedef);

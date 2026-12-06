@@ -40,10 +40,14 @@ function dizinBoyutu(d: string): number {
   return t;
 }
 
-export function paketle(cikis: string, o: { zip?: boolean; depo?: string } = {}): PaketSonucu {
+/**
+ * o.opencode (Asama 49): indirilmis OpenCode klasoru (opencode.exe ve LICENSE). Verilirse pakete "opencode" klasoru olarak girer ve paketin
+ * adi "mihenk-opencode-..." olur; mihenk OpenCode'u paketin yanindan bulur (Asama 47), kullanici ayrica kurmaz.
+ */
+export function paketle(cikis: string, o: { zip?: boolean; depo?: string; opencode?: string } = {}): PaketSonucu {
   const depo = o.depo ?? DEPO;
   const surum = (JSON.parse(readFileSync(join(depo, 'package.json'), 'utf8')) as { version: string }).version;
-  const ad = `mihenk-${surum}-${process.platform}-${process.arch}`;
+  const ad = `mihenk${o.opencode ? '-opencode' : ''}-${surum}-${process.platform}-${process.arch}`;
   const klasor = resolve(cikis, ad);
   rmSync(klasor, { recursive: true, force: true });
   mkdirSync(join(klasor, 'node'), { recursive: true });
@@ -90,10 +94,12 @@ export function paketle(cikis: string, o: { zip?: boolean; depo?: string } = {})
     'pause',
     '',
   ].join('\r\n'));
+  if (o.opencode) cpSync(o.opencode, join(klasor, 'opencode'), { recursive: true });
   writeFileSync(join(klasor, 'KURULUM.txt'), [
     `mihenk ${surum}`,
     '',
     'Bu klasorde mihenk icin gereken her sey var (Node.js dahil). Internet, kurulum programi ve yonetici izni gerekmez.',
+    ...(o.opencode ? ['Ucretsiz yapay zeka araci OpenCode da bu pakette (opencode klasoru, MIT lisansi): hesap ya da abonelik gerekmez.'] : []),
     '',
     '1. Bu klasoru kalici bir yere tasiyin (or. Belgeler\\mihenk) ve sonra yerini degistirmeyin.',
     '2. "Mihenk-Ac.cmd" dosyasina cift tiklayin. Tarayicinizda mihenk penceresi acilir.',

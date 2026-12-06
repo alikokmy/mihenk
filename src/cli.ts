@@ -4,6 +4,7 @@
 //   mihenk sur [--hedef <proje>] [--liste <dosya>] [--ajan <ad>] [--saklama yok|yerel|yerel_gonder] [--uyanik-tut]
 //              [--deneme <n>] [--oturum-sn <n>] [--baglam-esigi <n>]                 is listesini yurutur
 // Iletiler kisa ve duzdur; Windows konsolunda bozulmamasi icin Turkce'ye ozgu harfler kullanilmaz.
+import './node-yolu.js';
 import { join, resolve } from 'node:path';
 import { AJANLAR } from './ajanlar.js';
 import { ARACLAR, kur, type Arac } from './kur.js';
@@ -11,7 +12,7 @@ import { SAKLAMA_KIPLERI, type SaklamaKipi } from './saklama.js';
 import { listeOku, listeyiYurut, uyanikIstendiMi } from './surucu.js';
 import { uyanikTut, uykuAyariniOku, uykuUyarisi } from './uyanik.js';
 import { KONTROL_ACIKLAMASI, raporMetni, SENARYOLAR, senaryoKostur, uyumOzeti, type SenaryoSonucu } from './uyum.js';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { Defter } from './defter.js';
 import { kaldir } from './kaldir.js';
 import { geriAl } from './geri.js';
@@ -20,6 +21,7 @@ import { pencereAc, VARSAYILAN_PORT } from './pencere.js';
 import { doktor, doktorMetni, hataPaketi } from './doktor.js';
 import { elOturumlariniTopla } from './el-oturumu.js';
 import { paketle } from './paketle.js';
+import { opencodeKur } from './opencode-kur.js';
 import { projeOnerisi } from './proje-onerisi.js';
 import { TERCIH_SIRASI } from './kesif.js';
 import { listeDenetimi, listeDenetimMetni } from './liste-denetim.js';
@@ -272,7 +274,16 @@ try {
     console.log(t('mt_fiyat'));
   }
   else if (komut === 'paketle') {
-    const p = paketle(resolve(secenek('--cikis') ?? join(process.cwd(), 'cikti')), { zip: !gerisi.includes('--zipsiz') });
+    const cikis = resolve(secenek('--cikis') ?? join(process.cwd(), 'cikti'));
+    // --opencode (Asama 49): OpenCode'un son surumunu indirip dogrular, lisansiyla pakete koyar.
+    let opencode: string | undefined;
+    if (gerisi.includes('--opencode')) {
+      opencode = join(cikis, 'opencode-indirilen');
+      const r = await opencodeKur({ hedef: opencode, lisans: true });
+      console.log(`OpenCode ${r.surum} indirildi ve dogrulandi.`);
+    }
+    const p = paketle(cikis, { zip: !gerisi.includes('--zipsiz'), opencode });
+    if (opencode) rmSync(opencode, { recursive: true, force: true });
     console.log(t('pk_sonuc', { klasor: p.klasor, zip: p.zip ?? '-', paket: p.paket_sayisi, mb: p.boyut_mb }));
   }
   else if (komut === 'hata-paketi') console.log(t('hp_yazildi', { yol: hataPaketi(resolve(secenek('--hedef') ?? process.cwd())) }));

@@ -2,6 +2,7 @@
 // mihenk defteri: stdio uzerinden MCP sunucusu.
 // Kullanim: mihenk-defter [--kok <proje dizini>]   (yoksa MIHENK_KOK, o da yoksa calisma dizini)
 // stdout protokole aittir; insan icin her sey stderr'e yazilir.
+import './node-yolu.js';
 import { resolve } from 'node:path';
 
 // node:sqlite henuz "deneysel" uyarisi basiyor; istemcilerin stderr'ini kirletmesin. Baska uyarilar aynen gecer.
