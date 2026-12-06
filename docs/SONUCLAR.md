@@ -1469,3 +1469,4 @@ ile uyumlu. Uçtan uca: komutlu ve komutsuz (önce test) iş 2/2 geçti, 123 sn;
   - 2.4.5'te defter bağlantısı her oturumda ilk çıktıdan sonra geliyor (15-20 sn; temiz ortamda bir oturumda hiç gelmedi). Sürücü kipinde
     hüküm sürücüde olduğu için iş etkilenmiyor.
   - OpenCode'un ücretsiz modelleri zamanla değişebilir; README bunu söylüyor.
+- `npm test` 306/306 (sürüm 0.10.0). Çevrimdışı bekçisi tek istisnayla güncellendi: yalnız `src/opencode-kur.ts` internete gidebilir ve onu yalnız pencere (kullanıcı düğmesi) ile `paketle --opencode` çağırır.

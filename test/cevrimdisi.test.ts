@@ -15,11 +15,17 @@ import { paketle, uretimPaketleri } from '../src/paketle.js';
 const KAYNAK = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'src');
 const windows = process.platform !== 'win32';
 
-test('kodda internete giden cagri yok (yalniz pencerenin kendi yerel sunucusu)', () => {
+// Tek istisna (kullanici istegi 2026-12-06, Asama 48-49): OpenCode'u indirmek. Yalniz src/opencode-kur.ts internete gider ve onu yalniz
+// kullanicinin dugmesi (pencere) ya da gelistiricinin "paketle --opencode" komutu (cli) cagirir; mihenk kendiliginden internete gitmez.
+const INDIRICI = 'opencode-kur.ts';
+const INDIRICIYI_CAGIRAN = ['pencere.ts', 'cli.ts'];
+
+test('kodda internete giden cagri yok (yerel pencere sunucusu ve kullanicinin istedigi OpenCode indirmesi disinda)', () => {
   for (const d of readdirSync(KAYNAK).filter((x) => x.endsWith('.ts'))) {
     const govde = readFileSync(join(KAYNAK, d), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
     assert.ok(!/from 'node:https'|require\('https'\)|from 'node:net'|from 'node:dgram'|from 'node:tls'/.test(govde), `${d}: ag modulu`);
-    if (d !== 'pencere-sayfa.ts') assert.ok(!/\bfetch\(/.test(govde), `${d}: fetch`);
+    if (d !== 'pencere-sayfa.ts' && d !== INDIRICI) assert.ok(!/\bfetch\(/.test(govde), `${d}: fetch`);
+    if (/from '\.\/opencode-kur\.js'/.test(govde)) assert.ok(INDIRICIYI_CAGIRAN.includes(d), `${d}: indiriciyi yalniz pencere ve cli cagirir`);
     assert.ok(!/\bnpx\b|npm install/.test(govde.replace(/'[^']*npm install[^']*'/g, '')), `${d}: calisma aninda paket kurulumu`);
   }
 });
