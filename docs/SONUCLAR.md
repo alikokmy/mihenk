@@ -1507,3 +1507,9 @@ ile uyumlu. Uçtan uca: komutlu ve komutsuz (önce test) iş 2/2 geçti, 123 sn;
 - **Kanıt:** `test/test-once.test.ts` 1 yeni test (var olan test eski içeriğine döner, yeni test ve kod kalkar, kopyalar durur) ve
   dört ret türünde "test ve kod kalmadı" denetimi; `test/temizlik.test.ts` kopya klasörünün temizliği. Düzeltmeden önce ikisi de
   kırmızıydı; temizlikteki `recursive` geri alınınca test yeniden kırmızı. `npm test` 308/308.
+
+## Sürüm 0.10.1 (2026-12-06)
+
+- Aşama 51 (reddedilen hazırlık geri alınır) ile yayımlandı. Paketler: `mihenk-0.10.1-win32-x64.zip` 42 MB;
+  `mihenk-opencode-0.10.1-win32-x64.zip` 177 MB (OpenCode 2.4.5, SHA-256 doğrulandı). İki pakette de düzeltme var
+  (`app/dist/src/test-once.js`). `npm test` 308/308.

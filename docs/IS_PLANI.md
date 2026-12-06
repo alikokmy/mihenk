@@ -2,7 +2,7 @@
 
 ## Şimdi (2026-12-06; en çok 15 satır; tarihçe [SONUCLAR.md](SONUCLAR.md))
 
-- **Sürüm:** 0.10 (v0.10.0): OpenCode önce: pencereden tek tıkla kurulum, OpenCode'lu paket, OpenCode kapısı (Aşama 47-50).
+- **Sürüm:** 0.10.1 (v0.10.1): OpenCode önce: pencereden tek tıkla kurulum, OpenCode'lu paket, OpenCode kapısı (Aşama 47-50); reddedilen hazırlık geri alınır (Aşama 51).
 - **Sıradaki üç iş:** plan listesinde açık aşama yok; adaylar: karar 4 (net katkı, birim kararından sonra), eşli kıyas kipi,
   OpenCode'da "bitti" kapısı (OpenCode bir durma olayı sunarsa).
 - **Açık hatlar:** yok (sürücü sırayla yürütür).
