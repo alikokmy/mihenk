@@ -3,6 +3,7 @@
 // (2026-11-20: Claude Code 2.1.326, Codex CLI 0.170.0, OpenCode 2.3.2). Yeni arac eklenirken ayni yol izlenir; ezberden yazilmaz.
 import { existsSync, readdirSync } from 'node:fs';
 import { delimiter, dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 /**
  * Bir cikti satirinin oturum kullanimina katkisi. "artis": toplama eklenir (adim ya da tur basina bildiren araclar);
@@ -53,6 +54,31 @@ function yoldaBul(adlar: string[]): string | null {
     }
   }
   return null;
+}
+
+/** mihenk paketinin koku (Mihenk-Ac.cmd'nin durdugu klasor); depodan calisirken null. */
+export function paketKoku(): string | null {
+  const aday = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+  return existsSync(join(aday, 'Mihenk-Ac.cmd')) ? aday : null;
+}
+
+/** mihenk'in pencereden kurdugu OpenCode'un klasoru (Asama 48); yonetici izni istemeyen kullanici klasoru. */
+export function mihenkOpencodeDizini(): string {
+  return join(process.env.LOCALAPPDATA ?? join(process.env.USERPROFILE ?? '.', 'AppData', 'Local'), 'mihenk', 'opencode');
+}
+
+/**
+ * OpenCode'un arandigi yerler, sirayla (Asama 47): PATH, mihenk paketinin yanindaki opencode klasoru (OpenCode'lu paket), mihenk'in
+ * pencereden kurdugu kopya, masaustu uygulamasinin icindeki komut satiri araci.
+ */
+export function opencodeYerleri(): string[] {
+  const exe = process.platform === 'win32' ? 'opencode.exe' : 'opencode';
+  const paket = paketKoku();
+  return [
+    ...(paket ? [join(paket, 'opencode', exe)] : []),
+    join(mihenkOpencodeDizini(), exe),
+    join(process.env.LOCALAPPDATA ?? '', 'Programs', 'ai.opencode.desktop', 'resources', 'opencode-cli.exe'),
+  ];
 }
 
 function enYeniAltDizin(kok: string): string | null {
@@ -152,9 +178,8 @@ export const OPENCODE: AjanTanimi = {
   komutBul() {
     const yolda = yoldaBul(process.platform === 'win32' ? ['opencode.exe'] : ['opencode']);
     if (yolda) return { program: yolda, onEk: [] };
-    // Masaustu uygulamasi komut satiri aracini kendi icinde tasir.
-    const paketli = join(process.env.LOCALAPPDATA ?? '', 'Programs', 'ai.opencode.desktop', 'resources', 'opencode-cli.exe');
-    return existsSync(paketli) ? { program: paketli, onEk: [] } : null;
+    const bulunan = opencodeYerleri().find((y) => existsSync(y));
+    return bulunan ? { program: bulunan, onEk: [] } : null;
   },
   // Model verilmezse opencode.json'daki "model" kullanilir (yerel saglayici, or. yerel/qwen3-coder); MIHENK_OPENCODE_MODEL onu ezer.
   argumanlar: (istem) => {

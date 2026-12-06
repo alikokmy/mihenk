@@ -3,8 +3,8 @@
 ## Şimdi (2026-12-06; en çok 15 satır; tarihçe [SONUCLAR.md](SONUCLAR.md))
 
 - **Sürüm:** 0.9 (v0.9.0): metamorfik 11-22 … 12-06 yöntemi taşındı (Aşama 41-46). 0.8.0 yayında.
-- **Sıradaki üç iş:** plan listesinde açık aşama yok; adaylar: karar 4 (net katkı, birim kararından sonra), eşli kıyas kipi,
-  sürücüde MCP bağlantısını bekleme (önce ölçüm).
+- **Sıradaki üç iş:** Sürüm 0.10 (OpenCode önce): Aşama 47 OpenCode'u bulma, 48 pencereden tek tıkla kurulum, 49 OpenCode'lu paket;
+  sonra 50 OpenCode kapısı (deneme).
 - **Açık hatlar:** yok (sürücü sırayla yürütür).
 - **Kullanıcıda bekleyen kararlar:** karar 4 (net katkı) beklemede, öneri: süre birimi; eşli kıyas kipi (aynı işi iki ajana yaptırmanın maliyeti);
   Cline, Qwen Code ve gerçek Qwen / DeepSeek sunucusuyla deneme için hesap ya da ortam.
@@ -340,6 +340,27 @@ KURAL_GEREKCELERI bölüm 5, TASARIM_DESENI D21-D23, KANCA_ONKAYIT 28, AJAN_GORE
 **Alınmayanlar:** D22 (ara yeteneği kendi işleviyle ölç; metamorfik'in yetenek merdivenine özgü, mihenk'te iş türü bazında kıyas zaten
 var), görünüş / kimlik / parça-bütün kuralları, temel yetenek dönemi (mihenk'in tam takımı birkaç dakika), alt ajan model ve kota
 kuralı, kaynak indirme izni, haftalık özet (rapor zaten tek sayfa), buzluk.
+
+## Sürüm 0.10: OpenCode önce: aboneliği olmayan kullanıcı (kullanıcı isteği, 2026-12-06)
+
+Kullanıcı: "mihenki opencode da tam çalışır yapıp yapmadığımızı, open code için eksik işler varsa tamamlamayı, ilk dağıtım olarak da bir
+aboneliği olmayan kişilerde de çalışabilmesi için open code indirmeyi önermeyi ve linkini koymayı, herhangi bir istemcisi yoksa kullanıcıya
+opencode kurmayı önermeyi ve indirmesini kolaylaştırmayı yada gerekirse biz sürümümüzü open codeun son sürümüyle birlikte sunmayı".
+
+Ölçüm (2026-12-06, OpenCode 2.4.5, `anomalyco/opencode`, MIT; hesapsız temiz profil): `opencode models` yalnız 12 ücretsiz model
+listeliyor; model seçmeden `run` ücretsiz varsayılanla 4 sn'de yanıt veriyor. mihenk'in `run --standalone --auto --format json`
+çağrısı 2.4.5 ile uyumlu. Uçtan uca: komutlu iş ve komutsuz (önce test) iş "geçti", 123 sn, token kaydı tam, maliyet 0.
+Bulgu: 2.4.5'te mihenk defterine bağlantı her oturumda ilk çıktıdan sonra (15-20 sn) geliyor (iki oturumda iki "geç").
+
+| Aşama | İş | Kabul ölçütü |
+|---|---|---|
+| 47 | **tamam** (2026-12-06; bkz. [SONUCLAR.md](SONUCLAR.md) "Sürüm 0.10 sonucu"). OpenCode'u bulma: PATH, mihenk paketinin yanındaki `opencodeopencode.exe`, mihenk'in kurduğu `%LOCALAPPDATA%mihenkopencodeopencode.exe`, masaüstü uygulaması | dört yerin her biri sahte dosyayla bulunur; sıra PATH önce |
+| 48 | Pencerede araç yoksa OpenCode önerisi ve tek tıkla kurulum: son sürümü GitHub'dan indirir, SHA-256'yı sürümün kendi özetiyle doğrular, Windows'un tar'ıyla açar; yönetici izni yok; ilerleme sayfada | sahte sunucuyla: indirme, doğrulama, açma; özet uyuşmazsa dosya silinir ve düz dille hata; araç varsa kart çıkmaz |
+| 49 | OpenCode'lu paket (`mihenk-opencode-windows.zip`): `npm run paketle -- --opencode` OpenCode'u indirip doğrulayıp pakete koyar; README ilk adım: "aboneliğiniz yoksa OpenCode'lu paketi indirin" | paket açılınca `opencodeopencode.exe` var ve Durum "OpenCode bulundu" der; README'de iki bağlantı |
+| 50 | OpenCode kapısı (deneme): eklenti (`.opencode/plugins/`) commit ve yıkıcı komutu reddeder | gerçek OpenCode 2.4.5'te kanıtsız commit reddedilir; olmazsa olumsuz sonuç yazılır, kapı OpenCode'da "yok" kalır |
+
+**Kullanıcıda:** 2.4.5'te defter bağlantısının geç gelmesi; önceki karar "şimdilik ölçmekle yetinelim" (2026-11-21). Sürücü kipinde iş
+etkilenmiyor (hükmü sürücü veriyor); etkileşimli oturumda ajan ilk turda defter araçlarını görmeyebilir.
 
 ## Öneri nasıl hesaplanacak (ilk tasarım)
 
