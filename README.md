@@ -78,7 +78,7 @@ mihenk, kodlama ajanlarının bağlandığı, işi kayda alan, kanıtı kendisi 
 ajana verileceğini ölçerek öneren ince bir katmandır. Ad: mihenk taşı, altının ayarını sınamak için kullanılan taştır. Proje iki şeyi
 sınar: yapılan işin doğruluğunu ve işi yapan ajanın o iş türündeki değerini (doğruluk, süre, maliyet).
 
-**Durum: sürüm 0.7.** Ayrıntılı geçmiş ve açık kalemler [docs/IS_PLANI.md](docs/IS_PLANI.md) ve [docs/SONUCLAR.md](docs/SONUCLAR.md)
+**Durum: sürüm 0.8.** Ayrıntılı geçmiş ve açık kalemler [docs/IS_PLANI.md](docs/IS_PLANI.md) ve [docs/SONUCLAR.md](docs/SONUCLAR.md)
 içinde.
 
 | Araç | Kurulum | Gerçek denemede | Kapı (kanca) |

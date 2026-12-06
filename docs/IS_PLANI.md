@@ -1,8 +1,8 @@
 # İş planı (2026-11-19; kullanıcı onayı aynı gün, iki görüşle birlikte)
 
-## Şimdi (2026-11-21; en çok 15 satır; tarihçe [SONUCLAR.md](SONUCLAR.md))
+## Şimdi (2026-12-06; en çok 15 satır; tarihçe [SONUCLAR.md](SONUCLAR.md))
 
-- **Sürüm:** 0.7 yayında (v0.7.0): metamorfik süreç kararları taşındı (Aşama 33-40).
+- **Sürüm:** 0.8 (v0.8.0): dış güvenlik katkısı birleştirildi, kullanıcı kararlarıyla düzeltildi (kullanıcı döngüde en az).
 - **Sıradaki üç iş:** plan listesinde açık aşama yok; adaylar: karar 4 (net katkı, birim kararından sonra), eşli kıyas kipi,
   sürücüde MCP bağlantısını bekleme (önce ölçüm: doktordaki 'geç bağlandı' sayısı; ilk gerçek ölçümde fark 140 ms).
 - **Açık hatlar:** yok (sürücü sırayla yürütür).
@@ -304,12 +304,23 @@ düzelten madde.
 - Eşli kıyas: şampiyonla adayı aynı işlerde kıyaslamak için aynı işin iki ajana yaptırılması gerekir. Bunun maliyeti var; isteğe bağlı bir
   "eşli deneme" kipi önerilir.
 
-## 0.7.1 güvenlik ve güvenilirlik düzeltmeleri (2026-12-06)
+## Sürüm 0.8: dış katkı (güvenlik sıkılaştırması) ve kullanıcı kararlarıyla düzeltmesi (2026-12-06)
 
-- Dosya ve Git işlemleri: geri alma ve kaldırma hedefleri proje içinde kalır. Kaldırma sahipliği doğrulanabilen dosyalarla sınırlıdır. Otomatik commit önceden bekleyen değişiklikleri korur. Gönderim açık çalıştırma kararı gerektirir.
-- Doğrulama: şüpheli sonuç incelemeye bırakılır ve otomatik kayda girmez. Test çalıştırıcısına gereken ortam aktarılır. İşletim sistemi izolasyonu ayrı kabul ölçütüdür ve Windows'ta gerçek ortamda gösterilmelidir.
-- Pencere ve sürücü: açılış anahtarı oturumdan ayrılır, gövde boyutu sınırlanır, hata paketi serbest metinli günlükleri dışarı çıkarmaz. Aynı projede bir sürücü çalışır. Windows iş akışı kurulum, test ve paket üretimini denetler.
-- Bölme planı: dosya sınırı ve kaldırma, Git kaydı, hüküm güvenilirliği, pencere ve sürücü, dağıtım ayrı ayrı doğrulanabilir.
+Katkı: `guvenlik-ve-guvenilirlik` dalı (Ali Nurettin Demir), tek commit, 39 dosya. Birleştirildi; vizyona uymayan parçalar ayrı
+commit'lerle düzeltildi. Kabul ölçütü: `npm test` tamamı geçer; `test/dongu.test.ts` (kullanıcı döngüde en az) geçer.
+
+- **Alındı:** proje yolu denetimi (geri alma, kaldırma, kurulum proje dışına çıkamaz), kaldırma önizlemesi, pencerede tek kullanımlık
+  açılış anahtarı ve çerez, gövde sınırı, aynı projede tek sürücü, süre tavanının ajan ve denetime uygulanması, iş öncesi değişikliklerin
+  otomatik commit'e girmemesi, gönderimin liste başındaki uzak hedefe yapılması, Windows CI iş akışı.
+- **Kullanıcı kararıyla düzeltildi** (kullanıcı: "pushu onaya bağlamak kullanıcıyı gereksiz müdahaleye zorlar"; "kullanıcıyı loopa
+  minimum seviyede dahil etmek"):
+  - gönderim ve her çalıştırmada güven onayı kaldırıldı; güven uyarısı kurulum sorusunda bir kez;
+  - şüpheli iş yine "geçti" (not ile) ve commit edilir; yalnız ekleme yapılan test şüpheli sayılmaz; Defter sekmesinde "Kabul ediyorum";
+  - hata paketi (günlükler, ayarlar) ve doğrulama ortamı (süzgeçsiz) eski haline döndü.
+- **Çalışma yöntemi:** AGENTS.md'ye "Kullanıcı döngüde en az" ve "Commit ve dal" kuralları; GEMINI.md, CONTRIBUTING.md, PR şablonu.
+  Codex / ChatGPT, Antigravity, OpenCode, Kilo ve Gemini aynı AGENTS.md'yi okur.
+- **Bölme planı (sonuç kötü çıkarsa):** (1) yol denetimi ve kaldırma, (2) git kaydı ve gönderim, (3) bekçi ve kabul, (4) pencere ve
+  sürücü, (5) CI; her biri kendi testleriyle ayrı geri alınabilir.
 
 ## Öneri nasıl hesaplanacak (ilk tasarım)
 

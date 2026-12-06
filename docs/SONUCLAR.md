@@ -1343,11 +1343,25 @@ Kullanıcı isteği: README'nin ilk bölümü sıradan bir insanın yapacağı �
 - **Sınır.** Bağlantı depo açık (public) olana dek yalnız depoya erişimi olana çalışır; görünürlüğü kullanıcı değiştirecek.
   Claude Code kurulumu tek satırlık bir PowerShell komutu istiyor; bu mihenk'in elinde değil.
 
-## Güvenlik ve güvenilirlik düzeltmeleri (2026-12-06)
+## Sürüm 0.8: dış katkının birleştirilmesi ve düzeltilmesi (2026-12-06)
 
-- Geri alma ve kaldırma doğrulanmış proje yollarını kullanır. Kaldırma önizlemesi yazma yapmaz ve kayıt bulunmayan eski kurulumda dosyalar korunur.
-- Git kaydı, iş öncesindeki değişiklikleri dışarıda bırakır. Hazırlama alanı doluysa commit kullanıcıya kalır. Push için çalıştırmaya özel onay ve aynı uzak hedef gerekir.
-- Şüpheli doğrulama incelemeye ayrılır. Aynı projede sürücü kilidi, ajan ve test süreçlerinde kalan süre sınırı, tek kullanımlık pencere açılışı ve sınırlı hata paketi etkin.
-- Windows ve Node.js `24.22.3`: `npm run duman` başarılı. `npm test` ile 285 testten 284'ü geçti. OpenCode kurulumu olmadığı için bir test atlandı. `npm audit --audit-level=high` sıfır bulgu verdi.
-- `npm run paketle` çıktısı açıldı. İçindeki Node.js sürümü ve lisans dosyası doğrulandı. Paketlenmiş CLI, `--help` ile çalıştı ve ZIP için SHA-256 hesaplandı. GitHub iş akışının adımları yerelde denendi.
-- Açık çalışma: ajan ve doğrulama mevcut kullanıcı yetkileriyle çalışır. İşletim sistemi izolasyonu ve gerçek model sağlayıcısıyla Windows uçtan uca denemesi ayrı doğrulama ister.
+Katkıcının kendi notu (dalda, özet): Windows ve Node 24.22.3'te `npm test` 285'te 284 (OpenCode kurulu olmadığı için bir atlama),
+`npm audit --audit-level=high` sıfır bulgu; paket açılıp Node sürümü, lisans ve `--help` denetlendi.
+
+**Bu bilgisayarda dal olduğu gibi:** `npm test` 285/285 (OpenCode kurulu).
+
+**Olumsuz notlar (katkının yöntemi).** 39 dosya ve altı iş ailesi tek commit'teydi; bölme planı yazılmış ama uygulanmamıştı. Test
+beklentileri davranışla aynı commit'te değişmişti ("doğrulamayı değiştiren iş ayrı iştir" kuralı). Plan, yayımlanmış "0.7.1" adını
+yeniden kullanıyordu. Gönderilmeyen iş için deftere düşen not kaldırılmıştı (geri geldi). Önlem: AGENTS.md "Commit ve dal",
+CONTRIBUTING.md, PR şablonu.
+
+**Düzeltmeler** (kullanıcı kararları, ayrı commit'ler):
+- Gönderim ve her koşu onayı kaldırıldı. `test/dongu.test.ts` pencerede yalnız iki onay adımına (geri al, kaldır) izin veriyor ve
+  `confirm(` / `prompt(` yasak; komut satırında `sur` soru sormuyor. Dalın sürümünde 2 `confirm(` ve 1 `question(` vardı, test
+  onları yakalar.
+- Şüpheli iş "geçti" + not. Test kurcalama bekçisi eski test metnini geri alma fotoğrafından okuyor: eski satırların hepsi duruyorsa
+  (yalnız ekleme) şüpheli değil. Ters denetim: `yalnizEkleme` hep "hayır" dönünce bekçi testi kaldı.
+- "Kabul ediyorum": `kullanici_onaylari` tablosu, hüküm değişmez; pencere testinde "belirsiz" iş kabulden sonra dikkat istemiyor.
+- Hata paketi ve doğrulama ortamı eski haline döndü.
+
+- `npm test` 289/289 (sürüm 0.8.0, birleştirme ve düzeltmelerden sonra).
