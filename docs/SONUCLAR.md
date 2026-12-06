@@ -1389,3 +1389,14 @@ CONTRIBUTING.md, PR şablonu.
   koşul bir komut olarak da yazılabilirdi; o zaman Durum'un komut çalıştırması gerekirdi, Durum yalnız okur.
 - **Kanıt:** `test/kisit.test.ts` 4 test (2 yeni): koşulsuz kalıcı reddi, gevşetme, budama adayı, göç.
 - **Ters denetim:** koşul zorunluluğu kapatılınca yeni test kaldı.
+
+## Aşama 43 sonucu: kanıt aynı yapıdan gelir (2026-12-06)
+
+- Her yeni işe `mihenk_surumu` (package.json) ve `hukum_yapisi` yazılır. `HUKUM_YAPISI = 1`: sürüm 0.1-0.9 boyunca "geçti"nin anlamı
+  aynı (şüpheli iş "geçti" + not; 0.8 dalındaki değişiklik geri alındı). Anlam değişirse sayı artar; önceki işler öneri ve şampiyon
+  ölçümüne girmez, sonradan hükümleri "eskidi" olur, öneri metni "Eski yapıdan N iş öneriye katılmadı" der.
+- **Not:** aracın kendi sürümü ayrı sütun olarak eklenmedi. MCP'den açılan işlerde `istemci` alanı zaten "opencode 2.3.2" gibi ad ve
+  sürüm taşıyor; sürücünün açtığı işlerde araç sürümünü öğrenmek her işte aracı bir kez daha çalıştırmak demek. Karşı görüş: araç
+  sürümü değişince başarı değişebilir; gerekirse sürücü oturum çıktısından okunabilir.
+- **Kanıt:** `test/yapi.test.ts`: yeni iş sürüm ve yapı taşıyor; yapısı eksik iş ölçüme girmiyor ve "eskidi" oluyor.
+- **Ters denetim:** ölçüm sorgusundaki yapı süzgeci kaldırılınca test kaldı.

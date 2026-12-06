@@ -490,7 +490,9 @@ export function pencereAc(hedef: string | null, o: PencereSecenekleri = {}): Pro
         const d = new Defter(kok);
         try {
           const turler = projeOnerisi(d, projeOneriAyarlari(kok, { kurulu: Object.keys(AJANLAR).filter((a) => AJANLAR[a]!.komutBul() !== null) }));
-          const isabet = isabetSatiri(d.sonradanGirdileri(), d.sonradanHukumler(), (liste) => METINLER.o_isabet[hangiDil()].replace('{liste}', liste));
+          const eskiSayi = d.eskiYapiIsleri().size;
+          const isabet = [isabetSatiri(d.sonradanGirdileri(), d.sonradanHukumler(), (liste) => METINLER.o_isabet[hangiDil()].replace('{liste}', liste)),
+            eskiSayi ? METINLER.o_eski_yapi[hangiDil()].replace('{sayi}', String(eskiSayi)) : ''].filter(Boolean).join('\n');
           return json(res, 200, { metin: oneriMetni(turler, projeOneriAyarlari(kok)) + (isabet ? '\n\n' + isabet : ''), turler, kullanim: d.rapor({}).kullanim });
         } finally {
           d.kapat();

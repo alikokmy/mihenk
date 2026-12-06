@@ -116,7 +116,9 @@ function oneriKomutu(): number {
   const uyum = ayarlar.uyum;
   const defter = new Defter(kok);
   const turler = projeOnerisi(defter, ayarlar);
-  const isabet = isabetSatiri(defter.sonradanGirdileri(), defter.sonradanHukumler(), (liste) => t('o_isabet', { liste }));
+  const eskiSayi = defter.eskiYapiIsleri().size;
+  const isabet = [isabetSatiri(defter.sonradanGirdileri(), defter.sonradanHukumler(), (liste) => t('o_isabet', { liste })), eskiSayi ? t('o_eski_yapi', { sayi: eskiSayi }) : '']
+    .filter(Boolean).join('\n');
   defter.kapat();
   if (gerisi.includes('--json')) console.log(JSON.stringify(turler, null, 2));
   else {

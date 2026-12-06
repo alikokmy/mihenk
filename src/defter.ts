@@ -3,7 +3,8 @@
 //   - kaniti ajan beyan etmez: hukum_ver dogrulama komutunu burada kosar, sonucu kendisi yazar;
 //   - dogrulama gecmeden is "gecti" diye kapanmaz; kapanan is degismez.
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import { gectiMi, komutuCalistir, komutuCoz, VARSAYILAN_IZINLI } from './dogrulama.js';
 import type { SampiyonDegisimi, SampiyonKaydi } from './sampiyon.js';
@@ -293,6 +294,20 @@ export interface KotaSiniri {
   tuketim: number;
 }
 
+/**
+ * Hukum yapisi (Asama 43): "gecti / kaldi / belirsiz"in ve basari sayiminin anlami. Bu anlam degisirse (ornek: supheli is basari sayilmaz
+ * olursa) sayi bir artar ve onceki isler oneriye katilmaz. Gecmis: 1 = surum 0.1 - 0.9 (supheli is "gecti" + not).
+ */
+export const HUKUM_YAPISI = 1;
+/** Kaydi acan mihenk surumu (package.json). */
+export const MIHENK_SURUMU: string = (() => {
+  try {
+    return (JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'package.json'), 'utf8')) as { version: string }).version;
+  } catch {
+    return 'bilinmiyor';
+  }
+})();
+
 export type KisitTuru = 'gecici' | 'kalici' | 'gevsetir';
 export const KISIT_TURLERI: readonly KisitTuru[] = ['gecici', 'kalici', 'gevsetir'];
 /** Kalici kisitin budama adayi sayilacagi yas (gun). Kaynak: metamorfik "aylik kural budamasi"; tahmin. */
@@ -513,7 +528,7 @@ export class Defter {
     }
     this.db.exec("UPDATE kararlar SET kisit_turu = 'gecici' WHERE kisit_ekler = 1 AND kisit_turu IS NULL");
     const sutunlar = this.db.prepare('PRAGMA table_info(isler)').all() as Array<{ name: string }>;
-    for (const [ad, tur] of [['etiket', 'TEXT'], ['testler_ozeti', 'TEXT'], ['baslangic_dogrulama', 'INTEGER'], ['supheler', 'TEXT'], ['zorluk', 'TEXT'], ['aile', 'TEXT'], ['bolme_plani', 'TEXT'], ['vites', 'TEXT'], ['bilgi_komutu', 'TEXT'], ['bilgi_notu', 'TEXT']] as const) {
+    for (const [ad, tur] of [['etiket', 'TEXT'], ['testler_ozeti', 'TEXT'], ['baslangic_dogrulama', 'INTEGER'], ['supheler', 'TEXT'], ['zorluk', 'TEXT'], ['aile', 'TEXT'], ['bolme_plani', 'TEXT'], ['vites', 'TEXT'], ['bilgi_komutu', 'TEXT'], ['bilgi_notu', 'TEXT'], ['mihenk_surumu', 'TEXT'], ['hukum_yapisi', 'INTEGER']] as const) {
       if (sutunlar.some((s) => s.name === ad)) continue;
       try {
         this.db.exec(`ALTER TABLE isler ADD COLUMN ${ad} ${tur}`);
@@ -584,11 +599,11 @@ export class Defter {
       }
       const sonuc = this.db
         .prepare(
-          `INSERT INTO isler (tur, soru, beklenti, yanlissa, dogrulama_komutu, zaman_asimi_sn, ajan, model, istemci, etiket, zorluk, aile, bolme_plani, vites, bilgi_komutu, baslangic, testler_ozeti)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO isler (tur, soru, beklenti, yanlissa, dogrulama_komutu, zaman_asimi_sn, ajan, model, istemci, etiket, zorluk, aile, bolme_plani, vites, bilgi_komutu, baslangic, testler_ozeti, mihenk_surumu, hukum_yapisi)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .run(tur, soru, beklenti, yanlissa, komut, zamanAsimi, ajan, model, g.istemci ?? null, etiket, zorluk, aile, bolmePlani, vites, bilgiKomutu, new Date().toISOString(),
-          this.ozellikler.bekci_test_kurcalama === false ? null : JSON.stringify(testOzeti(this.kok)));
+          this.ozellikler.bekci_test_kurcalama === false ? null : JSON.stringify(testOzeti(this.kok)), MIHENK_SURUMU, HUKUM_YAPISI);
       const is = this.isGetir(Number(sonuc.lastInsertRowid));
       this.fotograf(is.id, 'bas');
       this.dokumYaz();
@@ -942,9 +957,19 @@ export class Defter {
    * Oneri hesabinin girdisi: kapanmis her is, olculmus sonucuyla. Model, aracin bildirdigi tek modelse odur; degilse kayittaki.
    * Maliyet ancak butun oturumlarinki biliniyorsa yazilir (kismi toplam yaniltir); hic oturum olcumu yoksa da bilinmez.
    */
+  /**
+   * Eski yapidan isler (Asama 43; metamorfik D23 "kanit ayni yapidan gelir"): hukmun anlamini degistiren bir surumden once kapanmis isler.
+   * Yapisi yazilmamis (Asama 43'ten once acilmis) is 1. yapidandir.
+   */
+  eskiYapiIsleri(): Set<number> {
+    const satirlar = this.db.prepare("SELECT id FROM isler WHERE durum <> 'acik' AND coalesce(hukum_yapisi, 1) < ?").all(HUKUM_YAPISI) as Array<{ id: number }>;
+    return new Set(satirlar.map((s) => s.id));
+  }
+
   olcumler(): IsOlcumu[] {
     const geriAlinan = geriAlinanIsler(this.kok);
-    const isler = this.db.prepare("SELECT * FROM isler WHERE durum <> 'acik' ORDER BY id").all() as unknown as IsKaydi[];
+    // Asama 43: oneri ve sampiyon yalniz bugunku hukum yapisiyla kapanmis isleri olcer; eskiler raporda "eski yapi" diye sayilir.
+    const isler = this.db.prepare("SELECT * FROM isler WHERE durum <> 'acik' AND coalesce(hukum_yapisi, 1) >= ? ORDER BY id").all(HUKUM_YAPISI) as unknown as IsKaydi[];
     const modelSorgusu = this.db.prepare('SELECT DISTINCT model FROM kullanim WHERE is_id = ? AND model IS NOT NULL');
     const kapasiteler = new Map<string, ReturnType<Defter['kotaKapasitesi']>>();
     return isler.map((is) => {
@@ -1002,7 +1027,7 @@ export class Defter {
 
   /** Sonradan hukum (Asama 41): her kapanmis isin ve ona bagli kararin hesaplanan hukmu. */
   sonradanHukumler(): Map<number, SonradanSonuc> {
-    return sonradanHesapla(this.sonradanGirdileri(), { geriAlinan: geriAlinanIsler(this.kok), onaylanan: this.onaylananlar() });
+    return sonradanHesapla(this.sonradanGirdileri(), { geriAlinan: geriAlinanIsler(this.kok), onaylanan: this.onaylananlar(), eskiYapi: this.eskiYapiIsleri() });
   }
 
   /** Sonradan hukmun girdisi: is, durum, ajan ve ayni isi taniyan anahtar (etiket, yoksa soru). */

@@ -340,6 +340,7 @@ export const METINLER = {
   p_sonradan_kismen: { tr: 'Sonradan: aynı iş yeniden açıldı; ilk sonuç yetmemiş.', en: 'Later: the same job was opened again; the first result was not enough.' },
   p_sonradan_yanlis: { tr: 'Sonradan: değişiklikleri geri alındı.', en: 'Later: its changes were undone.' },
   p_sonradan_eskidi: { tr: 'Sonradan: eski bir sürümün kararı; bugünkü kurallarla verilmedi.', en: 'Later: decided by an older version, not under today\'s rules.' },
+  o_eski_yapi: { tr: 'Eski yapıdan {sayi} iş öneriye katılmadı: o işler, hükmün anlamı değişmeden önce kapandı.', en: '{sayi} jobs from an older structure were left out of the recommendation: they closed before the meaning of the verdict changed.' },
   o_isabet: { tr: 'Sonradan tutma (geçen işlerden sonradan doğru çıkanlar): {liste}', en: 'Held up later (passed jobs later confirmed): {liste}' },
   p_kabul_edildi: { tr: 'Bu kararı kabul ettiniz.', en: 'You accepted this decision.' },
   p_neden: { tr: 'Neden', en: 'Why' },
