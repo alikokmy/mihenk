@@ -14,6 +14,7 @@ import { ayarDegistir, baglamYuku } from './ayar-cli.js';
 import { kapanmaliMi, kisayolKoy, klasorSec, projelerKoku, projeUygunMu, sonProjeCikar, sonProjeEkle, sonProjeler, yeniProjeKlasoru } from './baslangic.js';
 import { ayarlariOku as defterAyarlari, Defter, VARSAYILAN_AYARLAR } from './defter.js';
 import { isabetSatiri } from './sonradan.js';
+import { OPENCODE_SITESI, opencodeKur, type OpencodeKurDurumu } from './opencode-kur.js';
 import { dilAyarla, hangiDil, METINLER, sec, sistemDili } from './dil.js';
 import { agaciOldur, PROGRAM_ADI, VARSAYILAN_IZINLI } from './dogrulama.js';
 import { geriAl, geriAlinanIsler } from './geri.js';
@@ -264,6 +265,10 @@ export interface PencereSecenekleri {
   otomatikKapan?: { sureMs: number; denetimMs?: number };
   /** Kendiliginden kapandiktan sonra cagrilir (komut satiri sureci bitirir). */
   kapaninca?: () => void;
+  /** OpenCode kurulumu (Asama 48): GitHub API koku, kurulum klasoru, surum denetimi; testler sahtesini verir. */
+  opencodeApi?: string;
+  opencodeHedef?: string;
+  opencodeSurumDenetle?: boolean;
   /** Fikri islere bolen ajan tanimlari (varsayilan: bilinen araclar); testler sahtesini verir. */
   ajanlar?: Readonly<Record<string, AjanTanimi>>;
 }
@@ -331,6 +336,8 @@ export function pencereAc(hedef: string | null, o: PencereSecenekleri = {}): Pro
   let fikirIsi: { calisiyor: boolean; ajan: string; sonuc: Awaited<ReturnType<typeof fikriBol>> | null } | null = null;
   let zamanlayici: NodeJS.Timeout | undefined;
   const listeCalisiyor = (): boolean => surucu !== null && !surucu.bitti;
+  let ocKur: OpencodeKurDurumu = { durum: 'bekliyor', inen: 0, toplam: 0 };
+  const aracVar = (): boolean => Object.values(o.ajanlar ?? AJANLAR).some((a) => a.komutBul() !== null);
   const baslangicDurumu = () => ({
     secim: true, dil: hangiDil(), metinler: pencereMetinleri(), son_projeler: sonProjeler(), projeler_koku: o.projelerKoku ?? projelerKoku(),
     kisayol: process.platform === 'win32',
@@ -391,7 +398,16 @@ export function pencereAc(hedef: string | null, o: PencereSecenekleri = {}): Pro
       sonNabiz = Date.now(); // sayfadan gelen her istek nabizdir
       // --- Baslangic ekrani (Asama 31): proje secmek, yeni proje, klasor secici, kisayol. Proje acikken de calisir.
       if (yol === 'POST /api/nabiz') return json(res, 200, { tamam: true });
-      if (yol === 'GET /api/durum' && !kok) return json(res, 200, baslangicDurumu());
+      if (yol === 'GET /api/durum' && !kok) return json(res, 200, { ...baslangicDurumu(), arac_var: aracVar(), opencode_site: OPENCODE_SITESI });
+      // OpenCode'u tek tikla kurma (Asama 48): arka planda indirir; sayfa durumu sorar. Proje secilmeden de calisir.
+      if (yol === 'GET /api/opencode-kur') return json(res, 200, ocKur);
+      if (yol === 'POST /api/opencode-kur') {
+        if (ocKur.durum === 'indiriliyor' || ocKur.durum === 'aciliyor') return json(res, 200, ocKur);
+        ocKur = { durum: 'indiriliyor', inen: 0, toplam: 0 };
+        void opencodeKur({ api: o.opencodeApi, hedef: o.opencodeHedef, surumDenetle: o.opencodeSurumDenetle, ilerleme: (d) => { ocKur = d; } })
+          .catch((e: unknown) => { ocKur = { ...ocKur, durum: 'hata', hata: e instanceof Error ? e.message : String(e) }; });
+        return json(res, 200, ocKur);
+      }
       if (yol === 'POST /api/proje') {
         const g = await govde(req);
         if (listeCalisiyor()) return json(res, 409, { hata: METINLER.p_bs_liste_calisiyor[hangiDil()] });
@@ -427,7 +443,7 @@ export function pencereAc(hedef: string | null, o: PencereSecenekleri = {}): Pro
         return json(res, 200, { yol: y });
       }
       if (!kok) return json(res, 409, { hata: METINLER.p_bs_proje_sec[hangiDil()] });
-      if (yol === 'GET /api/durum') return json(res, 200, durum(kok));
+      if (yol === 'GET /api/durum') return json(res, 200, { ...durum(kok), arac_var: aracVar(), opencode_site: OPENCODE_SITESI });
       if (yol === 'GET /api/isler') return json(res, 200, isler(kok));
       if (yol === 'GET /api/doktor') return json(res, 200, doktor(kok));
       if (yol === 'POST /api/maliyet-topla') return json(res, 200, existsSync(join(kok, '.mihenk', 'defter.db')) ? { ...elOturumlariniTopla(kok), mesaj: METINLER.mt_fiyat[hangiDil()] } : { eklenen: 0, bos: 0, zaten: 0, mesaj: METINLER.p_defter_bos[hangiDil()] });

@@ -73,6 +73,23 @@ async function yukle() {
 // Sayfa acik oldukca sunucuya nabiz: sayfa kapaninca sunucu kendiliginden kapanir (liste calisirken kapanmaz).
 setInterval(() => { api('/api/nabiz', {}).catch(() => {}); }, 15000);
 
+// Arac yoksa OpenCode onerisi (Asama 48): tek tikla indirip kurar; ilerleme sayfada. Arac varsa kart cikmaz.
+function aracKarti() {
+  if (D.arac_var) return null;
+  const durum = el('p', { class: 'soluk', id: 'oc-durum' });
+  const dugme = el('button', { class: 'dugme', 'data-eylem': 'opencode-kur', metin: m('p_oc_kur') });
+  const izle = async () => {
+    const r = await api('/api/opencode-kur');
+    if (r.durum === 'indiriliyor') { durum.textContent = m('p_oc_iniyor', { yuzde: r.toplam ? Math.floor(r.inen * 100 / r.toplam) : 0 }); setTimeout(izle, 1000); }
+    else if (r.durum === 'aciliyor') { durum.textContent = m('p_oc_aciliyor'); setTimeout(izle, 1000); }
+    else if (r.durum === 'tamam') { durum.textContent = m('p_oc_tamam', { surum: r.surum }); await yukle(); }
+    else if (r.durum === 'hata') { durum.textContent = m('p_hata', { hata: r.hata }); dugme.disabled = false; }
+  };
+  dugme.onclick = async () => { dugme.disabled = true; try { await api('/api/opencode-kur', {}); izle(); } catch (e) { durum.textContent = m('p_hata', { hata: e.message }); dugme.disabled = false; } };
+  return el('div', { class: 'kart uyari', id: 'arac-yok' }, el('b', { metin: m('p_oc_baslik') }), el('p', { metin: m('p_oc_aciklama') }),
+    el('div', { class: 'satir' }, dugme, el('a', { class: 'dugme ikincil', href: D.opencode_site, target: '_blank', rel: 'noopener', metin: m('p_oc_site') })), durum);
+}
+
 function baslangicCiz() {
   const s = $('baslangic'); const sonuc = el('div', { class: 'ileti', id: 'baslangic-iletisi' }); const onay = el('div', { class: 'kart uyari', hidden: '' });
   const projeAc = async (kok, kur) => {
@@ -100,7 +117,7 @@ function baslangicCiz() {
   const yeni = el('div', { class: 'kart' }, el('b', { metin: m('p_bs_yeni') }), el('p', { class: 'soluk', metin: m('p_bs_yeni_yer', { yol: D.projeler_koku }) }), el('label', { class: 'alan' }, ad),
     el('button', { class: 'dugme', 'data-eylem': 'yeni-proje', metin: m('p_bs_olustur'), onclick: async () => { try { const r = await api('/api/yeni-proje', { ad: ad.value }); await projeAc(r.kok); } catch (e) { ileti(sonuc, m('p_hata', { hata: e.message }), true); } } }));
   const kisayol = D.kisayol ? el('button', { class: 'dugme ikincil kucuk', 'data-eylem': 'kisayol', metin: m('p_bs_kisayol'), onclick: async () => { try { await api('/api/kisayol', {}); ileti(sonuc, m('p_bs_kisayol_tamam')); } catch (e) { ileti(sonuc, m('p_hata', { hata: e.message }), true); } } }) : null;
-  koy(s, el('div', { class: 'kart' }, el('h2', { metin: m('p_bs_baslik') }), el('p', { class: 'soluk', metin: m('p_bs_aciklama') })), onay, sonuc,
+  koy(s, el('div', { class: 'kart' }, el('h2', { metin: m('p_bs_baslik') }), el('p', { class: 'soluk', metin: m('p_bs_aciklama') })), aracKarti(), onay, sonuc,
     D.son_projeler.length ? son : null, yeni, var_olan, kisayol);
 }
 function ciz(id) { ({ proje: projeCiz, liste: listeCiz, defter: defterCiz, ayarlar: ayarlarCiz, oneri: oneriCiz })[id](); }
@@ -132,7 +149,7 @@ function projeCiz() {
   dahil.onchange = kaldirmaPlani;
   kaldirKutusu.append(plan, kaldirOnayi,
     el('button', { class: 'dugme ikincil', metin: m('p_vazgec'), onclick: () => kaldirKutusu.hidden = true }), el('label', {}, dahil, document.createTextNode(' ' + m('p_defter_dahil'))));
-  koy(s, 
+  koy(s, aracKarti(),
     el('div', { class: 'kart' }, el('p', { metin: D.proje.kurulu ? m('p_kurulu') : m('p_kurulu_degil') }),
       o ? el('p', { metin: m('p_ozet', o) }) : null, el('p', { class: 'soluk', metin: m('p_baglam', { token: D.baglam.toplam_token }) })),
     el('div', { class: 'kart' }, el('p', { class: 'soluk', metin: m('p_kur_aciklama') }),
