@@ -26,6 +26,8 @@ import { baglantiOlc } from './mcp-olcum.js';
 import { ciktilariTemizle } from './temizlik.js';
 import { testOnceYazdir, type TestOnceSonucu } from './test-once.js';
 import { projeYolu } from './proje-yolu.js';
+import { doktor } from './doktor.js';
+import { kur } from './kur.js';
 import { kisalt } from './sinir.js';
 
 export interface ListeIsi {
@@ -433,6 +435,27 @@ function gitignoreSagla(kok: string): void {
   if (!/^\.mihenk\/?\s*$/m.test(eski)) writeFileSync(yol, `${eski}${eski === '' || eski.endsWith('\n') ? '' : '\n'}.mihenk/\n`);
 }
 
+/**
+ * Bekcinin kendi bozuklugu sessiz gecmez (Asama 44; metamorfik KANCA_ONKAYIT 28). Kurulumun yazdigi defter baglantisi ve kapi kancasi
+ * paketteki programi mutlak yolla cagirir; mihenk klasoru tasinir ya da silinirse kapi sessizce acik kalir. Liste baslarken Durum
+ * denetimi okunur; bozuksa kurulum yeniden yazilir (yalniz mihenk'in kendi dosyalari). Kullaniciya soru yok, liste durmaz; sonuc yazilir.
+ */
+export function bekciOnar(kok: string, yaz: (s: string) => void, olay: (ad: string, veri: Record<string, unknown>) => void): void {
+  if (!existsSync(join(kok, '.mihenk', 'kurulum.json'))) return;
+  // Yalniz "kayit var, cagirdigi program yok": araci hic kurulmamis olan ya da kullanicinin kapattigi arac onarim sayilmaz.
+  const bozuklar = (): string[] => doktor(kok).filter((x) => x.program_yok === true).map((x) => x.kimlik);
+  const once = bozuklar();
+  if (once.length === 0) return;
+  try {
+    kur(kok, { esitle: true });
+  } catch (e) {
+    olay('bekci_onarim', { bozuk: once, hata: e instanceof Error ? e.message : String(e) });
+  }
+  const kalan = bozuklar();
+  olay('bekci_onarim', { bozuk: once, kalan });
+  yaz(kalan.length === 0 ? t('bekci_onarildi', { liste: once.join(', ') }) : t('bekci_onarilamadi', { liste: kalan.join(', ') }));
+}
+
 export async function listeyiYurut(s: SurucuSecenekleri): Promise<SurucuRaporu> {
   const kok = realpathSync.native(resolve(s.kok));
   const yol = projeYolu(kok, '.mihenk/surucu-kilit.db', 'dosya');
@@ -492,6 +515,7 @@ async function kilitliListeyiYurut(s: SurucuSecenekleri, kok: string): Promise<S
   const listeSonu = s.liste.sure_tavani_dk === undefined ? Infinity : Date.now() + s.liste.sure_tavani_dk * 60_000;
   try {
     olay('liste_basla', { is_sayisi: s.liste.isler.length, saklama: kip, baglam_esigi: baglamEsigi });
+    bekciOnar(kok, yaz, olay);
     const gerileme = await gerilemeTabani(kok, s.liste, kip, defter, yaz, listeSonu);
     olay('gerileme_tabani', { komut: gerileme?.komut ?? null, etkin: gerileme !== null });
     const bekciler = ayarlariOku(kok);

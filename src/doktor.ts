@@ -15,6 +15,8 @@ export interface DoktorSatiri {
   durum: 'tamam' | 'sorun' | 'bilgi';
   metin: string;
   cozum?: string;
+  /** Kayit var ama cagirdigi program yok (Asama 44): surucu bunu kendiliginden onarir. */
+  program_yok?: boolean;
 }
 
 const GEREKEN_NODE = [22, 13];
@@ -49,6 +51,7 @@ export function doktor(kok: string, o: { nodeSurumu?: string; ajanlar?: Readonly
       const ad = ARAC_ADLARI[arac]!;
       const yol = join(kok, dosya);
       let neden = '';
+      let programYok = false;
       if (!existsSync(yol)) neden = t('d_neden_dosya_yok');
       else {
         const metin = readFileSync(yol, 'utf8');
@@ -57,9 +60,10 @@ export function doktor(kok: string, o: { nodeSurumu?: string; ajanlar?: Readonly
         else {
           const eksik = yollar(metin.slice(metin.indexOf('mihenk'))).find((p) => !existsSync(p));
           if (eksik) neden = t('d_neden_program_yok', { yol: eksik });
+          programYok = Boolean(eksik);
         }
       }
-      s.push(neden ? { kimlik: `mcp_${arac}`, durum: 'sorun', metin: t('d_mcp_yok', { arac: ad, dosya, neden }), cozum: t('d_kur_cozum') }
+      s.push(neden ? { kimlik: `mcp_${arac}`, durum: 'sorun', metin: t('d_mcp_yok', { arac: ad, dosya, neden }), cozum: t(programYok ? 'd_onar_cozum' : 'd_kur_cozum'), ...(programYok ? { program_yok: true } : {}) }
         : { kimlik: `mcp_${arac}`, durum: 'tamam', metin: t('d_mcp', { arac: ad, dosya }) });
     }
     if (ayar.kapi !== false) {
@@ -68,6 +72,7 @@ export function doktor(kok: string, o: { nodeSurumu?: string; ajanlar?: Readonly
         const ad = ARAC_ADLARI[arac]!;
         const yol = join(kok, dosya);
         let neden = '';
+        let programYok = false;
         if (!existsSync(yol)) neden = t('d_neden_dosya_yok');
         else {
           const metin = readFileSync(yol, 'utf8');
@@ -75,9 +80,10 @@ export function doktor(kok: string, o: { nodeSurumu?: string; ajanlar?: Readonly
           else {
             const eksik = yollar(metin.slice(metin.indexOf('hooks'))).find((p) => !existsSync(p));
             if (eksik) neden = t('d_neden_program_yok', { yol: eksik });
+            programYok = Boolean(eksik);
           }
         }
-        s.push(neden ? { kimlik: `kanca_${arac}`, durum: 'sorun', metin: t('d_kanca_yok', { arac: ad, dosya, neden }), cozum: t('d_kur_cozum') }
+        s.push(neden ? { kimlik: `kanca_${arac}`, durum: 'sorun', metin: t('d_kanca_yok', { arac: ad, dosya, neden }), cozum: t(programYok ? 'd_onar_cozum' : 'd_kur_cozum'), ...(programYok ? { program_yok: true } : {}) }
           : { kimlik: `kanca_${arac}`, durum: 'tamam', metin: t('d_kanca', { arac: ad, dosya }) });
       }
       // Kancanin son calismasi (kapi.jsonl): hic yoksa bilgi; Codex kancasi hic calismamissa onay eksik olabilir.

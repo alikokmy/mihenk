@@ -1400,3 +1400,17 @@ CONTRIBUTING.md, PR şablonu.
   sürümü değişince başarı değişebilir; gerekirse sürücü oturum çıktısından okunabilir.
 - **Kanıt:** `test/yapi.test.ts`: yeni iş sürüm ve yapı taşıyor; yapısı eksik iş ölçüme girmiyor ve "eskidi" oluyor.
 - **Ters denetim:** ölçüm sorgusundaki yapı süzgeci kaldırılınca test kaldı.
+
+## Aşama 44 sonucu: bekçinin kendi bozukluğu sessiz geçmez (2026-12-06)
+
+- Durum denetimi (`doktor`) zaten "çağrılan program bulunamadı" diyordu. Ama sürücü buna bakmıyordu, bozuk kapıyla liste sessizce
+  sürüyordu. Şimdi liste başlarken `bekciOnar` çalışıyor: yalnız "kayıt var ama çağırdığı program yok" satırlarını (`program_yok`)
+  alıyor ve kurulumu yeniden yazıyor (yalnız mihenk'in dosyaları). Sonucu ekrana ve sürücü günlüğüne yazıyor (`bekci_onarim`).
+  Soru yok, liste durmuyor. Durum'daki çözüm metni de düz dille: "mihenk klasörü taşınmış ya da silinmiş olabilir…".
+- **Plandan sapma:** plan pencereye ayrı bir "onar" düğmesi öneriyordu. Sürücü onarımı kendisi yaptığı ve pencerede zaten
+  "Kur / güncelle" olduğu için ayrı düğme eklenmedi (döngüde en az).
+- **Olumsuz bulgu:** ilk denemede araç kurulmamış olan her satır da "bozuk" sayıldı (Durum, kayıt yok ile program yok'u aynı SORUN'la
+  veriyordu). Onarım bu yüzden kullanıcının seçmediği araçları da kuracaktı. `program_yok` alanı bunu ayırıyor.
+- **Kanıt:** `test/bekci-onar.test.ts` 2 test: taşınmış program yolu SORUN, liste başı onarımı, kurulu olmayan ya da sağlam projede hiçbir
+  şey yapmaması. Sürücü testleri 26/26.
+- **Ters denetim:** onarım adımı kapatılınca test kaldı.
