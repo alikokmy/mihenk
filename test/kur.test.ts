@@ -87,7 +87,9 @@ test('kur: her aracin MCP ayari kendi dosyasina, kendi biciminde yazilir', () =>
     assert.deepEqual(sunucu.args.slice(1, 2), ['--kok'], dosya);
   }
   const toml = oku(h, '.codex/config.toml');
-  assert.match(toml, /\[mcp_servers\.mihenk\]\ncommand = "node"\nargs = \[".*bin\.js", "--kok", ".*"\]/);
+  // Codex kaydi da mihenk'i calistiran node'u tam yoluyla cagirir: PATH'te node olmayan (yalniz paketi kullanan) bilgisayarda da baglanir.
+  assert.match(toml, /\[mcp_servers\.mihenk\]\ncommand = ".*"\nargs = \[".*bin\.js", "--kok", ".*"\]/);
+  assert.equal(/command = "(.*)"/.exec(toml)![1], NODE);
   // OpenCode 2.x: mcp.servers.<ad>, komut ve argumanlar tek dizide, Code Mode kapali (araclar modele dogrudan gider).
   const oc = JSON.parse(oku(h, 'opencode.json')).mcp.servers.mihenk;
   assert.equal(oc.codemode, false);

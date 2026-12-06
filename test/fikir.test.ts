@@ -38,6 +38,14 @@ test('KABUL planlama projenin icinde calismaz; istem fikri ve projenin dosya adl
   } });
   assert.equal(r.tamam, true);
   assert.notEqual(resolve(gelen.cwd).toLowerCase(), resolve(kok).toLowerCase(), 'planlama gecici bos klasorde');
+  // Aracin planlamaya ozel argumanlari varsa (Codex: gecici klasoru kalici "guvenilir" yazmayan) planlama onlarla kosar.
+  let argumanlar: string[] = [];
+  const ozel = { ad: 'planci', argumanlar: () => ['is'], planlamaArgumanlari: (i: string) => ['plan', i] } as unknown as AjanTanimi;
+  await fikriBol({ kok, fikir: 'Tariflerimi saklayan bir uygulama istiyorum', tanim: ozel, kosucu: async (t, istem) => {
+    argumanlar = t.argumanlar(istem);
+    return { son_metin: '{"isler": [{"soru": "s", "beklenti": "b", "yanlissa": "y"}]}', sure_ms: 1, kullanim: { girdi: 0, onbellek_okuma: 0, onbellek_yazma: 0, cikti: 0, maliyet_usd: null, model: null } };
+  } });
+  assert.equal(argumanlar[0], 'plan');
   assert.equal(existsSync(gelen.cwd), false, 'gecici planlama klasoru is bitince silinir');
   assert.match(gelen.istem, /FIKIR: Tariflerimi saklayan/);
   assert.match(gelen.istem, /tarifler\.txt/);

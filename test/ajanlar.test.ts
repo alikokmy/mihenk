@@ -3,7 +3,40 @@
 // Arac surumu degisip alan adlari kayarsa bu test kalir.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { CLAUDE, CLINE, CODEX, KILO, OPENCODE, QWEN } from '../src/ajanlar.js';
+
+test('Codex Windows ortaminda npm olmadan da bulunur: PATH icindeki codex.exe, yoksa masaustu uygulamasinin indirdigi en yeni codex.exe', { skip: process.platform !== 'win32' }, () => {
+  const ev = mkdtempSync(join(tmpdir(), 'mihenk-codex-ev-'));
+  const bos = mkdtempSync(join(tmpdir(), 'mihenk-codex-bos-'));
+  for (const s of ['0.170.0-x86_64-pc-windows-msvc', '0.171.0-x86_64-pc-windows-msvc', '0.99.0-x86_64-pc-windows-msvc']) {
+    mkdirSync(join(ev, 'packages', 'app-server-daemon', 'releases', s, 'bin'), { recursive: true });
+    writeFileSync(join(ev, 'packages', 'app-server-daemon', 'releases', s, 'bin', 'codex.exe'), '');
+  }
+  const eski = { PATH: process.env.PATH, CODEX_HOME: process.env.CODEX_HOME };
+  try {
+    process.env.PATH = bos;
+    process.env.CODEX_HOME = ev;
+    assert.deepEqual(CODEX.komutBul(), { program: join(ev, 'packages', 'app-server-daemon', 'releases', '0.171.0-x86_64-pc-windows-msvc', 'bin', 'codex.exe'), onEk: [] });
+    writeFileSync(join(bos, 'codex.exe'), '');
+    assert.deepEqual(CODEX.komutBul(), { program: join(bos, 'codex.exe'), onEk: [] }, 'PATH oncelikli');
+    process.env.CODEX_HOME = join(ev, 'yok');
+    process.env.PATH = mkdtempSync(join(tmpdir(), 'mihenk-codex-bos-'));
+    assert.equal(CODEX.komutBul(), null);
+  } finally {
+    process.env.PATH = eski.PATH;
+    if (eski.CODEX_HOME === undefined) delete process.env.CODEX_HOME; else process.env.CODEX_HOME = eski.CODEX_HOME;
+  }
+});
+
+test('Codex Git deposu olmayan klasorde de calisir (yeni proje); planlama gecici klasoru Codex genel ayarina "guvenilir" yazilmaz', () => {
+  assert.ok(CODEX.argumanlar('x').includes('--skip-git-repo-check'));
+  assert.ok(CODEX.argumanlar('x').includes('--trust'), 'projede MCP kaydi okunur');
+  const p = (CODEX as { planlamaArgumanlari?: (i: string) => string[] }).planlamaArgumanlari?.('x') ?? [];
+  assert.ok(p.includes('--skip-git-repo-check') && !p.includes('--trust') && p.at(-1) === 'x', p.join(' '));
+});
 
 test('Cline: run_result toplam kullanimi, maliyeti ve modeli verir (gercek satir, Cline 3.0.74); MCP dosyasi proje icinden', () => {
   const satir = { type: 'run_result', finishReason: 'error', usage: { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, totalCost: 0 },
