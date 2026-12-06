@@ -110,11 +110,11 @@ function winTirnakla(parca: string): string {
 }
 
 function baslat(k: CozulmusKomut, cwd: string): ChildProcess {
-  // Çalıştırma araçları için gerekenleri aktar. Ajanın ve sağlayıcıların ortamı doğrulama komutuna geçmez.
-  const izinliOrtam = new Set(['PATH', 'PATHEXT', 'SYSTEMROOT', 'WINDIR', 'SYSTEMDRIVE', 'COMSPEC', 'TEMP', 'TMP', 'TMPDIR',
-    'HOME', 'USERPROFILE', 'HOMEDRIVE', 'HOMEPATH', 'APPDATA', 'LOCALAPPDATA', 'PROGRAMDATA', 'PROGRAMFILES', 'PROGRAMFILES(X86)',
-    'LANG', 'LC_ALL', 'TERM', 'GIT_CEILING_DIRECTORIES', 'JAVA_HOME', 'DOTNET_ROOT', 'GOROOT', 'GOPATH', 'CARGO_HOME', 'RUSTUP_HOME']);
-  const env = Object.fromEntries(Object.entries(process.env).filter(([ad]) => izinliOrtam.has(ad.toUpperCase())));
+  // Dogrulama, kullanicinin kendi ortamiyla kosar (sanal ortam, vekil sunucu, dil araclari ne gerektiriyorsa). Ortami suzmek bazi
+  // projelerde testi sebebi gorunmeden kirar (2026-12-06 karari: gereksiz onlem yok). Tek istisna: Node'un test kosucusu alt sureclere
+  // NODE_TEST_CONTEXT gecirir; ic ice "node --test" bunu gorunce kalan testte de 0 ile cikar (2026-11-20'de yakalandi).
+  const env: Record<string, string | undefined> = { ...process.env };
+  delete env.NODE_TEST_CONTEXT;
   const ortak = { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] as ['ignore', 'pipe', 'pipe'], windowsHide: true };
   if (process.platform !== 'win32') {
     return spawn(k.program, k.argumanlar, { ...ortak, detached: true });

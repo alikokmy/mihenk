@@ -62,8 +62,8 @@ When you close the browser tab, mihenk closes by itself within a few minutes; if
   was found, go back to step 1.
 - **I want to undo a change the AI made.** **Ledger** tab, **Undo its changes** next to that job. It shows what will happen first.
 - **How much did I spend, which tool is better?** The **Recommendation and cost** tab.
-- **I want to report a bug.** Choose **Create a problem report** on the **Project** tab to preview the version and check results. After
-  reviewing the file, you can attach it to a [new GitHub issue](https://github.com/alikokmy/mihenk/issues).
+- **I want to report a bug.** **Project** tab, **Create a problem report**. It opens one file with the status, settings and recent logs;
+  your home folder path and key-like text are removed. Attach it to a [new GitHub issue](https://github.com/alikokmy/mihenk/issues).
 - **I want to remove mihenk.** From a project: **Remove** on the **Project** tab; the project returns to how it was before mihenk. From
   the computer: delete the folder you downloaded.
 - **No internet / I want to use my own model.** See "Offline use with a local model" below.

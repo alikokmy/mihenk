@@ -1,14 +1,14 @@
 // Doktor ve hata paketi (Asama 19). Doktor kurulumun calisip calismadigini satir satir soyler: TAMAM / SORUN / BILGI ve ne yapilacagi.
-// Doktor yalnız okur. Hata paketi yalnız sabit denetim kimliklerini, durumları ve çalışma zamanı sürümünü içerir.
+// Hicbir dosya yazmaz (projede .mihenk bile olusturmaz). Hata paketi: kisisel yollar ve anahtar benzeri metinler temizlenmis tek dosya.
 import { DatabaseSync } from 'node:sqlite';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { homedir, userInfo } from 'node:os';
 import { join } from 'node:path';
 import { AJANLAR, type AjanTanimi } from './ajanlar.js';
 import { ARAC_ADLARI, ayarlariOku } from './ayar.js';
 import { t } from './dil.js';
 import { baglantiOzeti } from './mcp-olcum.js';
 import { uykuAyariniOku, uykuUyarisi } from './uyanik.js';
-import { projeYolu } from './proje-yolu.js';
 
 export interface DoktorSatiri {
   kimlik: string;
@@ -129,23 +129,39 @@ export function doktorMetni(satirlar: DoktorSatiri[]): string {
   return out.join('\n');
 }
 
-/** Paylaşılabilir hata paketi. Ayar değerleri, dosya yolları ve serbest metinli günlükler kopyalanmaz. */
+/** Kisisel ve gizli bilgileri temizler: ev dizini, kullanici adi, e-posta, anahtar ve jeton benzeri metinler. */
+export function temizle(metin: string): string {
+  const ev = homedir();
+  const kacir = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  let m = metin;
+  for (const v of [ev, ev.replace(/\\/g, '/'), ev.replace(/\\/g, '\\\\')]) m = m.replace(new RegExp(kacir(v), 'gi'), '~');
+  const kullanici = userInfo().username;
+  if (kullanici.length >= 3) m = m.replace(new RegExp(`\\b${kacir(kullanici)}\\b`, 'gi'), '<kullanici>');
+  return m
+    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '<eposta>')
+    .replace(/\b(sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|xox[abpr]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{30,})\b/g, '<anahtar>')
+    .replace(/("?(?:api[_-]?key|token|secret|password|parola|sifre)"?\s*[:=]\s*)"[^"]*"/gi, '$1"<gizli>"');
+}
+
+/** Hata paketi: doktor, surumler, ayarlar, gunluklerin sonu; temizlenmis tek dosya .mihenk/ altinda. Yolunu doner. */
 export function hataPaketi(kok: string, zaman = new Date()): string {
-  let denetimler: string[];
-  try {
-    denetimler = doktor(kok).map(({ kimlik, durum }) => `${kimlik}: ${durum}`);
-  } catch {
-    denetimler = ['doktor: sorun'];
-  }
+  const son = (dosya: string, n = 200): string => {
+    const y = join(kok, '.mihenk', dosya);
+    return existsSync(y) ? readFileSync(y, 'utf8').trim().split('\n').slice(-n).join('\n') : '(yok)';
+  };
   const parcalar = [
     `mihenk hata paketi ${zaman.toISOString()}`,
     `node ${process.versions.node}, ${process.platform} ${process.arch}`,
-    '', '== doktor ==', ...denetimler,
+    '', '== doktor ==', doktorMetni(doktor(kok)),
+    '', '== ayarlar ==', JSON.stringify(ayarlariOku(kok), null, 2),
+    '', '== log.jsonl (son 200) ==', son('log.jsonl'),
+    '', '== surucu.jsonl (son 200) ==', son('surucu.jsonl'),
+    '', '== kapi.jsonl (son 200) ==', son('kapi.jsonl'),
   ];
-  const dizin = projeYolu(kok, '.mihenk', 'dizin');
+  const dizin = join(kok, '.mihenk');
   mkdirSync(dizin, { recursive: true });
-  const yol = projeYolu(kok, `.mihenk/hata-paketi-${zaman.toISOString().replace(/[:.]/g, '-')}.txt`, 'dosya');
-  writeFileSync(yol, parcalar.join('\n') + '\n', { flag: 'wx' });
+  const yol = join(dizin, `hata-paketi-${zaman.toISOString().replace(/[:.]/g, '-')}.txt`);
+  writeFileSync(yol, temizle(parcalar.join('\n')) + '\n');
   return yol;
 }
 

@@ -430,7 +430,8 @@ export function pencereAc(hedef: string | null, o: PencereSecenekleri = {}): Pro
       if (yol === 'POST /api/maliyet-topla') return json(res, 200, existsSync(join(kok, '.mihenk', 'defter.db')) ? { ...elOturumlariniTopla(kok), mesaj: METINLER.mt_fiyat[hangiDil()] } : { eklenen: 0, bos: 0, zaten: 0, mesaj: METINLER.p_defter_bos[hangiDil()] });
       if (yol === 'POST /api/hata-paketi') {
         const p = hataPaketi(kok);
-        return json(res, 200, { yol: `.mihenk/${basename(p)}`, onizleme: readFileSync(p, 'utf8') });
+        (o.dosyaAcici ?? isletimSistemiyleAc)(p);
+        return json(res, 200, { yol: p.slice(kok.length + 1).replace(/\\/g, '/') });
       }
       if (yol === 'POST /api/ayar') {
         const g = await govde(req);

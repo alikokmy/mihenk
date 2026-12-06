@@ -111,7 +111,7 @@ async function durumCiz(yer) {
   koy(yer, el('b', { metin: m('p_durum_baslik') }), ...satirlar.map((x) => el('div', { class: 'durum-satir', 'data-durum': x.kimlik },
     el('span', { class: 'durum-etiket durum-' + x.durum, metin: x.durum === 'tamam' ? '✓' : x.durum === 'sorun' ? '✗' : 'ℹ' }),
     el('div', {}, el('div', { metin: x.metin }), x.cozum && x.durum !== 'tamam' ? el('div', { class: 'soluk', metin: x.cozum }) : null))),
-    el('button', { class: 'dugme ikincil kucuk', 'data-eylem': 'hata-paketi', metin: m('p_hata_paketi'), onclick: async () => { try { const r = await api('/api/hata-paketi', {}); koy(sonuc, el('p', { metin: r.yol }), el('pre', { metin: r.onizleme })); } catch (e) { ileti(sonuc, m('p_hata', { hata: e.message }), true); } } }), sonuc);
+    el('button', { class: 'dugme ikincil kucuk', 'data-eylem': 'hata-paketi', metin: m('p_hata_paketi'), onclick: async () => { try { const r = await api('/api/hata-paketi', {}); ileti(sonuc, r.yol); } catch (e) { ileti(sonuc, m('p_hata', { hata: e.message }), true); } } }), sonuc);
 }
 
 function projeCiz() {

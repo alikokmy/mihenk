@@ -62,8 +62,8 @@ Tarayıcı sekmesini kapatınca mihenk birkaç dakika içinde kendiliğinden kap
   Önce ne olacağını gösterir.
 - **Ne kadar harcadım, hangi araç daha iyi?** **Öneri ve maliyet** sekmesi.
 - **Dili İngilizce yapmak istiyorum.** **Ayarlar** sekmesinde **Dil**.
-- **Hata bildirmek istiyorum.** **Proje** sekmesinde **Hata raporu oluştur**. Pencere, sürüm ve denetim durumlarından oluşan dosyanın
-  içeriğini gösterir. Gözden geçirdikten sonra [GitHub'da yeni bir konu](https://github.com/alikokmy/mihenk/issues) açarak ekleyebilirsiniz.
+- **Hata bildirmek istiyorum.** **Proje** sekmesinde **Hata raporu oluştur**. Durum, ayarlar ve son günlüklerden oluşan tek dosya açılır;
+  ev klasörünüzün yolu ve anahtar benzeri metinler çıkarılmıştır. Onu [GitHub'da yeni bir konu](https://github.com/alikokmy/mihenk/issues) açarak ekleyin.
 - **mihenk'i kaldırmak istiyorum.** Bir projeden: **Proje** sekmesinde **Kaldır**; proje mihenk'ten önceki haline döner. Bilgisayardan:
   indirdiğiniz klasörü silin.
 - **İnternetim yok / kendi modelimi kullanmak istiyorum.** Aşağıda "İnternetsiz ortam ve yerel model".
@@ -199,7 +199,8 @@ Paket, PATH'te Node olmayan ortamda ve başka bir klasöre açılmış haliyle d
 - **Hangi yapay zekâ aracı hangi işte daha iyi?** Pencerede **Öneri ve maliyet** sekmesi ya da `mihenk oneri`.
 - **Kendi açtığım Claude Code oturumları ne kadar harcadı?** `mihenk maliyet-topla` (ya da **Öneri ve maliyet** sekmesindeki düğme).
 - **Bir özelliği kapatmak istiyorum.** Pencerede **Ayarlar** sekmesi ya da `mihenk ayar <ad> kapa`.
-- **Bir sorun var, nasıl bildiririm?** `mihenk hata-paketi` (ya da **Proje** sekmesinde "Hata raporu oluştur") sürümü ve denetim durumlarını içeren bir dosya üretir.
+- **Bir sorun var, nasıl bildiririm?** `mihenk hata-paketi` (ya da **Proje** sekmesinde "Hata raporu oluştur"): durum, ayarlar ve son günlüklerden oluşan, ev klasörü
+  yolu ve anahtarları çıkarılmış tek dosya üretir.
 - **mihenk'i kaldırmak istiyorum.** `mihenk-kaldir.cmd` dosyasına çift tıklayın ya da `mihenk kaldir`.
 
 ## Pencere: her şeyi tek yerden yönetmek
