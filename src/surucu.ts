@@ -6,6 +6,7 @@
 //   - ajan yalniz kendisine verilen proje klasorunde calisir; baska yerde degisiklik gorulurse is gecersiz sayilir.
 import { spawn, type ChildProcess } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { statfsSync } from 'node:fs';
 import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, realpathSync, writeFileSync, writeSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { dirname, join, resolve } from 'node:path';
@@ -29,6 +30,7 @@ import { projeYolu } from './proje-yolu.js';
 import { doktor } from './doktor.js';
 import { kur } from './kur.js';
 import { kisalt } from './sinir.js';
+import { sinirliEkle } from './sinirli-gunluk.js';
 
 export interface ListeIsi {
   /** Listedeki kalici kimlik; verilmezse soru ve dogrulama komutundan turetilir. */
@@ -117,7 +119,22 @@ export function listeAlaniDenetle(a: ListeAlani, d: unknown): string | null {
   return null;
 }
 
+/** Disk tabani (Asama 45; metamorfik KP7): bos alan bunun altindaysa yeni is acilmaz. Kaynak: tahmin; guvenlik tavanidir, soru degildir. */
+export const DISK_TABANI = 1024 * 1024 * 1024;
+
+/** Proje diskindeki bos alan (bayt); olculemezse sonsuz (durdurmaz). */
+export function diskBosAlani(kok: string): number {
+  try {
+    const s = statfsSync(kok);
+    return Number(s.bavail) * Number(s.bsize);
+  } catch {
+    return Infinity;
+  }
+}
+
 export interface SurucuSecenekleri {
+  /** Bos disk olcumu (testler sahtesini verir). */
+  diskBos?: (kok: string) => number;
   /** Butun testler pahaliysa oneri esigi (varsayilan: en az 2 dakika ve listenin %25'i). Testler kisaltir. */
   gerilemeOneriEsigi?: { enAzMs: number; oran: number };
   /** Liste sonunda Windows bildirimi (ayar "bildirim" de acik olmali). Komut satiri acar; testler kapali birakir. */
@@ -493,7 +510,7 @@ async function kilitliListeyiYurut(s: SurucuSecenekleri, kok: string): Promise<S
   const surucuLogu = projeYolu(kok, '.mihenk/surucu.jsonl', 'dosya');
   const olay = (ad: string, veri: Record<string, unknown>): void => {
     try {
-      appendFileSync(surucuLogu, JSON.stringify({ zaman: new Date().toISOString(), olay: ad, ...veri }) + '\n');
+      sinirliEkle(surucuLogu, JSON.stringify({ zaman: new Date().toISOString(), olay: ad, ...veri }) + '\n');
     } catch {
       // Log yazilamamasi isi durdurmaz.
     }
@@ -536,6 +553,19 @@ async function kilitliListeyiYurut(s: SurucuSecenekleri, kok: string): Promise<S
     const sirali = [...s.liste.isler.filter((x) => x.kusur === true), ...s.liste.isler.filter((x) => x.kusur !== true)];
     for (const [sira, listeIsi] of sirali.entries()) {
       if (!durdu) durdu = listeTavaniNe(); // tavan dolduysa yeni is acilmaz
+      if (!durdu) {
+        // Disk tabani: once isi biten ciktilar silinir; yine yer yoksa liste temiz durur (gece listesi diski doldurup cokmez).
+        const olc = s.diskBos ?? diskBosAlani;
+        if (olc(kok) < DISK_TABANI) {
+          ciktilariTemizle(kok);
+          const bos = olc(kok);
+          if (bos < DISK_TABANI) {
+            durdu = `diskte yer kalmadi (${Math.floor(bos / 1048576)} MB bos; en az ${DISK_TABANI / 1048576} MB gerekir)`;
+            olay('disk_tabani', { bos, taban: DISK_TABANI });
+            yaz(t('disk_doldu', { bos: Math.floor(bos / 1048576), taban: DISK_TABANI / 1048576 }));
+          }
+        }
+      }
       if (durdu) break;
       const kimlik = isKimligi(listeIsi);
       const baslik = `[${sira + 1}/${s.liste.isler.length}]`;

@@ -1414,3 +1414,14 @@ CONTRIBUTING.md, PR şablonu.
 - **Kanıt:** `test/bekci-onar.test.ts` 2 test: taşınmış program yolu SORUN, liste başı onarımı, kurulu olmayan ya da sağlam projede hiçbir
   şey yapmaması. Sürücü testleri 26/26.
 - **Ters denetim:** onarım adımı kapatılınca test kaldı.
+
+## Aşama 45 sonucu: sınırsız büyüme yok, disk tabanı (2026-12-06)
+
+- `src/sinirli-gunluk.ts`: `log.jsonl`, `surucu.jsonl` ve `kapi.jsonl` 5 MB'a ulaşınca `.1` adıyla bir kez dönüyor. Her günlük en çok
+  ~10 MB tutuyor. 5 MB'nin kaynağı tahmin.
+- **Disk tabanı.** Sürücü her işten önce boş diske bakıyor (`statfsSync`). 1 GB altındaysa önce işi biten çıktıları siliyor; yine
+  yetmezse yeni iş açmadan duruyor ve düz dille nedenini yazıyor ("diskte yer kalmadı …; yer açıp yeniden başlatın, biten işler
+  atlanır"). Bu bir güvenlik tavanı; kullanıcıya soru sorulmuyor. 1 GB'ın kaynağı tahmin.
+- **Kanıt:** `test/buyume.test.ts` 2 test: 40 satır sonra dosya ve `.1` sınırın altında, `.2` yok; sahte 10 MB ölçümüyle liste iş
+  açmadan durdu (iki ölçüm: temizlikten önce ve sonra); yeterli alanda durmadı.
+- **Ters denetim:** dönme ve disk denetimi kapatılınca iki test de kaldı.

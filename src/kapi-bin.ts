@@ -9,6 +9,7 @@ import { join, resolve } from 'node:path';
 import { ayarlariOku } from './ayar.js';
 import { bilesikCommitMi, cagriImzasi, commitMi, donguDenetimi, kapiDenetimi, oturumBaslat, yikiciKomut } from './kapi.js';
 import { dilAyarla, sistemDili, t } from './dil.js';
+import { sinirliEkle } from './sinirli-gunluk.js';
 
 const [arac = 'bilinmiyor', olay = ''] = process.argv.slice(2);
 const i = process.argv.indexOf('--kok');
@@ -44,12 +45,12 @@ try {
     reddet(t(dongu.karar === 'ret' ? 'k_dongu_ret' : 'k_dongu_uyari', { sayi: dongu.sayi }));
   } else if (yikici) {
     mkdirSync(join(kok, '.mihenk'), { recursive: true });
-    appendFileSync(join(kok, '.mihenk', 'kapi.jsonl'), JSON.stringify({ zaman: new Date().toISOString(), olay: 'yikici_engel', arac, oturum, neden: yikici }) + '\n');
+    sinirliEkle(join(kok, '.mihenk', 'kapi.jsonl'), JSON.stringify({ zaman: new Date().toISOString(), olay: 'yikici_engel', arac, oturum, neden: yikici }) + '\n');
     reddet(`mihenk: yikici komut reddedildi: ${yikici}. Proje icinde kalan, geri alinabilir bir yol kullanin.`);
   } else if (process.env.MIHENK_SURUCU === '1') {
     // Surucu kipi: isi surucu dogrular ve kapatir; ajan kendisi hukum veremez (SURUCU_ISI). Kapi burada yalniz kaydeder.
     if (olay === 'bitir') {
-      appendFileSync(join(kok, '.mihenk', 'kapi.jsonl'), JSON.stringify({ zaman: new Date().toISOString(), olay: 'surucu_kipi', arac, oturum }) + '\n');
+      sinirliEkle(join(kok, '.mihenk', 'kapi.jsonl'), JSON.stringify({ zaman: new Date().toISOString(), olay: 'surucu_kipi', arac, oturum }) + '\n');
     }
   } else if (olay === 'oturum') {
     oturumBaslat(kok, oturum, arac);
@@ -71,7 +72,7 @@ try {
 } catch (e) {
   try {
     mkdirSync(join(kok, '.mihenk'), { recursive: true });
-    appendFileSync(join(kok, '.mihenk', 'kapi.jsonl'),
+    sinirliEkle(join(kok, '.mihenk', 'kapi.jsonl'),
       JSON.stringify({ zaman: new Date().toISOString(), olay: 'kapi_hatasi', arac, kanca: olay, hata: e instanceof Error ? e.message : String(e) }) + '\n');
   } catch {
     // yazilamadi

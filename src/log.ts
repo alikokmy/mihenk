@@ -2,6 +2,7 @@
 import { appendFileSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { Ret } from './hata.js';
+import { sinirliEkle } from './sinirli-gunluk.js';
 
 const EN_UZUN_DEGER = 300;
 
@@ -25,7 +26,7 @@ export class Log {
 
   private yaz(kayit: Record<string, unknown>): void {
     try {
-      appendFileSync(this.dosya, JSON.stringify({ zaman: new Date().toISOString(), ...kayit }) + '\n');
+      sinirliEkle(this.dosya, JSON.stringify({ zaman: new Date().toISOString(), ...kayit }) + '\n');
     } catch {
       // Log yazilamamasi isi durdurmaz.
     }

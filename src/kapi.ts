@@ -9,6 +9,7 @@ import { isAbsolute, join, relative, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { ayarlariOku } from './ayar.js';
 import { gitKokuMu } from './bekci.js';
+import { sinirliEkle } from './sinirli-gunluk.js';
 
 /** Ust uste bu kadar engelden sonra kapi gecit verir ve bunu kaydeder (sonsuz donguyu onler). */
 export const ENGEL_SINIRI = 3;
@@ -37,7 +38,7 @@ const dosyaAdi = (oturum: string): string => `${oturum.replace(/[^A-Za-z0-9_-]/g
 function olayYaz(kok: string, olay: Record<string, unknown>): void {
   try {
     mkdirSync(join(kok, '.mihenk'), { recursive: true });
-    appendFileSync(join(kok, '.mihenk', 'kapi.jsonl'), JSON.stringify({ zaman: new Date().toISOString(), ...olay }) + '\n');
+    sinirliEkle(join(kok, '.mihenk', 'kapi.jsonl'), JSON.stringify({ zaman: new Date().toISOString(), ...olay }) + '\n');
   } catch {
     // Kayit yazilamamasi kapinin kararini degistirmez.
   }
