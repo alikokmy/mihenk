@@ -1435,3 +1435,7 @@ CONTRIBUTING.md, PR şablonu.
 - **Ters denetim:** AGENTS.md olmayan bir teste atıf yapınca test kaldı.
 - **Sınır:** satırın yazılıp yazılmadığını mekanik olarak denetleyen bir şey yok. Sapmayı yakalayan, listedeki testlerin kırmızıya
   düşmesidir; satır yalnız açıklamadır. Bu test bilgi takımında; kırmızısı işi durdurmaz.
+
+## Sürüm 0.9.0 (2026-12-06)
+
+Aşama 41-46 tamam. `npm test` 299/299; sistemin geçici klasöründe artık yok, mihenk deposunun dalları değişmedi.

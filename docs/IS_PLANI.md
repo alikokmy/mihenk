@@ -2,9 +2,9 @@
 
 ## Şimdi (2026-12-06; en çok 15 satır; tarihçe [SONUCLAR.md](SONUCLAR.md))
 
-- **Sürüm:** 0.8 (v0.8.0): dış güvenlik katkısı birleştirildi, kullanıcı kararlarıyla düzeltildi (kullanıcı döngüde en az).
-- **Sıradaki üç iş:** Sürüm 0.9 (metamorfik 11-22 … 12-06 yöntemi): Aşama 41 sonradan hüküm, 42 kısıt yaşam döngüsü, 43 kanıt aynı
-  yapıdan gelir; sonra 44-46. Adaylar: karar 4 (net katkı), eşli kıyas kipi, MCP bağlantısını bekleme.
+- **Sürüm:** 0.9 (v0.9.0): metamorfik 11-22 … 12-06 yöntemi taşındı (Aşama 41-46). 0.8.0 yayında.
+- **Sıradaki üç iş:** plan listesinde açık aşama yok; adaylar: karar 4 (net katkı, birim kararından sonra), eşli kıyas kipi,
+  sürücüde MCP bağlantısını bekleme (önce ölçüm).
 - **Açık hatlar:** yok (sürücü sırayla yürütür).
 - **Kullanıcıda bekleyen kararlar:** karar 4 (net katkı) beklemede, öneri: süre birimi; eşli kıyas kipi (aynı işi iki ajana yaptırmanın maliyeti);
   Cline, Qwen Code ve gerçek Qwen / DeepSeek sunucusuyla deneme için hesap ya da ortam.
