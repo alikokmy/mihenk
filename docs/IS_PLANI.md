@@ -2,13 +2,13 @@
 
 ## Şimdi (2026-12-06; en çok 15 satır; tarihçe [SONUCLAR.md](SONUCLAR.md))
 
-- **Sürüm:** 0.10 (v0.10.0): OpenCode önce: pencereden tek tıkla kurulum, OpenCode'lu paket, OpenCode kapısı (Aşama 47-50). Yayında: 0.8.0.
-- **Sıradaki üç iş:** paketle npm (Node'suz bilgisayarda "npm test" denetimi), OpenCode 2.4.5'te defter bağlantısının geç gelmesi
-  (kullanıcı kararı), 0.9 / 0.10 yayımı (kullanıcı "şimdilik beklesin"). Adaylar: karar 4, eşli kıyas.
+- **Sürüm:** 0.10 (v0.10.0): OpenCode önce: pencereden tek tıkla kurulum, OpenCode'lu paket, OpenCode kapısı (Aşama 47-50).
+- **Sıradaki üç iş:** plan listesinde açık aşama yok; adaylar: karar 4 (net katkı, birim kararından sonra), eşli kıyas kipi,
+  OpenCode'da "bitti" kapısı (OpenCode bir durma olayı sunarsa).
 - **Açık hatlar:** yok (sürücü sırayla yürütür).
 - **Kullanıcıda bekleyen kararlar:** karar 4 (net katkı) beklemede, öneri: süre birimi; eşli kıyas kipi (aynı işi iki ajana yaptırmanın maliyeti);
   Cline, Qwen Code ve gerçek Qwen / DeepSeek sunucusuyla deneme için hesap ya da ortam.
-- **Bilinen açık:** yük altında OpenCode, MCP bağlanmadan ilk isteği gönderebiliyor (Aşama 33 sonucu).
+- **Bilinen açık:** yok. OpenCode'un MCP gecikmesi `protocol: "legacy"` ile giderildi (2026-12-06; 3/3 ölçümde ~1,8 sn, ilk çıktıdan önce).
 
 Dayanak: [ARASTIRMA.md](ARASTIRMA.md).
 

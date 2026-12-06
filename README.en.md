@@ -117,7 +117,8 @@ Code; Gemini CLI, Antigravity, Cline and Qwen Code untested or partly tested) an
 For a machine with no internet, a self-hosted model (Qwen, DeepSeek...) behind an OpenAI-compatible API, and OpenCode.
 
 **Build the package.** On a machine with internet, run `npm run paketle`. It produces `cikti/mihenk-<version>-win32-x64.zip`
-(about 100 MB). The zip contains Node.js, mihenk and all its dependencies.
+(about 40 MB). The zip contains Node.js (with `npm`), mihenk and all its dependencies. `npm run paketle -- --opencode` downloads
+the latest OpenCode, verifies its SHA-256 and adds it with its license (`mihenk-opencode-...zip`, about 180 MB).
 
 **Install on the offline machine.** No internet, `npm install`, Node.js install or admin rights are needed.
 
@@ -129,7 +130,8 @@ The settings that mihenk writes call the bundled `node.exe` by its full path, so
 **OpenCode settings.** mihenk adds only its own entry to `opencode.json`. It does not touch your provider, model or other MCP
 entries. The entry depends on the OpenCode version found on the machine:
 
-- **OpenCode 2.x:** `mcp.servers.mihenk` with `codemode: false`. OpenCode 2.x exposes MCP tools through "Code Mode" by default. With
+- **OpenCode 2.x:** `mcp.servers.mihenk` with `codemode: false` and `protocol: "legacy"` (without it OpenCode 2.4.5 first probes a
+  newer MCP revision and the connection to mihenk was 9-20 s late; 2.3.2 accepts the field too). OpenCode 2.x exposes MCP tools through "Code Mode" by default. With
   `codemode: false`, the five mihenk tools reach the model as direct tools, which is more reliable for small local models.
 - **OpenCode 1.x:** `mcp.mihenk` (not tested on 1.x).
 

@@ -1470,3 +1470,15 @@ ile uyumlu. Uçtan uca: komutlu ve komutsuz (önce test) iş 2/2 geçti, 123 sn;
     hüküm sürücüde olduğu için iş etkilenmiyor.
   - OpenCode'un ücretsiz modelleri zamanla değişebilir; README bunu söylüyor.
 - `npm test` 306/306 (sürüm 0.10.0). Çevrimdışı bekçisi tek istisnayla güncellendi: yalnız `src/opencode-kur.ts` internete gidebilir ve onu yalnız pencere (kullanıcı düğmesi) ile `paketle --opencode` çağırır.
+
+## Sürüm 0.10 açıklarının kapanışı (2026-12-06)
+
+- **npm:** paket artık Node kurulumunun kendi `npm`'ini taşıyor (17 MB). "Bütün testler" komutu hiç başlayamazsa (program yok) çıktı
+  "kalıyor" demiyor; "çalıştırılamadı" diyor ve nedeni yazıyor. `test/gerileme.test.ts` yeni test; ters denetim: ileti seçimi
+  kapatılınca test kaldı. `test/opencode-paket.test.ts` npm'in pakette olduğunu denetliyor.
+- **MCP gecikmesi:** kök neden OpenCode belgesinde: 2.4.5 MCP 2026-07-28 sürümünü yokluyor; eski sürümdeki sunucu yanıt vermeyince
+  başlangıç zaman aşımına dek bekliyor. Kayda `protocol: "legacy"` eklendi.
+  - Ölçüm (`mihenk_rapor` çağıran bir istem): varsayılan 9057 ms, legacy 2131 ms; 2.3.2 + legacy 2585 ms (alan kabul ediliyor).
+  - Sürücüyle 3 koşu: bağlantı 1719-1836 ms, ilk çıktı 5686-8779 ms; 3/3 "geç değil".
+  - Önceki karar "şimdilik ölçmekle yetinelim"di. Bu bir önlem değil, kök nedenin giderilmesi: bekleme eklenmedi.
+- `npm test` 307/307 (açıklar kapandıktan sonra).

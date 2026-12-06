@@ -149,7 +149,8 @@ Kurulum ayrıca proje klasörüne örnek bir iş listesi (`mihenk-isler.ornek.js
 İnterneti olmayan, modeli (Qwen, DeepSeek...) kendi sunucusunda OpenAI uyumlu bir API ile çalıştıran ve OpenCode kullanan ortam için.
 
 **Paket.** İnternetli bir bilgisayarda depodan `npm run paketle` çalıştırılır. Sonuç `cikti/mihenk-<sürüm>-win32-x64.zip` dosyasıdır
-(yaklaşık 100 MB). İçinde Node.js (`node\node.exe`), mihenk ve bütün bağımlılıkları bulunur. Hedef bilgisayarda internet, `npm install`,
+(yaklaşık 40 MB). İçinde Node.js (`node\node.exe`, `npm` ile), mihenk ve bütün bağımlılıkları bulunur. `npm run paketle -- --opencode`
+OpenCode'un son sürümünü indirip SHA-256'sını doğrular ve lisansıyla pakete koyar (`mihenk-opencode-...zip`, yaklaşık 180 MB). Hedef bilgisayarda internet, `npm install`,
 Node.js kurulumu ya da yönetici izni gerekmez. Zip kalıcı bir klasöre açılır (ör. `Belgeler\mihenk`). Ardından proje klasörü
 `Mihenk-Ac.cmd` dosyasına çift tıklanır ve proje pencerede seçilir (ya da yeni proje açılır); ayrıntılı adımlar paketteki `KURULUM.txt` içindedir. Kurulumun yazdığı ayarlar
 paketteki `node.exe` dosyasını tam yoluyla çağırır, bu yüzden klasörün yeri sonradan değiştirilmemelidir.
@@ -157,7 +158,8 @@ paketteki `node.exe` dosyasını tam yoluyla çağırır, bu yüzden klasörün 
 **OpenCode.** Kurulum `opencode.json` içine yalnız mihenk kaydını ekler. Sizin sağlayıcı (`provider`), model ve öteki MCP
 ayarlarınıza dokunmaz. Kayıt, bilgisayardaki OpenCode sürümüne göre yazılır:
 
-- **2.x:** `mcp.servers.mihenk` biçimi, `codemode: false` ile. OpenCode 2.x, MCP araçlarını varsayılan olarak "Code Mode" ile sunar:
+- **2.x:** `mcp.servers.mihenk` biçimi, `codemode: false` ve `protocol: "legacy"` ile. `legacy` olmadan OpenCode 2.4.5 önce yeni
+  MCP sürümünü yokluyor ve mihenk'e bağlantı 9-20 sn gecikiyordu; ilk turda defter araçları görünmüyordu (2.3.2 de bu alanı kabul ediyor). OpenCode 2.x, MCP araçlarını varsayılan olarak "Code Mode" ile sunar:
   model bir JavaScript parçası yazar ve aracı onun içinden çağırır. Bu ayar kapatılınca mihenk'in beş aracı modele doğrudan araç olarak
   gider (`mihenk_is_ac` ...), bu da küçük yerel modeller için daha güvenilirdir.
 - **1.x:** `mcp.mihenk` biçimi (1.x elde denenmedi).

@@ -61,7 +61,7 @@ export function paketle(cikis: string, o: { zip?: boolean; depo?: string; openco
   const npmKaynak = join(dirname(process.execPath), 'node_modules', 'npm');
   if (existsSync(npmKaynak)) {
     cpSync(npmKaynak, join(klasor, 'node', 'node_modules', 'npm'), { recursive: true });
-    for (const k of ['npm.cmd', 'npx.cmd', 'npm', 'npx']) {
+    for (const k of ['npm.cmd', 'npm']) {
       const y = join(dirname(process.execPath), k);
       if (existsSync(y)) cpSync(y, join(klasor, 'node', k));
     }
