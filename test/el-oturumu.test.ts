@@ -6,7 +6,45 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Defter, SURUCU_ISTEMCISI } from '../src/defter.js';
+import * as elOturumu from '../src/el-oturumu.js';
 import { claudeKlasorAdi, claudeYanitlari, elOturumlariniTopla } from '../src/el-oturumu.js';
+
+const antigravityYanitlari = (kok: string, ev: string): unknown[] => (elOturumu as unknown as Record<string, (k: string, e: string) => unknown[]>).antigravityYanitlari!(kok, ev);
+
+test('KABUL Antigravity masaustu oturumu: projeye ait konusmanin adim kullanimi Antigravity isine baglanir; baska projenin konusmasi sayilmaz', async () => {
+  const kok = mkdtempSync(join(tmpdir(), 'mihenk-el-agy-'));
+  const ev = mkdtempSync(join(tmpdir(), 'mihenk-ev-agy-'));
+  writeFileSync(join(kok, 'gecer.js'), 'process.exit(0);');
+  const d = new Defter(kok);
+  const agy = d.isAc({ tur: 't', soru: 's', beklenti: 'b', yanlissa: 'y', dogrulama_komutu: 'node gecer.js', ajan: 'antigravity', model: 'm', istemci: 'antigravity-client v1.0.0' });
+  await new Promise((r) => setTimeout(r, 1100));
+  const orta = new Date().toISOString().replace(/\.\d+Z$/, 'Z'); // Antigravity saniye duyarliliginda yazar
+  await new Promise((r) => setTimeout(r, 1100));
+  await d.hukumVer({ is_id: agy.id });
+  d.kapat();
+  // Gercek bicim (Antigravity 44.9.1 transcript.jsonl, 2026-11-19): adim basina created_at, model, input_tokens, cache_read_tokens,
+  // output_tokens; arac cagrilarinin argumanlarinda proje yolu gecer.
+  const adim = (i: number, girdi: number, okuma: number, cikti: number, zaman = orta, yol = join(kok, 'gecer.js')) => JSON.stringify({
+    step_index: i, source: 'MODEL', type: 'PLANNER_RESPONSE', status: 'DONE', created_at: zaman, model: 'gemini-3.8-flash-high',
+    input_tokens: girdi, cache_read_tokens: okuma, output_tokens: cikti, tool_calls: [{ name: 'read_file', args: { Path: yol } }] });
+  const yaz = (kimlik: string, satirlar: string[]) => {
+    const dz = join(ev, '.gemini', 'antigravity', 'brain', kimlik, '.system_generated', 'logs');
+    mkdirSync(dz, { recursive: true });
+    writeFileSync(join(dz, 'transcript.jsonl'), satirlar.join('\n'));
+  };
+  yaz('bizim', [JSON.stringify({ step_index: 0, source: 'USER_EXPLICIT', type: 'USER_INPUT', created_at: orta, content: 'x' }),
+    adim(1, 100, 1000, 7), adim(3, 50, 2000, 3), adim(5, 999, 999, 999, '2020-01-01T00:00:00Z')]);
+  yaz('baska', [adim(1, 5000, 0, 5000, orta, 'C:/baska/proje/a.js')]);
+  assert.equal(antigravityYanitlari(kok, ev).length, 3);
+  assert.deepEqual(elOturumlariniTopla(kok, { ev }), { eklenen: 1, bos: 0, zaten: 0 });
+  const d2 = new Defter(kok);
+  const r = d2.rapor({ is_id: agy.id });
+  d2.kapat();
+  const t = r.is!.kullanim_toplami;
+  assert.deepEqual([t.girdi, t.onbellek_okuma, t.cikti], [150, 3000, 10], '100+50, 1000+2000, 7+3');
+  assert.equal(r.kullanimlar![0]!.ajan, 'antigravity');
+  assert.equal(r.kullanimlar![0]!.model, 'gemini-3.8-flash-high');
+});
 
 // Gercek Claude Code kayit bicimi (alan adlari bu bilgisayardaki kayitlardan; degerler uydurma).
 const yanit = (id: string, zaman: string, u: [number, number, number, number]) => JSON.stringify({

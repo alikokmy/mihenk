@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { CLAUDE, CLINE, CODEX, KILO, OPENCODE, QWEN } from '../src/ajanlar.js';
+import { AJANLAR, CLAUDE, CLINE, CODEX, KILO, OPENCODE, QWEN } from '../src/ajanlar.js';
 
 test('Codex Windows ortaminda npm olmadan da bulunur: PATH icindeki codex.exe, yoksa masaustu uygulamasinin indirdigi en yeni codex.exe', { skip: process.platform !== 'win32' }, () => {
   const ev = mkdtempSync(join(tmpdir(), 'mihenk-codex-ev-'));
@@ -95,5 +95,58 @@ test('OpenCode: model verilmezse opencode.json modeli; MIHENK_OPENCODE_MODEL ver
   } finally {
     if (eski === undefined) delete process.env.MIHENK_OPENCODE_MODEL;
     else process.env.MIHENK_OPENCODE_MODEL = eski;
+  }
+});
+
+test('Codex: MIHENK_CODEX_MODEL verilirse -m ile gecer; kullanilan model Codex\'in kendi oturum dosyasindan (turn_context) okunur', () => {
+  const eski = { m: process.env.MIHENK_CODEX_MODEL, ev: process.env.CODEX_HOME };
+  const ev = mkdtempSync(join(tmpdir(), 'mihenk-codex-oturum-'));
+  try {
+    delete process.env.MIHENK_CODEX_MODEL;
+    assert.ok(!CODEX.argumanlar('x').includes('-m'));
+    process.env.MIHENK_CODEX_MODEL = 'gpt-ornek';
+    const a = CODEX.argumanlar('x');
+    assert.deepEqual(a.slice(a.indexOf('-m'), a.indexOf('-m') + 2), ['-m', 'gpt-ornek']);
+    assert.equal(a.at(-1), 'x');
+    // Gercek bicim (Codex 0.170, 2026-12-06): sessions/YYYY/MM/DD/rollout-<zaman>-<thread_id>.jsonl; turn_context.payload.model.
+    process.env.CODEX_HOME = ev;
+    const iplik = '01a24c96-4791-7a50-b346-bab47433f154';
+    mkdirSync(join(ev, 'sessions', '2026', '12', '06'), { recursive: true });
+    writeFileSync(join(ev, 'sessions', '2026', '12', '06', `rollout-2026-12-06T21-20-47-${iplik}.jsonl`),
+      [JSON.stringify({ type: 'session_meta', payload: { id: iplik } }), JSON.stringify({ type: 'turn_context', payload: { model: 'gpt-6-luna' } })].join('\n'));
+    assert.equal(CODEX.kullanimKatkisi?.({ type: 'thread.started', thread_id: iplik }), undefined);
+    const k = CODEX.kullanimKatkisi?.({ type: 'turn.completed', usage: { input_tokens: 10, cached_input_tokens: 4, output_tokens: 2 } });
+    assert.equal(k?.model, 'gpt-6-luna');
+    assert.equal(k?.maliyet_usd, undefined, 'abonelikte dolar maliyeti uydurulmaz');
+  } finally {
+    if (eski.m === undefined) delete process.env.MIHENK_CODEX_MODEL; else process.env.MIHENK_CODEX_MODEL = eski.m;
+    if (eski.ev === undefined) delete process.env.CODEX_HOME; else process.env.CODEX_HOME = eski.ev;
+  }
+});
+
+test('Antigravity CLI (agy; DENENMEDI, resmi belgeye gore): bassiz komut, stream-json kullanimi, model ve son metin; varsayilan kurulum yeri', () => {
+  const A = AJANLAR.antigravity!;
+  assert.deepEqual(A.argumanlar('x'), ['-p', 'x', '--output-format', 'stream-json']);
+  assert.deepEqual(A.kullanimKatkisi?.({ event: 'init', init: { cwd: 'c', model: 'gemini-x' } }), { tur: 'artis', model: 'gemini-x' });
+  const sonuc = { event: 'result', result: { conversation_id: 'k', status: 'SUCCESS', response: 'bitti {"dogrulama_komutu": "node --test"}',
+    usage: { input_tokens: 10415, output_tokens: 657, thinking_tokens: 616, cache_read_tokens: 2000, total_tokens: 13688 } } };
+  assert.deepEqual(A.kullanimKatkisi?.(sonuc), { tur: 'toplam', girdi: 10415, onbellek_okuma: 2000, onbellek_yazma: 0, cikti: 1273 });
+  assert.equal(A.metinOku(sonuc), 'bitti {"dogrulama_komutu": "node --test"}');
+  assert.deepEqual(A.kullanimOku({ event: 'step_update', step_update: { usage: { input_tokens: 100, cache_read_tokens: 900, output_tokens: 5 } } }), { baglam: 1000, cikti: 5 });
+  assert.match('antigravity-client', A.istemci);
+  if (process.platform === 'win32') {
+    const eski = { PATH: process.env.PATH, LOCALAPPDATA: process.env.LOCALAPPDATA };
+    const yerel = mkdtempSync(join(tmpdir(), 'mihenk-agy-'));
+    try {
+      process.env.PATH = mkdtempSync(join(tmpdir(), 'mihenk-agy-bos-'));
+      process.env.LOCALAPPDATA = yerel;
+      assert.equal(A.komutBul(), null);
+      mkdirSync(join(yerel, 'agy', 'bin'), { recursive: true });
+      writeFileSync(join(yerel, 'agy', 'bin', 'agy.exe'), '');
+      assert.deepEqual(A.komutBul(), { program: join(yerel, 'agy', 'bin', 'agy.exe'), onEk: [] });
+    } finally {
+      process.env.PATH = eski.PATH;
+      process.env.LOCALAPPDATA = eski.LOCALAPPDATA;
+    }
   }
 });
