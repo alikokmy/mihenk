@@ -18,6 +18,16 @@ ortaktır. Hangi araçla gelirseniz gelin, işe başlamadan bunu okuyun. İnsan 
   commit, davranışı değiştiren commit'ten ayrıdır. Dış katkı bir dalda gelir ve `main`'e çekme isteğiyle (PR) girer; `main`'e doğrudan
   yazılmaz. Her commit'ten önce `npm test` geçer; sonuç ve sayı `docs/SONUCLAR.md`'ye yazılır. Yayımlanmış bir sürüm adı
   (`git tag`) yeniden kullanılmaz.
+- **Tasarımdan sapma görünür** (metamorfik YD-65 / YD-69, Aşama 46): onaylı bir kullanıcı kararından ya da aşağıdaki denetimli
+  kararlardan ayrılan değişiklik commit mesajına ve PR'a ayrı bir satırla yazılır: `TASARIMDAN SAPMA: <karar> — <ne yapılıyor> — <neden>`.
+  Bir kural gerçek veriyle çelişirse (ölçüm, kod ya da kayıt kuralın varsaydığından farklı çıkarsa) önce kuralın amacı sorulur,
+  sonra çelişkinin kök nedeni; kullanıcıya iki kural arasında seçim sorulmaz.
+  Mekanik denetimi olan kullanıcı kararları (testi kırmızıya düşürmek sapmadır):
+  - kullanıcı döngüde en az: `test/dongu.test.ts`;
+  - şüpheli iş "geçti" + not, kabul pencereden: `test/bekci.test.ts`;
+  - geçici dosyalar `.gecici/` altında, test artığı yok: `test/takim.test.ts`;
+  - kalıcı kısıt kalkma koşulu ister: `test/kisit.test.ts`;
+  - eski yapıdan kayıt öneriye girmez: `test/yapi.test.ts`.
 - **Durma:** iş listesinde iş varken durulmaz. Karar gereken yerde önerilen seçenek uygulanır ve karşı görüşüyle birlikte not edilir.
   Durulacak yerler: geri alınamaz ya da dışa dönük işlem, güvenlik, kullanıcının varlığını isteyen adım.
 - **Geçici dosyalar** (betik, çıktı, test klasörü) sistemin ya da aracın geçici klasörüne değil, depodaki git-dışı `.gecici/` altına yazılır

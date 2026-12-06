@@ -1425,3 +1425,13 @@ CONTRIBUTING.md, PR şablonu.
 - **Kanıt:** `test/buyume.test.ts` 2 test: 40 satır sonra dosya ve `.1` sınırın altında, `.2` yok; sahte 10 MB ölçümüyle liste iş
   açmadan durdu (iki ölçüm: temizlikten önce ve sonra); yeterli alanda durmadı.
 - **Ters denetim:** dönme ve disk denetimi kapatılınca iki test de kaldı.
+
+## Aşama 46 sonucu: tasarımdan sapma görünürlüğü (2026-12-06)
+
+- AGENTS.md'ye kural eklendi. Onaylı kullanıcı kararından ayrılan değişiklik ayrı bir satırla yazılır:
+  `TASARIMDAN SAPMA: <karar> — <ne> — <neden>`. Kural gerçek veriyle çelişirse önce kuralın amacı sorulur.
+- Aynı yere, mekanik denetimi olan beş kullanıcı kararının test listesi eklendi. PR şablonuna da sapma satırı eklendi.
+- **Kanıt:** `test/belge.test.ts` yeni test: kural ve şablon satırı var; AGENTS.md'nin andığı testler gerçekten var.
+- **Ters denetim:** AGENTS.md olmayan bir teste atıf yapınca test kaldı.
+- **Sınır:** satırın yazılıp yazılmadığını mekanik olarak denetleyen bir şey yok. Sapmayı yakalayan, listedeki testlerin kırmızıya
+  düşmesidir; satır yalnız açıklamadır. Bu test bilgi takımında; kırmızısı işi durdurmaz.
