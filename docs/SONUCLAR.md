@@ -1482,3 +1482,14 @@ ile uyumlu. Uçtan uca: komutlu ve komutsuz (önce test) iş 2/2 geçti, 123 sn;
   - Sürücüyle 3 koşu: bağlantı 1719-1836 ms, ilk çıktı 5686-8779 ms; 3/3 "geç değil".
   - Önceki karar "şimdilik ölçmekle yetinelim"di. Bu bir önlem değil, kök nedenin giderilmesi: bekleme eklenmedi.
 - `npm test` 307/307 (açıklar kapandıktan sonra).
+
+## Sürüm 0.10.0 yayın öncesi son deneme (2026-12-06)
+
+- **Paketler:** `mihenk-0.10.0-win32-x64.zip` 42 MB; `mihenk-opencode-0.10.0-win32-x64.zip` 177 MB (OpenCode 2.4.5, SHA-256 doğrulandı).
+- **Temiz ortam:** Node yok, OpenCode PATH'te yok, hesap yok, model seçilmedi; Windows'un standart değişkenleri var. Paketlenmiş CLI ile
+  `kur` + `sur`: 2/2 geçti. "Bütün testler" denetimi paketteki npm ile çalıştı (başta ve sonda geçti). Defter bağlantısı iki
+  oturumda da ilk çıktıdan önce geldi (1,8-1,9 sn).
+- **Olumsuz not 1 (deneme ortamı):** `SystemDrive` değişkeni verilmeyen ilk denemede Windows, proje içine `%SystemDrive%` adlı bir
+  klasör açtı. Hazırlık "test dışında dosya değişti" diye reddedildi. Gerçek bilgisayarda bu değişken hep var; ikinci denemede yok oldu.
+- **Olumsuz not 2 (gerçek açık):** hazırlık reddedilince ajanın yazdığı test dosyası projede kalıyor. Sonraki "bütün testler" denetimi
+  bunu gerileme sanıyor. Plana aday olarak yazıldı: hazırlığı olmayan işin yeni test dosyaları geri alınır.

@@ -4,7 +4,7 @@
 
 - **Sürüm:** 0.10 (v0.10.0): OpenCode önce: pencereden tek tıkla kurulum, OpenCode'lu paket, OpenCode kapısı (Aşama 47-50).
 - **Sıradaki üç iş:** plan listesinde açık aşama yok; adaylar: karar 4 (net katkı, birim kararından sonra), eşli kıyas kipi,
-  OpenCode'da "bitti" kapısı (OpenCode bir durma olayı sunarsa).
+  OpenCode'da "bitti" kapısı (OpenCode bir durma olayı sunarsa), hazırlığı olmayan işin yazdığı testi geri almak.
 - **Açık hatlar:** yok (sürücü sırayla yürütür).
 - **Kullanıcıda bekleyen kararlar:** karar 4 (net katkı) beklemede, öneri: süre birimi; eşli kıyas kipi (aynı işi iki ajana yaptırmanın maliyeti);
   Cline, Qwen Code ve gerçek Qwen / DeepSeek sunucusuyla deneme için hesap ya da ortam.
