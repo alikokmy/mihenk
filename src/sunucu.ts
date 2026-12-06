@@ -14,7 +14,7 @@ export const DONUS_SINIRI = 4000;
 const KULLANIM = [
   'mihenk defteri: yapilan isin kaydi ve kaniti burada tutulur.',
   'Sira: (1) ise baslamadan once is_ac ile kayit ac; (2) calis, gerekirse kanit_ekle ve karar_yaz; (3) bitince hukum_ver cagir.',
-  'hukum_ver dogrulama komutunu SUNUCUDA kosar. "gecti" icin komut 0 ile cikmali ve bekciler inceleme gerektiren bir sonuc bulmamali.',
+  'hukum_ver dogrulama komutunu SUNUCUDA kosar: is ancak komut 0 ile cikarsa "gecti" diye kapanir. "Testler gecti" demek isi kapatmaz.',
   'Dogrulama kalirsa is acik kalir: duzelt ve hukum_ver\'i yeniden cagir.',
 ].join('\n');
 
@@ -148,7 +148,7 @@ export function sunucuKur(defter: Defter): McpServer {
       title: 'Hukum ver (dogrulamayi sunucu kosar)',
       description:
         'Is bittiginde cagrilir. Kayittaki dogrulama komutunu sunucu kosar; cikis kodu, sure ve cikti ozeti deftere yazilir. ' +
-        'Gecerli bir basari "gecti" sayilir. Supheli veya kararsiz sonuc incelemeye ayrilir. Dogrulama kalirsa is ACIK KALIR. ' +
+        'Komut 0 ile cikarsa is "gecti" diye kapanir; cikmazsa is ACIK KALIR, duzeltip yeniden cagirin. ' +
         'Vazgecilen is icin hukum="kaldi", dogrulamanin isi olcmedigi durumda hukum="belirsiz" verin; ikisi de gerekce ister.',
       inputSchema: z.object({
         is_id: z.number().int().describe('is_ac\'in dondurdugu numara'),

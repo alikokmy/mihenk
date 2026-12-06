@@ -47,8 +47,9 @@ Everything it needs is inside; nothing else to install.
 2. Press **Split into jobs**. The AI splits the idea into small jobs. Read them; delete what you don't want, fix what is wrong.
 3. Press **Start the list**. The jobs run one by one; nothing else is asked of you. The page shows each job's state: waiting,
    running, done, failed.
-4. A job can count as **done** after mihenk's check passes. A changed test or insufficient evidence sends the job for **review** and
-   prevents an automatic commit.
+4. A job counts as **done** only when mihenk's check passes. If the AI changed its own check, the job still finishes and the list goes
+   on, but it gets an **Attention** note. On the **Ledger** tab you can press **I accept** if it looks right, or **Undo its changes** if
+   not. If you never look, the list keeps running anyway.
 
 You can leave a long list running overnight; "keep the computer awake while the list runs" in **Settings** stops the computer from
 sleeping.

@@ -786,7 +786,7 @@ async function kilitliListeyiYurut(s: SurucuSecenekleri, kok: string): Promise<S
         }
         son = defter.rapor({ is_id: isId }).is as IsGorunumu;
       }
-      if (son.durum === 'gecti' && !gecersiz && son.supheler.length === 0) {
+      if (son.durum === 'gecti' && !gecersiz) {
         // Gerileme "gonderirken": gondermeden once tam takim; kalirsa yalniz yerelde saklanir, gonderilmez.
         let saklamaKipi = kip;
         if (bekciler.gerileme === 'gonderirken' && kip === 'yerel_gonder') {

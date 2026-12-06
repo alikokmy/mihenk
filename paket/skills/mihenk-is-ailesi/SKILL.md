@@ -12,6 +12,6 @@ verified together. Splitting them only produces broken intermediate states.
   two if the result is bad. A family record without a split plan is refused. [K10]
 - Independent changes are separate tasks: one record each.
 - A change to the check (the test, the expected output, the measuring tool) and a change to what it checks never go into the same task.
-  A change to an existing test sends the result for review. Change the check in its own task first. [K11]
+  If you change an existing test while doing the work, the pass is marked suspicious. Change the check in its own task first. [K11]
 - Do not mix a refactor with a behaviour change in the same task.
 - Unrelated problems you notice go on the list as follow-ups. Do not fix them inside this task.

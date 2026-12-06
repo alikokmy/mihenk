@@ -1,7 +1,8 @@
 // Komutsuz is (Asama 32): kodlama bilmeyen kullanici "isin bittigini gosteren komut" yazamaz. Bu durumda is iki adimda yurur:
 // 1. HAZIRLIK: ajan isi yapmadan yalniz kabul testini yazar ve testi kosan komutu bildirir. Surucu denetler: yalniz test dosyalari
 //    degismis olmali, komut izin listesinde olmali ve test simdi KALMALI (is yapilmadan gecen test isi olcmuyor demektir).
-// 2. Is kaydi bu komutla acilir. Kayit acilirken test dosyalarinin ozeti alinir. Ajan testi degistirirse sonuc incelemeye ayrilir.
+// 2. Is kaydi bu komutla acilir. Kayit acilirken test dosyalarinin ozeti alinir; ajan isi yaparken testi zayiflatirsa "gecti" hukmu
+//    supheli notu tasir (test kurcalama bekcisi, Asama 10).
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import type { AjanTanimi } from './ajanlar.js';

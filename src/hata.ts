@@ -1,5 +1,6 @@
 // Defterin bir istegi kural geregi geri cevirmesi. Hata degil, beklenen davranis: her kodun bir testi vardir.
 export type RetKodu =
+  | 'ONAY_ACIK_IS' // kullanici onayi yalniz kapanmis ise verilir
   | 'EKSIK_ALAN' // zorunlu alan bos
   | 'COK_UZUN' // alan ust siniri asiyor (kayit kisa tutulur)
   | 'KOMUT_IZINSIZ' // dogrulama komutunun programi izin listesinde degil

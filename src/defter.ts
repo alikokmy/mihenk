@@ -8,7 +8,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { gectiMi, komutuCalistir, komutuCoz, VARSAYILAN_IZINLI } from './dogrulama.js';
 import type { SampiyonDegisimi, SampiyonKaydi } from './sampiyon.js';
 import { kurcalamaFarki, testOzeti, type TestDosyasi } from './bekci.js';
-import { fotografCek, fotograflariBuda, geriAlinanIsler } from './geri.js';
+import { fotografCek, fotograflariBuda, geriAlinanIsler, nesneOku } from './geri.js';
 import { ayarlariOku as ozellikleriOku } from './ayar.js';
 import { projeYolu } from './proje-yolu.js';
 import { Ret } from './hata.js';
@@ -352,6 +352,10 @@ CREATE TABLE IF NOT EXISTS kullanim (
   cikti INTEGER NOT NULL CHECK (cikti >= 0),
   maliyet_usd REAL CHECK (maliyet_usd IS NULL OR maliyet_usd >= 0),
   maliyet_kaynagi TEXT CHECK (maliyet_kaynagi IS NULL OR maliyet_kaynagi IN ('arac', 'fiyat_tablosu'))
+);
+CREATE TABLE IF NOT EXISTS kullanici_onaylari (
+  is_id INTEGER PRIMARY KEY REFERENCES isler(id),
+  zaman TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS sampiyonlar (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -717,14 +721,13 @@ export class Defter {
           }
         }
         if (yeniDurum === 'gecti' && oz.bekci_test_kurcalama !== false && is.testler_ozeti) {
-          supheler.push(...kurcalamaFarki(JSON.parse(is.testler_ozeti) as Record<string, TestDosyasi>, testOzeti(this.kok)));
+          supheler.push(...kurcalamaFarki(JSON.parse(is.testler_ozeti) as Record<string, TestDosyasi>, testOzeti(this.kok), {
+            eski: (ozet) => nesneOku(this.kok, ozet)?.toString('utf8') ?? null,
+            yeni: (yol) => { try { return readFileSync(projeYolu(this.kok, yol, 'dosya'), 'utf8'); } catch { return null; } },
+          }));
         }
         if (yeniDurum === 'gecti' && oz.bekci_bos_kanit !== false && is.baslangic_dogrulama === 1) {
           supheler.push('dogrulama is baslamadan da geciyordu: bu kanit yapilan isi gostermeyebilir');
-        }
-        if (supheler.length > 0) {
-          yeniDurum = 'belirsiz';
-          kapanisGerekcesi = 'inceleme gerekiyor: ' + supheler.join('; ');
         }
       }
       // Iki takim (Asama 37): bilgi denetimi isi durdurmaz; kalirsa "gecti" kapanisina not duser.
@@ -777,8 +780,8 @@ export class Defter {
       const son = this.isGetir(is.id);
       const mesaj =
         yeniDurum === 'gecti'
-          ? `Dogrulama gecti; is ${is.id} "gecti" diye kapandi.`
-          : (tekrar && !tekrar.gecti) || supheler.length > 0
+          ? `Dogrulama gecti; is ${is.id} "gecti" diye kapandi.` + (supheler.length > 0 ? ` SUPHELI: ${supheler.join('; ')}.` : '')
+          : tekrar && !tekrar.gecti
             ? `Is ${is.id} "belirsiz" diye kapandi: ${kapanisGerekcesi}`
           : yeniDurum === 'acik'
             ? `DOGRULAMA KALDI; is ${is.id} kapanmadi, acik duruyor (deneme ${son.deneme_sayisi}). Isi duzeltip hukum_ver'i yeniden cagirin; ` +
@@ -942,6 +945,25 @@ export class Defter {
   }
 
   /** Is turu basina guncel sampiyon (Asama 35): her turun en son satiri. */
+  /**
+   * Kullanici onayi (2026-12-06): otomatik karar (supheli notlu "gecti", "belirsiz", "kaldi") pencereden tek tikla kabul edilir.
+   * Hukmu degistirmez (kapanan is degismez); yalniz "kullanici gordu ve kabul etti" kaydi duser, dikkat isareti kalkar.
+   */
+  kararOnayla(isId: number): { is_id: number; zaman: string } {
+    const is = this.isGetir(isId);
+    if (is.durum === 'acik') throw new Ret('ONAY_ACIK_IS', `is ${isId} henuz kapanmadi; onay kapanmis isin otomatik kararina verilir`);
+    const zaman = new Date().toISOString();
+    this.db.prepare('INSERT OR IGNORE INTO kullanici_onaylari (is_id, zaman) VALUES (?, ?)').run(isId, zaman);
+    const r = this.db.prepare('SELECT zaman FROM kullanici_onaylari WHERE is_id = ?').get(isId) as { zaman: string };
+    return { is_id: isId, zaman: r.zaman };
+  }
+
+  /** Kullanicinin kabul ettigi isler: is numarasi -> zaman. */
+  onaylananlar(): Map<number, string> {
+    const satirlar = this.db.prepare('SELECT is_id, zaman FROM kullanici_onaylari').all() as Array<{ is_id: number; zaman: string }>;
+    return new Map(satirlar.map((s) => [s.is_id, s.zaman]));
+  }
+
   sampiyonlar(): Map<string, SampiyonKaydi> {
     const satirlar = this.db.prepare('SELECT tur, ajan, model, zaman, gerekce FROM sampiyonlar ORDER BY id').all() as unknown as SampiyonKaydi[];
     return new Map(satirlar.map((s) => [s.tur, s]));

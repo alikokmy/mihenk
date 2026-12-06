@@ -40,6 +40,17 @@ const nesneYolu = (kok: string, ozet: string): string => projeYolu(kok, `.mihenk
 const fotografYolu = (kok: string, isId: number, an: 'bas' | 'son'): string => projeYolu(kok, `.mihenk/geri/is-${isId}-${an}.json`, 'dosya');
 const ozetle = (b: Buffer): string => createHash('sha256').update(b).digest('hex');
 
+/** Fotograftaki bir dosya surumunu ozetiyle okur (yoksa ya da bozuksa null). Test kurcalama bekcisi eski test metnini buradan alir. */
+export function nesneOku(kok: string, ozet: string): Buffer | null {
+  if (!/^[a-f0-9]{64}$/.test(ozet)) return null;
+  try {
+    const b = readFileSync(nesneYolu(kok, ozet));
+    return ozetle(b) === ozet ? b : null;
+  } catch {
+    return null;
+  }
+}
+
 function hedefDisi(yol: string): boolean {
   return !goreliYolMu(yol) || /^(\.mihenk|\.git|node_modules)(\/|$)/i.test(yol);
 }

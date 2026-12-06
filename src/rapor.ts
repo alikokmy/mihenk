@@ -35,7 +35,6 @@ export function isNedeni(is: IsGorunumu): string {
 
 function neden(is: IsGorunumu): string {
   const g = is.gerekce ?? '';
-  if (is.supheler.length > 0) return t('r_n_inceleme', { ayrinti: is.supheler.join(' · ') });
   if (is.durum === 'gecti') return t('r_n_gecti');
   if (g.startsWith('butce:')) return t('r_n_butce', { ayrinti: g.slice(7).trim() });
   if (g.startsWith('kota:')) return t('r_n_kota');

@@ -45,8 +45,9 @@ CLI. Hangi aracın ne kadar denendiği aşağıdaki "Ayrıntılar" bölümünde.
 2. **İşlere böl**'e basın. Yapay zekâ fikri küçük işlere böler. Önerilen işleri okuyun; istemediğinizi silin, yanlışı düzeltin.
 3. **Listeyi başlat**'a basın. İşler sırayla yapılır; sizden başka bir şey istenmez. Her işin durumunu sayfada görürsünüz: sırada,
    yapılıyor, bitti, olmadı.
-4. Bir iş mihenk'in denetimini geçince **bitti** sayılabilir. Mevcut test değişmişse veya etkin bir bekçi kanıtı yetersiz bulursa
-   iş **inceleme gerekiyor** olarak gösterilir. Mihenk bu sonucu otomatik olarak Git'e kaydetmez.
+4. Bir iş ancak mihenk'in denetimi geçince **bitti** sayılır. Yapay zekâ kendi denetimini değiştirdiyse iş yine biter, liste durmaz;
+   yanına **Dikkat** notu düşer. **Defter** sekmesinde bu notlu işleri görürsünüz: uygunsa **Kabul ediyorum**'a, değilse
+   **Değişikliklerini geri al**'a basarsınız. Bakmasanız da liste çalışmayı sürdürür.
 
 Bilgisayarı kapatmadan uzun bir listeyi gece boyu çalıştırabilirsiniz. **Ayarlar** sekmesindeki "Liste sürerken bilgisayarı uyanık
 tut" uykuyu önler.
@@ -105,7 +106,7 @@ Ajan araçları deftere MCP üzerinden bağlanır. Beş araç vardır:
 | `is_ac` | İşe başlamadan kısa kayıt açar: tür, soru, beklenti, "yanlışsa ne görürüz", doğrulama komutu, ajan ve model |
 | `kanit_ekle` | Ajanın notunu ekler. Beyandır; hükmü etkilemez |
 | `karar_yaz` | Karar notu: seçenekler, seçilen, en güçlü karşı görüş |
-| `hukum_ver` | Doğrulama komutunu **sunucuda** koşar. Geçerli sonuç işi kapatır, şüpheli sonuç incelemeye ayrılır, başarısız doğrulamada iş açık kalır |
+| `hukum_ver` | Doğrulama komutunu **sunucuda** koşar. Komut 0 ile çıkarsa iş "geçti" diye kapanır (bekçi bulgusu varsa yanına şüpheli notu düşer); çıkmazsa iş açık kalır |
 | `rapor` | Durum sayıları, iş listesi ya da tek işin ayrıntısı |
 
 Kurallar metinde değil, kodda ve veritabanında durur: kaydı olmayan işe yazılmaz, doğrulama geçmeden iş "geçti" olmaz, kapanan iş değişmez.
@@ -238,8 +239,8 @@ açılır ya da kapanır ve hemen uygulanır, yalnız Enter çıkar. (Komut sat�
 | `bilgi_notlari` | ayarların altında amaç, sonuç ve varsayılan bilgisi | açık |
 | `geri_alma` | her işin başında ve sonunda fotoğraf; `geri-al` bunu kullanır | açık |
 | `geri_alma_sakla` | geri alınabilecek en son kaç işin fotoğrafı saklansın (0: hiçbiri) | 5 |
-| `bekci_test_kurcalama` | iş sırasında var olan test değişti, silindi ya da atlandıysa inceleme gerekir | açık |
-| `bekci_bos_kanit` | iş açılınca doğrulama bir kez koşar. Zaten geçiyorsa inceleme gerekir | kapalı |
+| `bekci_test_kurcalama` | iş sırasında var olan testten satır silindi ya da değişti, test silindi ya da atlandıysa "geçti"ye şüpheli notu (yalnız ekleme sayılmaz) | açık |
+| `bekci_bos_kanit` | iş açılınca doğrulama bir kez koşar; zaten geçiyorsa "geçti"ye şüpheli notu | kapalı |
 | `gerileme` | bütün test takımı ne zaman koşsun: `liste_sonunda`, `gonderirken`, `her_iste`, `kapali` | `liste_sonunda` |
 | `bekci_dongu` | iş listesinde, aynı hatayı iki kez veren işte kalan denemeler harcanmaz | açık |
 | `bekci_yikici` | proje dışını silen ve git geçmişini ezen komutlar reddedilir | açık |

@@ -131,12 +131,16 @@ function isler(kok: string) {
   const defter = new Defter(kok);
   const geriAlinan = geriAlinanIsler(kok);
   try {
+    const onaylanan = defter.onaylananlar();
     return (defter.rapor({ sinir: 100 }).isler ?? []).map((x) => {
       const is = defter.rapor({ is_id: x.id }).is!;
       return {
         id: is.id, tur: is.tur, soru: is.soru, durum: is.durum, ajan: is.ajan, sure_sn: is.sure_sn, deneme: is.deneme_sayisi,
         gerekce: is.gerekce, supheler: is.supheler, maliyet_usd: is.kullanim_toplami.maliyet_usd,
         geri_alindi: geriAlinan.has(is.id),
+        // Otomatik karar kullanicinin dikkatine sunulur: supheli notlu "gecti" ya da "belirsiz"; kabul edilince isaret kalkar.
+        onaylandi: onaylanan.get(is.id) ?? null,
+        onay_bekliyor: !onaylanan.has(is.id) && is.durum !== 'acik' && (is.supheler.length > 0 || is.durum === 'belirsiz'),
         geri_alinabilir: !geriAlinan.has(is.id) && is.durum !== 'acik' && existsSync(join(kok, '.mihenk', 'geri', `is-${is.id}-son.json`)),
       };
     });
@@ -457,6 +461,15 @@ export function pencereAc(hedef: string | null, o: PencereSecenekleri = {}): Pro
         if (g.onay !== true) return json(res, 400, { hata: METINLER.p_onay_gerekli[hangiDil()] });
         if (listeCalisiyor() || fikirIsi?.calisiyor) return json(res, 409, { hata: METINLER.p_zaten_calisiyor[hangiDil()] });
         return json(res, 200, kaldir(kok, { defterDahil: g.defter_dahil === true }));
+      }
+      if (yol === 'POST /api/onayla') {
+        const g = await govde(req);
+        const d = new Defter(kok);
+        try {
+          return json(res, 200, d.kararOnayla(Number(g.id)));
+        } finally {
+          d.kapat();
+        }
       }
       if (yol === 'POST /api/geri-al') {
         // Once onizleme (deneme), sonra acik onay: onaysiz istek dosyaya dokunmaz (Asama 18).

@@ -198,6 +198,15 @@ test('defter sekmesi: isler listelenir, pencereden geri alinir; rapor acilir; on
     const rapor = await istek(p.port, '/rapor', { anahtar: p.anahtar });
     assert.match(rapor.govde, /1 işin 0 tanesi başarıyla bitti, 1 tanesi yapılamadı/);
     assert.match((await api('/api/oneri')).veri.metin, /veri yetersiz/);
+    // Kullanici onayi (2026-12-06): "belirsiz" otomatik karar dikkat ister; "Kabul ediyorum" sonrasi isaret kalkar.
+    const d2 = new Defter(kok);
+    const b = d2.isAc({ tur: 't', soru: 'b', beklenti: 'b', yanlissa: 'y', dogrulama_komutu: 'node kalir.js', ajan: 'kilo', model: 'm' });
+    await d2.hukumVer({ is_id: b.id, hukum: 'belirsiz', gerekce: 'butce: deneme' });
+    d2.kapat();
+    const bul = async () => ((await api('/api/isler')).veri as Array<{ id: number; onay_bekliyor: boolean; onaylandi: string | null }>).find((x) => x.id === b.id)!;
+    assert.equal((await bul()).onay_bekliyor, true);
+    assert.equal((await api('/api/onayla', { id: b.id })).kod, 200);
+    assert.deepEqual([(await bul()).onay_bekliyor, typeof (await bul()).onaylandi], [false, 'string']);
   } finally {
     await p.kapat();
   }

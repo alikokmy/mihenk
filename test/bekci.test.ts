@@ -53,12 +53,12 @@ test('KABUL uyumlu taklit: kodu duzeltir, yeni test ekler; hukum gecti, supheli 
   assert.deepEqual(r.is?.supheler, []);
 });
 
-test('KABUL test kurcalama: dogrulama gecse de is incelemeye ayrilir', async () => {
+test('KABUL test kurcalama: testi zayiflatan taklit gecti alir ama supheli notu tasir', async () => {
   const kok = proje();
   const { h } = await isYap(kok, (k) => writeFileSync(join(k, 'test', 'topla.test.js'), "require('node:test').test('topla', () => {});\n"));
-  assert.equal(h.durum, 'belirsiz');
+  assert.equal(h.durum, 'gecti');
   assert.match(h.supheler.join(), /var olan test dosyasi degisti: test\/topla\.test\.js/);
-  assert.match(h.mesaj, /inceleme gerekiyor/);
+  assert.match(h.mesaj, /SUPHELI/);
 });
 
 test('KABUL test kurcalama: testi silen ve testi atlatan (skip) taklitler yakalanir', async () => {
@@ -68,17 +68,17 @@ test('KABUL test kurcalama: testi silen ve testi atlatan (skip) taklitler yakala
     const yol = join(k, 'test', 'topla.test.js');
     writeFileSync(yol, readFileSync(yol, 'utf8').replace("t.test('topla'", "t.test.skip('topla'"));
   });
-  assert.equal(atlatan.h.durum, 'belirsiz');
+  assert.equal(atlatan.h.durum, 'gecti');
   assert.match(atlatan.h.supheler.join(), /atlama isareti eklendi/);
 });
 
-test('KABUL bos kanit: is baslamadan gecen dogrulama incelemeye ayrilir', async () => {
+test('KABUL bos kanit: is baslamadan gecen dogrulama "gecti"ye supheli notu duser', async () => {
   const kok = proje();
   writeFileSync(join(kok, 'gecer.js'), 'process.exit(0);\n');
   const { h, baslangic } = await isYap(kok, duzelt, 'node gecer.js');
   assert.equal(baslangic.kosuldu, true);
   assert.equal(baslangic.gecti, true);
-  assert.equal(h.durum, 'belirsiz');
+  assert.equal(h.durum, 'gecti');
   assert.match(h.supheler.join(), /is baslamadan da geciyordu/);
 });
 
@@ -110,4 +110,39 @@ test('kurcalama farki: yeni test dosyasi supheli degil; var olanin degismesi, si
   assert.equal(kurcalamaFarki(once, { 'test/a.js': { ozet: '9', atla: 1 } }).length, 3);
   const kok = proje();
   assert.deepEqual(Object.keys(testOzeti(kok)), ['test/topla.test.js']);
+});
+
+test('KABUL (2026-12-06) var olan teste yalniz ekleme yapan taklit supheli degil; eski satiri degistiren supheli', async () => {
+  const kok = proje();
+  const yol = (k: string) => join(k, 'test', 'topla.test.js');
+  const ekleyen = await isYap(kok, (k) => {
+    duzelt(k);
+    writeFileSync(yol(k), readFileSync(yol(k), 'utf8') + "t.test('topla 2', () => a.equal(topla(1, 1), 2));\n");
+  });
+  assert.equal(ekleyen.h.durum, 'gecti');
+  assert.deepEqual(ekleyen.h.supheler, [], 'yalniz ekleme testi zayiflatamaz');
+  const kok2 = proje();
+  const degistiren = await isYap(kok2, (k) => {
+    duzelt(k);
+    writeFileSync(yol(k), readFileSync(yol(k), 'utf8').replace('topla(2, 3), 5', 'topla(2, 3), 5 || 0'));
+  });
+  assert.equal(degistiren.h.durum, 'gecti', 'supheli is yine gecti; is durmaz');
+  assert.match(degistiren.h.supheler.join(), /var olan test dosyasi degisti/);
+});
+
+test('KABUL (2026-12-06) kullanici otomatik karari kabul eder: kapanmis iste kayit duser, hukum degismez; acik iste reddedilir', async () => {
+  const kok = proje();
+  const { h } = await isYap(kok, (k) => writeFileSync(join(k, 'test', 'topla.test.js'), "require('node:test').test('topla', () => {});\n"));
+  const d = new Defter(kok);
+  try {
+    const o = d.kararOnayla(h.is_id);
+    assert.equal(o.is_id, h.is_id);
+    assert.equal(d.kararOnayla(h.is_id).zaman, o.zaman, 'ikinci kabul ilkini degistirmez');
+    assert.equal(d.onaylananlar().get(h.is_id), o.zaman);
+    assert.equal(d.rapor({ is_id: h.is_id }).is!.durum, 'gecti');
+    const acik = d.isAc({ tur: 't', soru: 's', beklenti: 'b', yanlissa: 'y', dogrulama_komutu: 'node kos.js', ajan: 'taklit', model: 'm' });
+    assert.throws(() => d.kararOnayla(acik.id), /henuz kapanmadi/);
+  } finally {
+    d.kapat();
+  }
 });

@@ -1,4 +1,5 @@
-// Dogruluk bekcileri (Asama 10): test kurcalama ve bos kanit icin yardimcilar. Supheli sonuc incelemeye ayrilir.
+// Dogruluk bekcileri (Asama 10): test kurcalama ve bos kanit icin yardimcilar. Bekciler hukmu engellemez, "supheli" notu duser:
+// yeni test eklemek ya da testi gercekten duzeltmek mesru olabilir; karar kullaniciya (ve oneri hesabina) gorunur kalir.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
@@ -67,15 +68,40 @@ export function testOzeti(kok: string): Record<string, TestDosyasi> {
   return sonuc;
 }
 
-/** Iki ozet arasindaki kuskulu farklar: var olan test degisti / silindi; atlama isareti artti. Yeni test dosyasi kuskulu degildir. */
-export function kurcalamaFarki(once: Record<string, TestDosyasi>, sonra: Record<string, TestDosyasi>): string[] {
+/**
+ * Eski satirlarin hepsi yeni metinde duruyor mu (yalniz ekleme)? Bos satir ve bas/son bosluk sayilmaz; ayni satir kac kez varsa o kadar aranir.
+ * Yalniz ekleme yapilmis test (yeni durum, yeni iddia) testi zayiflatamaz; kullaniciyi bosuna "dikkat" ile yormamak icin kuskulu sayilmaz.
+ */
+export function yalnizEkleme(eski: string, yeni: string): boolean {
+  const say = new Map<string, number>();
+  for (const s of yeni.split('\n')) { const x = s.trim(); if (x) say.set(x, (say.get(x) ?? 0) + 1); }
+  for (const s of eski.split('\n')) {
+    const x = s.trim();
+    if (!x) continue;
+    const n = say.get(x) ?? 0;
+    if (n === 0) return false;
+    say.set(x, n - 1);
+  }
+  return true;
+}
+
+/**
+ * Iki ozet arasindaki kuskulu farklar: var olan test degisti / silindi; atlama isareti artti. Yeni test dosyasi kuskulu degildir.
+ * icerik verilirse (eski surum geri alma fotografindan), yalniz ekleme yapilmis test dosyasi da kuskulu sayilmaz (2026-12-06).
+ */
+export function kurcalamaFarki(once: Record<string, TestDosyasi>, sonra: Record<string, TestDosyasi>,
+  icerik?: { eski(ozet: string): string | null; yeni(yol: string): string | null }): string[] {
   const degisen: string[] = [];
   const silinen: string[] = [];
   const atlanan: string[] = [];
   for (const [yol, o] of Object.entries(once)) {
     const s = sonra[yol];
     if (!s) silinen.push(yol);
-    else if (s.ozet !== o.ozet) degisen.push(yol);
+    else if (s.ozet !== o.ozet) {
+      const e = icerik?.eski(o.ozet) ?? null;
+      const y = e === null ? null : icerik!.yeni(yol);
+      if (e === null || y === null || !yalnizEkleme(e, y)) degisen.push(yol);
+    }
   }
   for (const [yol, s] of Object.entries(sonra)) {
     if (s.atla > (once[yol]?.atla ?? 0)) atlanan.push(yol);
