@@ -1492,4 +1492,18 @@ ile uyumlu. Uçtan uca: komutlu ve komutsuz (önce test) iş 2/2 geçti, 123 sn;
 - **Olumsuz not 1 (deneme ortamı):** `SystemDrive` değişkeni verilmeyen ilk denemede Windows, proje içine `%SystemDrive%` adlı bir
   klasör açtı. Hazırlık "test dışında dosya değişti" diye reddedildi. Gerçek bilgisayarda bu değişken hep var; ikinci denemede yok oldu.
 - **Olumsuz not 2 (gerçek açık):** hazırlık reddedilince ajanın yazdığı test dosyası projede kalıyor. Sonraki "bütün testler" denetimi
-  bunu gerileme sanıyor. Plana aday olarak yazıldı: hazırlığı olmayan işin yeni test dosyaları geri alınır.
+  bunu gerileme sanıyor. Plana aday olarak yazıldı: hazırlığı olmayan işin yeni test dosyaları geri alınır (Aşama 51'de giderildi).
+
+## Aşama 51 sonucu: reddedilen hazırlık geri alınır (2026-12-06)
+
+- **Ölçüt:** hazırlık reddedilince (test dışı dosya, test yok, komut yok, izinsiz komut, hemen geçen test) ajanın o adımda
+  değiştirdiği dosyalar eski haline döner; hazırlıktaki halleri `.mihenk/ciktilar/hazirlik-<etiket>-geri` altında saklanır.
+  Kopya, işin kaydı sonradan açılınca Aşama 39 temizliğiyle silinir; açılmazsa kanıt olarak durur.
+- **Yöntem:** hazırlıktan önce proje dosyalarının içeriği de bellekte tutulur (dosya başına en çok 4 MB). Yeni dosya kaldırılır,
+  değişen ya da silinen dosya eski içeriğine döner. İçeriği tutulamayan büyük dosyaya dokunulmaz ve nota "eski haline
+  döndürülemedi" yazılır. Mihenk'in ve araçların kendi klasörleri (`.mihenk`, `.opencode`...) sayılmadığı için onlara dokunulmaz.
+- **Karşı görüş:** hazırlık sırasında kullanıcı aynı dosyayı elle değiştirirse onun değişikliği de geri döner. Kopyası saklandığı
+  için kaybolmaz; silmek yerine kenara koymak bu yüzden seçildi.
+- **Kanıt:** `test/test-once.test.ts` 1 yeni test (var olan test eski içeriğine döner, yeni test ve kod kalkar, kopyalar durur) ve
+  dört ret türünde "test ve kod kalmadı" denetimi; `test/temizlik.test.ts` kopya klasörünün temizliği. Düzeltmeden önce ikisi de
+  kırmızıydı; temizlikteki `recursive` geri alınınca test yeniden kırmızı. `npm test` 308/308.

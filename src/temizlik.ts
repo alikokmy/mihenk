@@ -3,7 +3,8 @@
 //   - "gecti" kapanan isin ajan, dogrulama, tekrar, bilgi ve baslangic ciktilari silinir (isi bitti, hukmu defterde);
 //   - "kaldi" ve "belirsiz" isinkiler kok neden icin durur; ayni isin (ayni etiket, yoksa ayni soru) sonradan gecen kaydi varsa silinir;
 //   - acik isinkiler durur;
-//   - hazirlik ciktisi, kaydi acilmis isin ise silinir (hazirlik basarisizsa kusurun kaniti olarak durur); planlama ciktisi silinir.
+//   - hazirlik ciktisi (ve reddedilen hazirligin geri alinan dosyalari, hazirlik-<etiket>-geri klasoru), kaydi acilmis isin ise
+//     silinir (hazirlik basarisizsa kusurun kaniti olarak durur); planlama ciktisi silinir.
 // Defterdeki atif kalir; rapor araci dosya yoksa "silindi" der. Ayar "cikti_temizligi" kapatir.
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, rmSync } from 'node:fs';
@@ -40,7 +41,7 @@ export function ciktilariTemizle(kok: string): { silinen: string[]; kalan: numbe
     }
     if (sil) {
       try {
-        rmSync(join(dizin, ad), { force: true });
+        rmSync(join(dizin, ad), { force: true, recursive: true });
         silinen.push(ad);
       } catch {
         kalan++;

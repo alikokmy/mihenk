@@ -3,8 +3,12 @@
 //    degismis olmali, komut izin listesinde olmali ve test simdi KALMALI (is yapilmadan gecen test isi olcmuyor demektir).
 // 2. Is kaydi bu komutla acilir. Kayit acilirken test dosyalarinin ozeti alinir; ajan isi yaparken testi zayiflatirsa "gecti" hukmu
 //    supheli notu tasir (test kurcalama bekcisi, Asama 10).
+// Hazirlik reddedilirse ajanin o adimda degistirdigi dosyalar eski haline doner (yeni dosya kalkar, degisen dosya eski icerigine
+// doner); hazirliktaki halleri .mihenk/ciktilar/hazirlik-<etiket>-geri altinda saklanir. Yoksa kalan test sonraki "butun testler"
+// denetiminde gerileme sanilirdi (SONUCLAR "Surum 0.10", olumsuz not 2).
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import type { AjanTanimi } from './ajanlar.js';
 import { projeDosyalari, TEST_DOSYASI } from './bekci.js';
 import { t } from './dil.js';
@@ -27,7 +31,16 @@ export interface TestOnceSonucu {
   neden?: string;
   test_dosyalari: string[];
   kosu?: HazirlikKosusu;
+  /** Reddedilen hazirlikta eski haline dondurulen dosyalar. */
+  geri_alinan?: string[];
+  /** Eski icerigi saklanmadigi (cok buyuk) icin dokunulmadan birakilan dosyalar. */
+  geri_alinamayan?: string[];
 }
+
+/** Bu boyutun ustundeki dosyanin eski icerigi bellekte tutulmaz; hazirlik onu degistirirse geri alinamaz, not duser. */
+const EN_BUYUK_YEDEK = 4 * 1024 * 1024;
+
+interface Iz { ozet: string; icerik?: Buffer }
 
 /**
  * Hazirlikta sayilmayan dosyalar: mihenk'in kurdugu araç ayarlari ve araçlarin kendi klasorleri. Araçlar baslarken bunlara kendiliginden
@@ -35,18 +48,50 @@ export interface TestOnceSonucu {
  */
 const ARAC_KLASORU = /^(\.mihenk|node_modules|\.git|\.claude|\.agents|\.codex|\.qwen|\.gemini|\.cline|\.kilocode|\.opencode)\//;
 
-function fotograf(kok: string): Map<string, string> {
-  const m = new Map<string, string>();
+function fotograf(kok: string, icerikle = false): Map<string, Iz> {
+  const m = new Map<string, Iz>();
   const kurulan = new Set(Object.keys(kayitOku(kok).dosyalar ?? {}));
   for (const y of projeDosyalari(kok)) {
     if (ARAC_KLASORU.test(y) || kurulan.has(y)) continue;
     try {
-      m.set(y, createHash('sha256').update(readFileSync(projeYolu(kok, y, 'dosya'))).digest('hex'));
+      const b = readFileSync(projeYolu(kok, y, 'dosya'));
+      m.set(y, { ozet: createHash('sha256').update(b).digest('hex'), ...(icerikle && b.length <= EN_BUYUK_YEDEK ? { icerik: b } : {}) });
     } catch {
       // okunamayan dosya atlanir
     }
   }
   return m;
+}
+
+/**
+ * Reddedilen hazirligin degistirdigi dosyalari eski haline dondurur. Hazirliktaki hali once yedek klasorune kopyalanir (geri alma da
+ * geri alinabilir). Yeni dosya kalkar, silinen ya da degisen dosya eski icerigine doner; eski icerigi tutulmayan dosyaya dokunulmaz.
+ */
+function hazirligiGeriAl(kok: string, once: Map<string, Iz>, degisen: string[], yedek: string): { geri_alinan: string[]; geri_alinamayan: string[] } {
+  const geri_alinan: string[] = [];
+  const geri_alinamayan: string[] = [];
+  for (const y of degisen) {
+    const eski = once.get(y);
+    if (eski && !eski.icerik) { geri_alinamayan.push(y); continue; }
+    try {
+      const yol = projeYolu(kok, y, 'dosya');
+      try {
+        const kopya = join(yedek, y);
+        mkdirSync(dirname(kopya), { recursive: true });
+        copyFileSync(yol, kopya);
+      } catch {
+        // hazirlik dosyayi silmisse kopyalanacak bir sey yok
+      }
+      if (eski) {
+        mkdirSync(dirname(yol), { recursive: true });
+        writeFileSync(yol, eski.icerik!);
+      } else rmSync(yol, { force: true });
+      geri_alinan.push(y);
+    } catch {
+      geri_alinamayan.push(y);
+    }
+  }
+  return { geri_alinan, geri_alinamayan };
 }
 
 /** Ajanin son iletisindeki {"dogrulama_komutu": "..."}; yoksa null. */
@@ -89,27 +134,33 @@ export async function testOnceYazdir(o: {
   izinli: readonly string[];
   ciktiDosyasi: string;
   dogrulamaCiktisi: string;
+  /** Reddedilen hazirligin dosyalarinin saklandigi klasor; verilmezse hazirlik geri alinmaz. */
+  geriAlmaDizini?: string;
   sonZamanMs?: number;
   kosucu: (tanim: AjanTanimi, istem: string) => Promise<HazirlikKosusu>;
 }): Promise<TestOnceSonucu> {
-  const once = fotograf(o.kok);
+  const once = fotograf(o.kok, o.geriAlmaDizini !== undefined);
   const kosu = await o.kosucu(o.tanim, hazirlikIstemi(o.is, o.izinli));
   if (kosu.baslatma_hatasi) return { tamam: false, neden: t('to_baslamadi', { hata: kosu.baslatma_hatasi }), test_dosyalari: [], kosu };
   const sonra = fotograf(o.kok);
-  const degisen = [...new Set([...once.keys(), ...sonra.keys()])].filter((y) => once.get(y) !== sonra.get(y)).sort();
+  const degisen = [...new Set([...once.keys(), ...sonra.keys()])].filter((y) => once.get(y)?.ozet !== sonra.get(y)?.ozet).sort();
   const testDisi = degisen.filter((y) => !TEST_DOSYASI.test(y));
   const testler = degisen.filter((y) => TEST_DOSYASI.test(y));
-  if (testDisi.length > 0) return { tamam: false, neden: t('to_test_disi', { dosyalar: testDisi.slice(0, 5).join(', ') }), test_dosyalari: testler, kosu };
-  if (testler.length === 0) return { tamam: false, neden: t('to_test_yok'), test_dosyalari: [], kosu };
+  const red = (neden: string, test_dosyalari: string[]): TestOnceSonucu => {
+    if (o.geriAlmaDizini === undefined || degisen.length === 0) return { tamam: false, neden, test_dosyalari, kosu };
+    return { tamam: false, neden, test_dosyalari, kosu, ...hazirligiGeriAl(o.kok, once, degisen, o.geriAlmaDizini) };
+  };
+  if (testDisi.length > 0) return red(t('to_test_disi', { dosyalar: testDisi.slice(0, 5).join(', ') }), testler);
+  if (testler.length === 0) return red(t('to_test_yok'), []);
   const komut = komutuAyikla(kosu.son_metin);
-  if (!komut) return { tamam: false, neden: t('to_komut_yok'), test_dosyalari: testler, kosu };
+  if (!komut) return red(t('to_komut_yok'), testler);
   let cozulmus;
   try {
     cozulmus = komutuCoz(komut, o.izinli);
   } catch (e) {
-    return { tamam: false, neden: t('to_komut_red', { komut, neden: e instanceof Error ? e.message.split('\n')[0]! : String(e) }), test_dosyalari: testler, kosu };
+    return red(t('to_komut_red', { komut, neden: e instanceof Error ? e.message.split('\n')[0]! : String(e) }), testler);
   }
   const k = await komutuCalistir(cozulmus, { cwd: o.kok, zamanAsimiMs: (o.is.zaman_asimi_sn ?? 120) * 1000, sonZamanMs: o.sonZamanMs, ciktiDosyasi: o.dogrulamaCiktisi });
-  if (gectiMi(k)) return { tamam: false, neden: t('to_test_geciyor', { komut }), test_dosyalari: testler, kosu };
+  if (gectiMi(k)) return red(t('to_test_geciyor', { komut }), testler);
   return { tamam: true, komut, test_dosyalari: testler, kosu };
 }

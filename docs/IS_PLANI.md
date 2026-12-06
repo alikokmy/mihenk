@@ -4,7 +4,7 @@
 
 - **Sürüm:** 0.10 (v0.10.0): OpenCode önce: pencereden tek tıkla kurulum, OpenCode'lu paket, OpenCode kapısı (Aşama 47-50).
 - **Sıradaki üç iş:** plan listesinde açık aşama yok; adaylar: karar 4 (net katkı, birim kararından sonra), eşli kıyas kipi,
-  OpenCode'da "bitti" kapısı (OpenCode bir durma olayı sunarsa), hazırlığı olmayan işin yazdığı testi geri almak.
+  OpenCode'da "bitti" kapısı (OpenCode bir durma olayı sunarsa).
 - **Açık hatlar:** yok (sürücü sırayla yürütür).
 - **Kullanıcıda bekleyen kararlar:** karar 4 (net katkı) beklemede, öneri: süre birimi; eşli kıyas kipi (aynı işi iki ajana yaptırmanın maliyeti);
   Cline, Qwen Code ve gerçek Qwen / DeepSeek sunucusuyla deneme için hesap ya da ortam.
@@ -358,6 +358,7 @@ Bulgu: 2.4.5'te mihenk defterine bağlantı her oturumda ilk çıktıdan sonra (
 | 48 | **tamam** (2026-12-06; bkz. [SONUCLAR.md](SONUCLAR.md) "Sürüm 0.10 sonucu"). Pencerede araç yoksa OpenCode önerisi ve tek tıkla kurulum: son sürümü GitHub'dan indirir, SHA-256'yı sürümün kendi özetiyle doğrular, Windows'un tar'ıyla açar; yönetici izni yok; ilerleme sayfada | sahte sunucuyla: indirme, doğrulama, açma; özet uyuşmazsa dosya silinir ve düz dille hata; araç varsa kart çıkmaz |
 | 49 | **tamam** (2026-12-06; bkz. [SONUCLAR.md](SONUCLAR.md) "Sürüm 0.10 sonucu"). OpenCode'lu paket (`mihenk-opencode-windows.zip`): `npm run paketle -- --opencode` OpenCode'u indirip doğrulayıp pakete koyar; README ilk adım: "aboneliğiniz yoksa OpenCode'lu paketi indirin" | paket açılınca `opencodeopencode.exe` var ve Durum "OpenCode bulundu" der; README'de iki bağlantı |
 | 50 | **tamam, bir notla** (2026-12-06; bkz. [SONUCLAR.md](SONUCLAR.md) "Sürüm 0.10 sonucu"). OpenCode kapısı (deneme): eklenti (`.opencode/plugins/`) commit ve yıkıcı komutu reddeder | gerçek OpenCode 2.4.5'te kanıtsız commit reddedilir; olmazsa olumsuz sonuç yazılır, kapı OpenCode'da "yok" kalır |
+| 51 | **tamam** (2026-12-06; bkz. [SONUCLAR.md](SONUCLAR.md) "Aşama 51 sonucu"). Reddedilen hazırlık geri alınır: hazırlığın değiştirdiği dosyalar eski haline döner (yeni dosya kalkar, değişen dosya eski içeriğine döner), hazırlıktaki halleri `.mihenk/ciktilar/hazirlik-<etiket>-geri` altında saklanır | reddedilen hazırlıktan sonra projede ajanın yazdığı test ve kod kalmaz, var olan test eski içeriğine döner, kopyası durur; kayıt açılınca kopya temizlenir |
 
 **Kullanıcıda:** 2.4.5'te defter bağlantısının geç gelmesi; önceki karar "şimdilik ölçmekle yetinelim" (2026-11-21). Sürücü kipinde iş
 etkilenmiyor (hükmü sürücü veriyor); etkileşimli oturumda ajan ilk turda defter araçlarını görmeyebilir.

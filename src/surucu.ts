@@ -619,13 +619,20 @@ async function kilitliListeyiYurut(s: SurucuSecenekleri, kok: string): Promise<S
           kok, tanim, is: listeIsi, izinli: defter.ayarlar.izinli_programlar,
           ciktiDosyasi: projeYolu(kok, `.mihenk/ciktilar/hazirlik-${etiketDosyasi}.txt`, 'dosya'),
           dogrulamaCiktisi: projeYolu(kok, `.mihenk/ciktilar/hazirlik-${etiketDosyasi}-test.txt`, 'dosya'),
+          geriAlmaDizini: projeYolu(kok, `.mihenk/ciktilar/hazirlik-${etiketDosyasi}-geri`, 'dosya'),
           sonZamanMs,
           kosucu: (ta, istem) => ajaniKostur(ta, istem, { cwd: kok, zamanAsimiMs: Math.min(ajanZamanAsimiMs, kalanSure()), baglamEsigi, ciktiDosyasi: projeYolu(kok, `.mihenk/ciktilar/hazirlik-${etiketDosyasi}.txt`, 'dosya') }),
         });
-        olay('test_once', { kimlik, tamam: hazirlik.tamam, komut: hazirlik.komut ?? null, neden: hazirlik.neden ?? null, test_dosyalari: hazirlik.test_dosyalari });
+        olay('test_once', { kimlik, tamam: hazirlik.tamam, komut: hazirlik.komut ?? null, neden: hazirlik.neden ?? null, test_dosyalari: hazirlik.test_dosyalari,
+          geri_alinan: hazirlik.geri_alinan ?? [], geri_alinamayan: hazirlik.geri_alinamayan ?? [] });
         if (!hazirlik.tamam) {
-          yaz(t('to_olmadi', { baslik, neden: hazirlik.neden ?? '' }));
-          sonuclar.push({ kimlik, is_id: 0, durum: 'kaldi', atlandi: false, deneme: 0, devir: 0, gecersiz: true, not: `test once: ${hazirlik.neden}` });
+          const geriNotu = [
+            ...(hazirlik.geri_alinan?.length ? [t('to_geri_alindi', { dosyalar: hazirlik.geri_alinan.slice(0, 5).join(', ') })] : []),
+            ...(hazirlik.geri_alinamayan?.length ? [t('to_geri_alinamadi', { dosyalar: hazirlik.geri_alinamayan.slice(0, 5).join(', ') })] : []),
+          ].join('; ');
+          const neden = (hazirlik.neden ?? '') + (geriNotu ? `; ${geriNotu}` : '');
+          yaz(t('to_olmadi', { baslik, neden }));
+          sonuclar.push({ kimlik, is_id: 0, durum: 'kaldi', atlandi: false, deneme: 0, devir: 0, gecersiz: true, not: `test once: ${neden}` });
           continue;
         }
         komut = hazirlik.komut!;

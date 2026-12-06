@@ -219,6 +219,8 @@ export const METINLER = {
   to_ajan_yok: { tr: 'bu isin komutu yok ve testini yazacak yapay zeka araci bulunamadi ("{ajan}")', en: 'this job has no command and no AI tool was found to write its test ("{ajan}")' },
   to_baslamadi: { tr: 'yapay zeka araci baslatilamadi: {hata}', en: 'the AI tool could not be started: {hata}' },
   to_test_disi: { tr: 'hazirlikta test disinda dosya degisti ({dosyalar}); bu adimda yalniz test yazilir', en: 'files other than tests changed during preparation ({dosyalar}); only a test may be written in this step' },
+  to_geri_alindi: { tr: 'hazirlik geri alindi: degistirdigi dosyalar eski haline dondu ({dosyalar}); hazirliktaki halleri .mihenk/ciktilar altinda saklandi', en: 'preparation undone: the files it changed were restored ({dosyalar}); their prepared versions are kept under .mihenk/ciktilar' },
+  to_geri_alinamadi: { tr: 'su dosyalar cok buyuk oldugu icin eski haline dondurulemedi, oldugu gibi duruyor: {dosyalar}', en: 'these files were too large to restore and were left as they are: {dosyalar}' },
   to_test_yok: { tr: 'hazirlikta test dosyasi yazilmadi', en: 'no test file was written during preparation' },
   to_komut_yok: { tr: 'yapay zeka testi kosan komutu bildirmedi', en: 'the AI did not report the command that runs the test' },
   to_komut_red: { tr: 'bildirilen komut calistirilamaz ({komut}): {neden}', en: 'the reported command cannot run ({komut}): {neden}' },
