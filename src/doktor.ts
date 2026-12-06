@@ -24,7 +24,7 @@ const MCP_DOSYALARI: Record<string, string> = {
   claude: '.mcp.json', codex: '.codex/config.toml', gemini: '.gemini/settings.json', antigravity: '.agents/plugins/mihenk/mcp_config.json',
   opencode: 'opencode.json', kilo: 'kilo.json', cline: '.cline/mcp_settings.json', qwen: '.qwen/settings.json',
 };
-const KANCA_DOSYALARI: Record<string, string> = { claude: '.claude/settings.json', codex: '.codex/hooks.json', qwen: '.qwen/settings.json' };
+const KANCA_DOSYALARI: Record<string, string> = { claude: '.claude/settings.json', codex: '.codex/hooks.json', qwen: '.qwen/settings.json', opencode: '.opencode/plugins/mihenk-kapi.js' };
 
 /** Yapilandirmadaki program ve betik yollarini cikarir (JSON ya da TOML metni; mutlak yollar). */
 function yollar(metin: string): string[] {
@@ -78,7 +78,7 @@ export function doktor(kok: string, o: { nodeSurumu?: string; ajanlar?: Readonly
           const metin = readFileSync(yol, 'utf8');
           if (!metin.includes('kapi-bin.js')) neden = t('d_neden_kayit_yok');
           else {
-            const eksik = yollar(metin.slice(metin.indexOf('hooks'))).find((p) => !existsSync(p));
+            const eksik = yollar(metin.slice(Math.max(0, metin.indexOf('hooks')))).find((p) => !existsSync(p));
             if (eksik) neden = t('d_neden_program_yok', { yol: eksik });
             programYok = Boolean(eksik);
           }

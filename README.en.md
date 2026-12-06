@@ -11,26 +11,37 @@ You don't need to know how to code, use the command line or get admin rights. Wi
 
 ## Getting started
 
-### 1. Get an AI tool (once)
+### 1. Download mihenk
 
-mihenk does not do the work itself; it has an AI coding tool installed on your computer do it. The most tested one is
-**Claude Code**:
+mihenk does not do the work itself; it has an AI coding tool do it. Which download you need depends on that:
 
-- Install: [Claude Code setup page](https://code.claude.com/docs/en/setup). Paste the one-line command from the Windows section into
-  PowerShell; no admin rights needed.
-- After installing, type `claude` once and sign in with your Anthropic account. Claude Code needs a paid subscription or an API account.
+- **No subscription (recommended):**
+  **[Download mihenk + OpenCode (Windows, zip, about 170 MB)](https://github.com/alikokmy/mihenk/releases/latest/download/mihenk-opencode-windows.zip)**.
+  It includes the free AI tool [OpenCode](https://opencode.ai). No account, subscription or installation; it works right away with
+  OpenCode's free models.
+- **Claude Code, Codex or OpenCode already installed:**
+  **[Download mihenk only (Windows, zip, about 37 MB)](https://github.com/alikokmy/mihenk/releases/latest/download/mihenk-windows.zip)**.
+  If no tool is found, the mihenk window offers to install the free OpenCode with one button.
 
-Other options: [OpenCode](https://opencode.ai) (can also run with a free model on your own computer), Codex CLI, Kilo Code CLI. How
-much each tool has been tested is in "Details" below.
-
-### 2. Download mihenk
-
-**[Download mihenk (Windows, zip)](https://github.com/alikokmy/mihenk/releases/latest/download/mihenk-windows.zip)**
-
-Everything it needs is inside; nothing else to install.
+Then:
 
 1. Right-click the downloaded zip and choose **Extract All**.
 2. Put the extracted folder somewhere permanent, for example **Documents**, and don't move it afterwards.
+
+You need internet: the AI works through a model running online. OpenCode's free models change over time; some may use your data to
+improve the model while free (see [OpenCode Zen](https://opencode.ai/docs/zen)). For stronger or private work, choose a paid tool or a model
+on your own computer (see "Offline use with a local model" below).
+
+### 2. (Optional) a paid tool
+
+The most tested tool is **Claude Code**; it needs a paid subscription or an API account:
+
+- Install: [Claude Code setup page](https://code.claude.com/docs/en/setup). Paste the one-line command from the Windows section into
+  PowerShell; no admin rights needed.
+- After installing, type `claude` once and sign in with your Anthropic account.
+
+Other options: Codex CLI, Kilo Code CLI. If several tools are installed, mihenk measures which is better at which job and recommends it.
+How much each tool has been tested is in "Details" below.
 
 ### 3. Open it
 
@@ -59,7 +70,7 @@ When you close the browser tab, mihenk closes by itself within a few minutes; if
 ### Common questions
 
 - **Something went wrong.** The **Health** section on the **Project** tab says OK or PROBLEM on each line and what to do. If it says no AI tool
-  was found, go back to step 1.
+  was found, press **Install OpenCode (free)** on the same card.
 - **I want to undo a change the AI made.** **Ledger** tab, **Undo its changes** next to that job. It shows what will happen first.
 - **How much did I spend, which tool is better?** The **Recommendation and cost** tab.
 - **I want to report a bug.** **Project** tab, **Create a problem report**. It opens one file with the status, settings and recent logs;
@@ -79,7 +90,7 @@ a job list without you watching, and measures which agent to give which kind of 
 to test gold. The project tests two things: whether the work is actually correct, and how good each agent is at each kind of job
 (correctness, time, cost).
 
-**Status: version 0.9.** History and open items are in [docs/IS_PLANI.md](docs/IS_PLANI.md) and [docs/SONUCLAR.md](docs/SONUCLAR.md)
+**Status: version 0.10.** History and open items are in [docs/IS_PLANI.md](docs/IS_PLANI.md) and [docs/SONUCLAR.md](docs/SONUCLAR.md)
 (Turkish).
 
 Messages are in Turkish by default. From the command line: `mihenk ayar dil en` (or `sistem` to follow the computer's language).

@@ -10,25 +10,37 @@ Kod yazmayı bilmeniz, komut satırı kullanmanız ya da yönetici izni almanız
 
 ## Başlamak
 
-### 1. Yapay zekâ aracı edinin (bir kez)
+### 1. mihenk'i indirin
 
-mihenk işi kendisi yapmaz; bilgisayarınızda kurulu bir yapay zekâ kodlama aracına yaptırır. En çok denenen araç **Claude Code**'dur:
+mihenk işi kendisi yapmaz; bir yapay zekâ kodlama aracına yaptırır. Hangisini indireceğiniz bunun için ne kullandığınıza bağlı:
 
-- Kurulum: [Claude Code kurulum sayfası](https://code.claude.com/docs/en/setup). Windows bölümündeki tek satırlık komutu
-  PowerShell'e yapıştırmanız yeter; yönetici izni gerekmez.
-- Kurulumdan sonra bir kez `claude` yazıp Anthropic hesabınızla giriş yapın. Claude Code ücretli bir abonelik ya da API hesabı ister.
+- **Aboneliğiniz yoksa (önerilen):**
+  **[mihenk + OpenCode'u indir (Windows, zip, yaklaşık 170 MB)](https://github.com/alikokmy/mihenk/releases/latest/download/mihenk-opencode-windows.zip)**.
+  İçinde ücretsiz yapay zekâ aracı [OpenCode](https://opencode.ai) da var. Hesap, abonelik ya da kurulum gerekmez; OpenCode'un ücretsiz
+  modelleriyle hemen çalışır.
+- **Claude Code, Codex ya da OpenCode zaten kuruluysa:**
+  **[Yalnız mihenk'i indir (Windows, zip, yaklaşık 37 MB)](https://github.com/alikokmy/mihenk/releases/latest/download/mihenk-windows.zip)**.
+  Bilgisayarda hiç araç yoksa mihenk penceresi ücretsiz OpenCode'u kurmayı önerir; tek düğmeyle indirip kurar.
 
-Başka seçenekler: [OpenCode](https://opencode.ai) (kendi bilgisayarınızdaki ücretsiz bir modelle de çalışabilir), Codex CLI, Kilo Code
-CLI. Hangi aracın ne kadar denendiği aşağıdaki "Ayrıntılar" bölümünde.
-
-### 2. mihenk'i indirin
-
-**[mihenk'i indir (Windows, zip)](https://github.com/alikokmy/mihenk/releases/latest/download/mihenk-windows.zip)**
-
-İçinde gereken her şey var; ayrıca bir şey kurmanız gerekmez.
+Sonra:
 
 1. İndirilen zip dosyasına sağ tıklayıp **Tümünü ayıkla**'yı seçin.
 2. Çıkan klasörü kalıcı bir yere koyun, örneğin **Belgeler**. Sonra yerini değiştirmeyin.
+
+İnternet gerekir: yapay zekâ, işi internet üzerinden çalışan bir modelle yapar. OpenCode'un ücretsiz modelleri zamanla değişebilir;
+bazıları ücretsiz dönemde verileri modeli geliştirmek için kullanabilir (ayrıntı: [OpenCode Zen](https://opencode.ai/docs/zen)). Daha güçlü
+ya da gizli çalışma için ücretli bir araç ya da kendi bilgisayarınızdaki model (aşağıda "İnternetsiz ortam ve yerel model") seçilebilir.
+
+### 2. (İsterseniz) ücretli bir araç
+
+En çok denenen araç **Claude Code**'dur; ücretli bir abonelik ya da API hesabı ister:
+
+- Kurulum: [Claude Code kurulum sayfası](https://code.claude.com/docs/en/setup). Windows bölümündeki tek satırlık komutu
+  PowerShell'e yapıştırmanız yeter; yönetici izni gerekmez.
+- Kurulumdan sonra bir kez `claude` yazıp Anthropic hesabınızla giriş yapın.
+
+Başka seçenekler: Codex CLI, Kilo Code CLI. Birden çok araç kuruluysa mihenk hangisinin hangi işte daha iyi olduğunu ölçüp önerir.
+Hangi aracın ne kadar denendiği aşağıdaki "Ayrıntılar" bölümünde.
 
 ### 3. Açın
 
@@ -57,7 +69,7 @@ Tarayıcı sekmesini kapatınca mihenk birkaç dakika içinde kendiliğinden kap
 ### Sık sorulanlar
 
 - **Bir şey ters gitti, ne yapayım?** **Proje** sekmesindeki **Durum** her satırda TAMAM ya da SORUN yazar ve ne yapılacağını söyler.
-  "Bu bilgisayarda yapay zekâ aracı bulunamadı" yazıyorsa 1. adıma dönün.
+  "Bu bilgisayarda yapay zekâ aracı bulunamadı" yazıyorsa aynı kartta **OpenCode'u kur (ücretsiz)** düğmesine basın.
 - **Yapay zekânın yaptığı bir değişikliği geri almak istiyorum.** **Defter** sekmesinde o işin yanındaki **Değişikliklerini geri al**.
   Önce ne olacağını gösterir.
 - **Ne kadar harcadım, hangi araç daha iyi?** **Öneri ve maliyet** sekmesi.
@@ -78,14 +90,14 @@ mihenk, kodlama ajanlarının bağlandığı, işi kayda alan, kanıtı kendisi 
 ajana verileceğini ölçerek öneren ince bir katmandır. Ad: mihenk taşı, altının ayarını sınamak için kullanılan taştır. Proje iki şeyi
 sınar: yapılan işin doğruluğunu ve işi yapan ajanın o iş türündeki değerini (doğruluk, süre, maliyet).
 
-**Durum: sürüm 0.9.** Ayrıntılı geçmiş ve açık kalemler [docs/IS_PLANI.md](docs/IS_PLANI.md) ve [docs/SONUCLAR.md](docs/SONUCLAR.md)
+**Durum: sürüm 0.10.** Ayrıntılı geçmiş ve açık kalemler [docs/IS_PLANI.md](docs/IS_PLANI.md) ve [docs/SONUCLAR.md](docs/SONUCLAR.md)
 içinde.
 
 | Araç | Kurulum | Gerçek denemede | Kapı (kanca) |
 |---|---|---|---|
 | Claude Code | var | defter, sürücü, uyum 16/16, maliyet | var, denendi |
 | Codex CLI | var | defter, sürücü, uyum 15/16, token (maliyet abonelikte bilinmiyor) | var, denendi (bir kez onay ister) |
-| OpenCode | var | defter, sürücü, uyum 16/16, maliyet; internet kesikken yerel model (sahte sunucuyla) | yok |
+| OpenCode | var; pencereden tek tıkla ya da OpenCode'lu paketle | defter, sürücü, uyum 16/16, maliyet; 2.4.5 hesapsız ücretsiz modelle uçtan uca (Node'suz temiz ortamda paketle 2/2); internet kesikken yerel model (sahte sunucuyla) | var (2.4.5, eklenti): kanıtsız commit, yıkıcı komut, döngü; "bitti" kapısı yok (OpenCode'da o olay yok) |
 | Kilo Code CLI | var | defter, sürücü, uyum 16/16, maliyet; ücretsiz modelle oturumsuz | yok |
 | Antigravity | var | masaüstünde defter (4 ölçütten 3'ü); komut satırı kipi olmadığı için sürücü ve uyum yok | yok |
 | Cline CLI | var | **denenmedi**: hesapla oturum açmak gerekiyor | yok |

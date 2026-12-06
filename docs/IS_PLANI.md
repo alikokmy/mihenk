@@ -2,9 +2,9 @@
 
 ## Şimdi (2026-12-06; en çok 15 satır; tarihçe [SONUCLAR.md](SONUCLAR.md))
 
-- **Sürüm:** 0.9 (v0.9.0): metamorfik 11-22 … 12-06 yöntemi taşındı (Aşama 41-46). 0.8.0 yayında.
-- **Sıradaki üç iş:** Sürüm 0.10 (OpenCode önce): Aşama 47 OpenCode'u bulma, 48 pencereden tek tıkla kurulum, 49 OpenCode'lu paket;
-  sonra 50 OpenCode kapısı (deneme).
+- **Sürüm:** 0.10 (v0.10.0): OpenCode önce: pencereden tek tıkla kurulum, OpenCode'lu paket, OpenCode kapısı (Aşama 47-50). Yayında: 0.8.0.
+- **Sıradaki üç iş:** paketle npm (Node'suz bilgisayarda "npm test" denetimi), OpenCode 2.4.5'te defter bağlantısının geç gelmesi
+  (kullanıcı kararı), 0.9 / 0.10 yayımı (kullanıcı "şimdilik beklesin"). Adaylar: karar 4, eşli kıyas.
 - **Açık hatlar:** yok (sürücü sırayla yürütür).
 - **Kullanıcıda bekleyen kararlar:** karar 4 (net katkı) beklemede, öneri: süre birimi; eşli kıyas kipi (aynı işi iki ajana yaptırmanın maliyeti);
   Cline, Qwen Code ve gerçek Qwen / DeepSeek sunucusuyla deneme için hesap ya da ortam.
@@ -357,7 +357,7 @@ Bulgu: 2.4.5'te mihenk defterine bağlantı her oturumda ilk çıktıdan sonra (
 | 47 | **tamam** (2026-12-06; bkz. [SONUCLAR.md](SONUCLAR.md) "Sürüm 0.10 sonucu"). OpenCode'u bulma: PATH, mihenk paketinin yanındaki `opencodeopencode.exe`, mihenk'in kurduğu `%LOCALAPPDATA%mihenkopencodeopencode.exe`, masaüstü uygulaması | dört yerin her biri sahte dosyayla bulunur; sıra PATH önce |
 | 48 | **tamam** (2026-12-06; bkz. [SONUCLAR.md](SONUCLAR.md) "Sürüm 0.10 sonucu"). Pencerede araç yoksa OpenCode önerisi ve tek tıkla kurulum: son sürümü GitHub'dan indirir, SHA-256'yı sürümün kendi özetiyle doğrular, Windows'un tar'ıyla açar; yönetici izni yok; ilerleme sayfada | sahte sunucuyla: indirme, doğrulama, açma; özet uyuşmazsa dosya silinir ve düz dille hata; araç varsa kart çıkmaz |
 | 49 | **tamam** (2026-12-06; bkz. [SONUCLAR.md](SONUCLAR.md) "Sürüm 0.10 sonucu"). OpenCode'lu paket (`mihenk-opencode-windows.zip`): `npm run paketle -- --opencode` OpenCode'u indirip doğrulayıp pakete koyar; README ilk adım: "aboneliğiniz yoksa OpenCode'lu paketi indirin" | paket açılınca `opencodeopencode.exe` var ve Durum "OpenCode bulundu" der; README'de iki bağlantı |
-| 50 | OpenCode kapısı (deneme): eklenti (`.opencode/plugins/`) commit ve yıkıcı komutu reddeder | gerçek OpenCode 2.4.5'te kanıtsız commit reddedilir; olmazsa olumsuz sonuç yazılır, kapı OpenCode'da "yok" kalır |
+| 50 | **tamam, bir notla** (2026-12-06; bkz. [SONUCLAR.md](SONUCLAR.md) "Sürüm 0.10 sonucu"). OpenCode kapısı (deneme): eklenti (`.opencode/plugins/`) commit ve yıkıcı komutu reddeder | gerçek OpenCode 2.4.5'te kanıtsız commit reddedilir; olmazsa olumsuz sonuç yazılır, kapı OpenCode'da "yok" kalır |
 
 **Kullanıcıda:** 2.4.5'te defter bağlantısının geç gelmesi; önceki karar "şimdilik ölçmekle yetinelim" (2026-11-21). Sürücü kipinde iş
 etkilenmiyor (hükmü sürücü veriyor); etkileşimli oturumda ajan ilk turda defter araçlarını görmeyebilir.

@@ -1439,3 +1439,33 @@ CONTRIBUTING.md, PR şablonu.
 ## Sürüm 0.9.0 (2026-12-06)
 
 Aşama 41-46 tamam. `npm test` 299/299; sistemin geçici klasöründe artık yok, mihenk deposunun dalları değişmedi.
+
+## Sürüm 0.10 sonucu: OpenCode önce (2026-12-06)
+
+**Ölçüm (OpenCode 2.4.5, `anomalyco/opencode`, MIT; hesapsız temiz profil).** `opencode models` yalnız 12 ücretsiz model listeliyor.
+Model seçmeden `run` ücretsiz bir varsayılanla 4 sn'de yanıt veriyor. mihenk'in `run --standalone --auto --format json` çağrısı 2.4.5
+ile uyumlu. Uçtan uca: komutlu ve komutsuz (önce test) iş 2/2 geçti, 123 sn; token kaydı tam, maliyet 0.
+
+- **Aşama 47:** OpenCode dört yerde aranıyor: PATH, paketin yanı, mihenk'in kurduğu kopya, masaüstü uygulaması.
+  `test/opencode-bul.test.ts`, `test/opencode-paket.test.ts`.
+- **Aşama 48:** araç yoksa pencere (başlangıç ekranı ve Proje sekmesi) "OpenCode'u kur (ücretsiz)" kartı gösteriyor. Kurulum son sürümü
+  GitHub'dan indiriyor, SHA-256'yı sürümün yayınladığı özetle doğruluyor, `%LOCALAPPDATA%mihenkopencode`'a açıyor; yönetici izni yok.
+  Gerçek deneme: 135 MB, 5 sn, `--version` 2.4.5. `test/opencode-kur.test.ts` (sahte sunucu): başarı, özet uymazsa kurulmama, pencere akışı.
+  Sayfa dış adres içermiyor; site bağlantısı sunucudan geliyor.
+- **Aşama 49:** `npm run paketle -- --opencode` → `mihenk-opencode-<sürüm>-win32-x64.zip` (172 MB). İçinde `opencodeopencode.exe` ve
+  OpenCode lisansı (MIT) var.
+  - **Olumsuz bulgu:** Node kurulu olmayan temiz ortamda (PATH yalnız System32) iş doğru yapıldığı halde doğrulama hiç başlamadı;
+    `node` PATH'te yoktu.
+  - **Düzeltme:** giriş noktaları (`cli`, `bin`, `kapi-bin`) çalışan Node'un klasörünü PATH'in başına ekliyor (`src/node-yolu.ts`).
+  - Sonra aynı temiz ortamda, paketlenmiş CLI ile `kur` + `sur`, hesap yok, model seçilmedi: 2/2 geçti.
+- **Aşama 50:** OpenCode 2.4.5 eklentisi `.opencode/plugins/mihenk-kapi.js` (yeni `setup` + `ctx.tool.hook("execute.before")` biçimi).
+  Eski biçimler (adlı dışa aktarma, `server()`) 2.4.5'te yüklendi ama çağrılmadı; olumsuz deneme.
+  - **Gerçek deneme:** kanıtsız commit reddedildi. Ajan (ücretsiz model) bunun üzerine mihenk defterinde `is_ac` → `hukum_ver` yaptı,
+    sonra commit geçti; amaçlanan akış buydu.
+  - **Sınır:** OpenCode'da "bitti" (Stop) olayı yok; kanıtsız "bitti" kapısı OpenCode'da yok. `test/opencode-kapi.test.ts`.
+- **Ters denetimler:** mihenk kopyası yeri, paket yeri, özet karşılaştırması ve eklentinin reddi kapatılınca ilgili testler kaldı.
+- **Açık:**
+  - Paket `npm` içermiyor. Node'suz bilgisayarda "bütün testler" denetimi (`npm test`) çalışamıyor ve "kalıyor" diye yanlış adlandırılıyor.
+  - 2.4.5'te defter bağlantısı her oturumda ilk çıktıdan sonra geliyor (15-20 sn; temiz ortamda bir oturumda hiç gelmedi). Sürücü kipinde
+    hüküm sürücüde olduğu için iş etkilenmiyor.
+  - OpenCode'un ücretsiz modelleri zamanla değişebilir; README bunu söylüyor.

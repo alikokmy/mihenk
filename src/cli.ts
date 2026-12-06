@@ -280,7 +280,7 @@ try {
     if (gerisi.includes('--opencode')) {
       opencode = join(cikis, 'opencode-indirilen');
       const r = await opencodeKur({ hedef: opencode, lisans: true });
-      console.log(`OpenCode ${r.surum} indirildi ve dogrulandi.`);
+      console.log(t('pk_opencode', { surum: r.surum }));
     }
     const p = paketle(cikis, { zip: !gerisi.includes('--zipsiz'), opencode });
     if (opencode) rmSync(opencode, { recursive: true, force: true });

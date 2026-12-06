@@ -218,6 +218,36 @@ export function kur(hedefDizin: string, secenek: KurSecenekleri = {}): KurSonucu
     sonuc.uyarilar.push(t('kur_codex_onay'));
   }
 
+  if (araclar.includes('opencode')) {
+    // OpenCode kapisi (Asama 50; 2.4.5 ile denendi): proje eklentisi .opencode/plugins/. Eklenti her kabuk komutundan once kapi-bin'i
+    // Claude Code bicimiyle cagirir; "deny" donerse hata firlatir ve OpenCode komutu calistirmaz. OpenCode'da "bitti" (Stop) olayi yok:
+    // commit, yikici komut ve dongu bekcisi calisir; kanitsiz "bitti" kapisi OpenCode'da yoktur.
+    yaz('.opencode/plugins/mihenk-kapi.js', [
+      '// mihenk kapisi (OpenCode eklentisi; "mihenk kur" yazdi, "mihenk kaldir" siler). Commit, yikici komut ve dongu bekcisi.',
+      'import { spawnSync } from "node:child_process";',
+      `const NODE = ${JSON.stringify(NODE)};`,
+      `const KAPI = ${JSON.stringify(kapiBin)};`,
+      `const KOK = ${JSON.stringify(egik(hedef))};`,
+      'const oturum = "opencode-" + process.pid + "-" + Date.now();',
+      'const kos = (olay, girdi) => spawnSync(NODE, ["--disable-warning=ExperimentalWarning", KAPI, "opencode", olay, "--kok", KOK],',
+      '  { input: JSON.stringify({ session_id: oturum, cwd: KOK, ...girdi }), encoding: "utf8", windowsHide: true, timeout: 30000 });',
+      'export default {',
+      '  id: "mihenk-kapi",',
+      '  async setup(ctx) {',
+      '    kos("oturum", {});',
+      '    await ctx.tool.hook("execute.before", (event) => {',
+      '      const r = kos("arac", { tool_name: event.tool === "shell" ? "Bash" : String(event.tool), tool_input: event.input ?? {} });',
+      '      let c = {};',
+      '      try { c = JSON.parse(r.stdout || "{}"); } catch { c = {}; }',
+      '      const h = c.hookSpecificOutput;',
+      '      if (h && h.permissionDecision === "deny") throw new Error(String(h.permissionDecisionReason));',
+      '    });',
+      '  },',
+      '};',
+      '',
+    ].join('\n'));
+  }
+
   if (araclar.includes('gemini')) {
     jsonGuncelle('.gemini/settings.json', (n) => {
       n.mcpServers = { ...(n.mcpServers ?? {}), mihenk: mcpKaydi };
