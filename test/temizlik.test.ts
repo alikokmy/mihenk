@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Defter } from '../src/defter.js';
@@ -29,14 +29,16 @@ test('KABUL yalniz kullanilmayan ciktilar silinir: gecti ve giderilmis kusur sil
   const h = (e: string) => createHash('sha1').update(e).digest('hex').slice(0, 8);
   for (const ad of [`ajan-is-${gecen}-oturum-1.txt`, `ajan-is-${kalan}-oturum-1.txt`, `ajan-is-${giderilen}-oturum-1.txt`, `ajan-is-${acik}-oturum-1.txt`,
     `hazirlik-${h('a')}.txt`, `hazirlik-${h('zzz-kaydi-yok')}.txt`, 'planlama.txt', 'baska.txt']) writeFileSync(join(dz, ad), 'x');
+  // Reddedilen hazirligin geri alinan dosyalari klasorde durur; kaydi acilinca klasoruyle silinir, acilmazsa durur.
+  for (const e of ['a', 'zzz-kaydi-yok']) { mkdirSync(join(dz, `hazirlik-${h(e)}-geri`, 'test'), { recursive: true }); writeFileSync(join(dz, `hazirlik-${h(e)}-geri`, 'test', 'x.test.mjs'), 'x'); }
   const r = ciktilariTemizle(kok);
   const kalanlar = readdirSync(dz);
   // Silinenler
-  for (const ad of [`ajan-is-${gecen}-oturum-1.txt`, `ajan-is-${giderilen}-oturum-1.txt`, `ajan-is-${duzelten}-`, `hazirlik-${h('a')}.txt`, 'planlama.txt']) {
+  for (const ad of [`ajan-is-${gecen}-oturum-1.txt`, `ajan-is-${giderilen}-oturum-1.txt`, `ajan-is-${duzelten}-`, `hazirlik-${h('a')}.txt`, `hazirlik-${h('a')}-geri`, 'planlama.txt']) {
     assert.ok(!kalanlar.some((k) => k.startsWith(ad)), `silinmeliydi: ${ad}`);
   }
   // Duranlar
-  for (const ad of [`ajan-is-${kalan}-oturum-1.txt`, `ajan-is-${acik}-oturum-1.txt`, `hazirlik-${h('zzz-kaydi-yok')}.txt`, 'baska.txt']) {
+  for (const ad of [`ajan-is-${kalan}-oturum-1.txt`, `ajan-is-${acik}-oturum-1.txt`, `hazirlik-${h('zzz-kaydi-yok')}.txt`, `hazirlik-${h('zzz-kaydi-yok')}-geri`, 'baska.txt']) {
     assert.ok(kalanlar.includes(ad), `durmaliydi: ${ad}`);
   }
   assert.ok(kalanlar.some((k) => k.startsWith(`is-${kalan}-deneme-`)), 'kaldi isinin dogrulama ciktisi duruyor');
