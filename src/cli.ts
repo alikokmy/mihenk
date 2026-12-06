@@ -24,7 +24,6 @@ import { projeOnerisi } from './proje-onerisi.js';
 import { TERCIH_SIRASI } from './kesif.js';
 import { listeDenetimi, listeDenetimMetni } from './liste-denetim.js';
 import { spawnSync } from 'node:child_process';
-import { createInterface } from 'node:readline/promises';
 import { ayarKomutu } from './ayar-cli.js';
 import { ayarlariOku } from './ayar.js';
 import { dilAyarla, sistemDili, t } from './dil.js';
@@ -219,16 +218,6 @@ async function surKomutu(): Promise<number> {
   // Baslamadan once liste denetimi (Asama 20): engellemez, uyarir.
   const uyarilar = listeDenetimi(kok, liste.isler, { ajan });
   if (uyarilar.length) console.log(listeDenetimMetni(uyarilar));
-  if (!gerisi.includes('--guveniyorum')) {
-    if (!process.stdin.isTTY) throw new Error(t('sur_guven_cli'));
-    const girdi = createInterface({ input: process.stdin, output: process.stdout });
-    try {
-      const yanit = await girdi.question(`${t('p_sur_guven')} [e/y] `);
-      if (!/^[ey]$/i.test(yanit.trim())) return 1;
-    } finally {
-      girdi.close();
-    }
-  }
   const uyanikIstendi = uyanikIstendiMi({ bayrak: gerisi.includes('--uyanik-tut'), liste, kok });
   let durdur = (): void => undefined;
   if (uyanikIstendi) {

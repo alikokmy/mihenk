@@ -114,7 +114,8 @@ test('KABUL: saklama ve uyanik_tut anahtarlari surucunun secimini degistirir; li
   ayarDegistir(kok, 'uyanik_tut', true);
   assert.equal(saklamaKipiSec({ liste, kok }), 'yok');
   assert.equal(uyanikIstendiMi({ bayrak: false, liste, kok }), true);
-  assert.equal(saklamaKipiSec({ liste: { isler: [], saklama: 'yerel_gonder' }, kok }), 'yerel');
+  // Kullanici karari 2026-12-06: gonderim ayardan gelir, her kosuda onay sorulmaz.
+  assert.equal(saklamaKipiSec({ liste: { isler: [], saklama: 'yerel_gonder' }, kok }), 'yerel_gonder');
   assert.equal(saklamaKipiSec({ bayrak: 'yerel_gonder', liste, kok }), 'yerel_gonder');
   assert.equal(saklamaKipiSec({ bayrak: 'yerel', liste, kok }), 'yerel');
   assert.equal(uyanikIstendiMi({ bayrak: false, liste: { isler: [], uyanik_tut: false }, kok }), false);

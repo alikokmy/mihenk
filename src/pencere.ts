@@ -100,7 +100,6 @@ export const SECENEK_ESLEME: Record<string, SecenekKarsiligi[]> = {
   '--json': [{ yok: 'makine ciktisi; pencere zaten veriyi kendisi gosterir' }],
   '--ac': [{ yer: 'p_rapor_ac' }],
   '--deneme': [{ yer: 'geri-al' }, { liste: 'deneme_siniri' }],
-  '--guveniyorum': [{ yer: 'sur' }],
   '--defter-dahil': [{ yer: 'defter-dahil' }],
   '--cmd-den': [{ yok: 'ic kullanim: mihenk-kaldir.cmd kendini en son siler' }],
   '--liste': [{ yok: 'pencere projenin kendi listesini (mihenk-isler.json) duzenler' }],
@@ -557,12 +556,11 @@ export function pencereAc(hedef: string | null, o: PencereSecenekleri = {}): Pro
         const hedefKok = kok;
         if (surucu && !surucu.bitti) return json(res, 409, { hata: METINLER.p_zaten_calisiyor[hangiDil()] });
         if (!existsSync(join(kok, 'mihenk-isler.json'))) return json(res, 400, { hata: METINLER.p_liste_yok[hangiDil()] });
-        const g = await govde(req);
+        await govde(req);
         if (kok !== hedefKok) return json(res, 409, { hata: METINLER.p_proje_degisti[hangiDil()] });
         if (listeCalisiyor()) return json(res, 409, { hata: METINLER.p_zaten_calisiyor[hangiDil()] });
-        if (g.guveniyorum !== true) return json(res, 400, { hata: METINLER.p_sur_guven[hangiDil()] });
-        const argumanlar = ['--disable-warning=ExperimentalWarning', CLI, 'sur', '--hedef', kok, '--guveniyorum'];
-        if (g.gonder === true) argumanlar.push('--saklama', 'yerel_gonder');
+        // Kullanici "Listeyi baslat"a basti: ek onay sorulmaz (kullanici dongude en az). Saklama kipi projenin ayarindan gelir.
+        const argumanlar = ['--disable-warning=ExperimentalWarning', CLI, 'sur', '--hedef', kok];
         const cocuk = spawn(process.execPath, argumanlar, { cwd: kok, windowsHide: true });
         const s = { cocuk, satirlar: [] as string[], bitti: false, cikis: null as number | null };
         const ekle = (p: Buffer): void => { s.satirlar.push(...p.toString('utf8').split(/\r?\n/).filter(Boolean)); if (s.satirlar.length > 2000) s.satirlar.splice(0, s.satirlar.length - 2000); };

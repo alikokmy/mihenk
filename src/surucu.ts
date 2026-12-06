@@ -340,9 +340,7 @@ export function ajaniKostur(
 
 /** Saklama kipi: komut satiri, sonra is listesi, sonra projenin ayari (mihenk.json "saklama"; varsayilan "yerel"). */
 export function saklamaKipiSec(o: { bayrak?: SaklamaKipi | undefined; liste: IsListesi; kok: string }): SaklamaKipi {
-  if (o.bayrak !== undefined) return o.bayrak;
-  const kip = o.liste.saklama ?? (ayarlariOku(o.kok).saklama as SaklamaKipi);
-  return kip === 'yerel_gonder' ? 'yerel' : kip;
+  return o.bayrak ?? o.liste.saklama ?? (ayarlariOku(o.kok).saklama as SaklamaKipi);
 }
 
 /** Uyanik tutma: komut satiri ya da is listesi acikca istediyse; liste bir sey demiyorsa projenin ayari ("uyanik_tut"). */
@@ -795,6 +793,7 @@ async function kilitliListeyiYurut(s: SurucuSecenekleri, kok: string): Promise<S
           const g = await gerileme?.kos(`is-${isId}-gonderim`, sonZamanMs);
           if (!g?.gecti) {
             saklamaKipi = 'yerel';
+            surucuNotu(isId, `gonderilmedi: tam test takimi (${gerileme?.komut ?? '-'}) kaliyor; yalniz yerelde saklandi. Cikti: ${g?.dosya ?? '-'}`);
             yaz(t('gonderilmedi', { baslik, dosya: g?.dosya ?? '-' }));
           }
         }

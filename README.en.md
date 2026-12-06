@@ -45,7 +45,8 @@ Everything it needs is inside; nothing else to install.
 
 1. On the **Job list** tab, type what you want into **Describe your idea**. Example: "I want a simple app to store and search my recipes."
 2. Press **Split into jobs**. The AI splits the idea into small jobs. Read them; delete what you don't want, fix what is wrong.
-3. Press **Start the list**. Review the project, tool and checks, then confirm the run. Jobs run in order and the page shows their status.
+3. Press **Start the list**. The jobs run one by one; nothing else is asked of you. The page shows each job's state: waiting,
+   running, done, failed.
 4. A job can count as **done** after mihenk's check passes. A changed test or insufficient evidence sends the job for **review** and
    prevents an automatic commit.
 
@@ -137,12 +138,12 @@ model's `mihenk_is_ac` call opened a ledger record. It was not tested against a 
 ## Job list (driver)
 
 Copy `mihenk-isler.ornek.json` to `mihenk-isler.json`, describe each job (what to do, what success looks like, what failure looks
-like, one check command) and double-click `mihenk-baslat.cmd`. The agent and the checks run with your account's permissions. For a
-non-interactive CLI run on a trusted project, pass `--guveniyorum`. Cloud tools may send job and project data to their providers.
+like, one check command) and double-click `mihenk-baslat.cmd`. The agent and the checks run with your account's permissions, so
+install mihenk only into folders you trust (you are told this once at install time; runs do not ask again).
 
 The driver retries jobs and hands over to a fresh session when the context grows. It excludes pre-existing changes from automatic
-commits and leaves the commit to you when the Git index already contains staged changes. Pushing requires confirmation for the run
-or `--saklama yerel_gonder` on the command line. You can set spending and time limits for the job and the list.
+commits and leaves the commit to you when the Git index already contains staged changes. Pushing follows the setting and is not asked
+again on each run; it goes only to the branch's remote target recorded when the list started. You can set spending and time limits for the job and the list.
 
 ## Undo and report
 

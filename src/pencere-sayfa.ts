@@ -216,12 +216,7 @@ async function listeCiz() {
   const baslat = el('button', { class: 'dugme', 'data-eylem': 'baslat', metin: m('p_baslat') });
   const durdur = el('button', { class: 'dugme ikincil', metin: m('p_durdur'), onclick: () => api('/api/sur/durdur', {}) });
   baslat.onclick = async () => {
-    const saklama = la.saklama || D.ayarlar.find((a) => a.ad === 'saklama')?.deger;
-    const komutlar = isler.map((is) => is.dogrulama_komutu).filter(Boolean);
-    const ozet = m('p_sur_onizleme', { arac: ajan.value || m('p_ajan_otomatik'), proje: D.proje.kok, denetim: komutlar.slice(0, 6).join(', ') || m('p_sur_uretilen_test') });
-    if (!confirm(m('p_sur_guven') + '\\n\\n' + ozet)) return;
-    const gonder = saklama === 'yerel_gonder' && confirm(m('p_sur_gonder'));
-    try { await kaydet(); await api('/api/sur', { guveniyorum: true, gonder }); izle(); }
+    try { await kaydet(); await api('/api/sur', {}); izle(); }
     catch (e) { ileti(sonuc, m('p_hata', { hata: e.message }), true); }
   };
   let izleyici;

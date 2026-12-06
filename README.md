@@ -43,7 +43,8 @@ CLI. Hangi aracın ne kadar denendiği aşağıdaki "Ayrıntılar" bölümünde.
 1. **İş listesi** sekmesinde "Fikrinizi yazın" kutusuna ne istediğinizi yazın. Örnek: "Yemek tariflerimi saklayıp arayabileceğim basit
    bir uygulama istiyorum."
 2. **İşlere böl**'e basın. Yapay zekâ fikri küçük işlere böler. Önerilen işleri okuyun; istemediğinizi silin, yanlışı düzeltin.
-3. **Listeyi başlat**'a basın. Projeyi, aracı ve denetimi gözden geçirip çalıştırmayı onaylayın. İşler sırayla yürür ve her birinin durumu görünür.
+3. **Listeyi başlat**'a basın. İşler sırayla yapılır; sizden başka bir şey istenmez. Her işin durumunu sayfada görürsünüz: sırada,
+   yapılıyor, bitti, olmadı.
 4. Bir iş mihenk'in denetimini geçince **bitti** sayılabilir. Mevcut test değişmişse veya etkin bir bekçi kanıtı yetersiz bulursa
    iş **inceleme gerekiyor** olarak gösterilir. Mihenk bu sonucu otomatik olarak Git'e kaydetmez.
 
@@ -283,8 +284,8 @@ Kaldırma planını pencerede veya `mihenk kaldir --deneme` ile görebilirsiniz.
 
 ## İş listesini yürütmek (sürücü)
 
-Ajan ve doğrulama komutları hesabınızın yetkileriyle çalışır. Pencere başlamadan önce onay ister. Etkileşimsiz bir CLI çağrısında,
-güvendiğiniz proje için `--guveniyorum` belirtin. Bulut araçları iş ve proje verilerini sağlayıcılarına gönderebilir.
+Ajan ve doğrulama komutları sizin hesabınızın yetkileriyle çalışır; bu yüzden mihenk'i yalnız güvendiğiniz bir klasöre kurun (kurulurken
+bir kez söylenir, sonra her çalıştırmada sorulmaz).
 
 Sürücü, yazdığınız iş listesini sırayla bir ajan aracına verir ve liste bitene dek siz başında olmadan sürdürür.
 
@@ -313,8 +314,8 @@ Bilmeniz gerekenler:
 - **Hangi araç:** listede `ajan` yazarsınız (`codex`, `opencode`, `kilo`, `claude`; denenmemiş: `cline`, `qwen`); yazmazsanız kurulu olan ilk araç kullanılır. İş başına ayrı
   araç da seçilebilir.
 - **Saklama (`saklama`):** `yok` (yalnız kayıt tutulur), `yerel` (her geçen iş için yalnız bu bilgisayarda commit; varsayılan),
-  `yerel_gonder` (commit ve uzak depoya gönderme). Gönderim, pencerede her çalıştırma için ayrı onay veya komutta `--saklama yerel_gonder`
-  gerektirir. Mihenk işe başlamadan önce değişmiş dosyaları otomatik commit'e almaz. Hazırlama alanında değişiklik varsa commit kararını size bırakır.
+  `yerel_gonder` (commit ve uzak depoya gönderme). Gönderim ayardan gelir; her çalıştırmada ayrıca sorulmaz. Gönderim
+  yalnız liste başındaki dalın uzak hedefine yapılır; hedef değiştiyse gönderilmez. Mihenk işe başlamadan önce değişmiş dosyaları otomatik commit'e almaz. Hazırlama alanında değişiklik varsa commit kararını size bırakır.
 - **Uyku:** bilgisayar uyursa liste durur. Uyku açıksa sürücü başlarken uyarır. Listede `"uyanik_tut": true` yazarsanız liste bitene dek
   bilgisayarı uyanık tutar (yalnız Windows; yönetici izni istemez; kapağı kapatmak ya da güç düğmesi yine uyutur).
 - **Yönetici izni gerekmez.** Sürücü yalnız proje klasörüne yazar. Ajan proje dışında bir şey değiştirirse o iş geçersiz sayılır ve
