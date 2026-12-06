@@ -91,6 +91,9 @@ test('kur: her aracin MCP ayari kendi dosyasina, kendi biciminde yazilir', () =>
   // OpenCode 2.x: mcp.servers.<ad>, komut ve argumanlar tek dizide, Code Mode kapali (araclar modele dogrudan gider).
   const oc = JSON.parse(oku(h, 'opencode.json')).mcp.servers.mihenk;
   assert.equal(oc.codemode, false);
+  // 2026-12-06: OpenCode 2.4.5 varsayilan olarak yeni MCP surumunu yoklar; mihenk sunucusu eski surumde oldugu icin yoklama baglantiyi
+  // 9-20 sn geciktiriyordu. "legacy" ile 2 sn (2.3.2 de kabul ediyor).
+  assert.equal(oc.protocol, 'legacy');
   assert.equal(oc.type, 'local');
   assert.equal(oc.command[0], NODE);
   assert.match(oc.command[1], /bin\.js$/);
@@ -218,7 +221,7 @@ test('KABUL OpenCode: 2.x bicimi (Code Mode kapali); kullanicinin saglayici, mod
   for (const k of ['model', 'small_model', 'share', 'autoupdate', '$schema'] as const) assert.deepEqual(n[k], kullanici[k], k);
   assert.deepEqual(n.mcp.baska, { type: 'local', command: ['x'] });
   assert.equal(n.mcp.mihenk, undefined, 'oteki bicimdeki eski kayit kaldirildi');
-  assert.deepEqual({ ...n.mcp.servers.mihenk, command: undefined }, { type: 'local', command: undefined, codemode: false });
+  assert.deepEqual({ ...n.mcp.servers.mihenk, command: undefined }, { type: 'local', command: undefined, codemode: false, protocol: 'legacy' });
   assert.equal(n.mcp.servers.mihenk.command[0], NODE);
   // OpenCode 1.x: mcp.<ad>, codemode yok; 2.x kaydi tasinir; kullanicinin oteki kaydi yine korunur.
   kur(h, { araclar: ['opencode'], opencodeSurumu: '1.0.150' });
