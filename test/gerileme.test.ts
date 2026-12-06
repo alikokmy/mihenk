@@ -136,3 +136,19 @@ test('olcume dayali oneri: butun testler listenin buyuk payini yiyorsa daha hizl
   await listeyiYurut({ kok: kok2, liste: liste('temiz'), saklama: 'yok', ajanlar: AJANLAR, korunanDizinler: [], yaz: (s) => satirlar2.push(s), denemeSiniri: 1, gerilemeOneriEsigi: { enAzMs: 60_000, oran: 0.3 } });
   assert.ok(!satirlar2.some((s) => /^ONERI:/.test(s)), 'esigin altinda oneri yok');
 });
+
+test('(2026-12-06) butun testler komutu hic baslayamazsa "kaliyor" denmez; calistirilamadigi ve nedeni yazilir', async () => {
+  const kok = mkdtempSync(join(tmpdir(), 'mihenk-gerileme-yok-'));
+  const bos = mkdtempSync(join(tmpdir(), 'mihenk-gerileme-yol-'));
+  const satirlar: string[] = [];
+  const eski = process.env.PATH;
+  process.env.PATH = bos;
+  try {
+    await listeyiYurut({ kok, liste: { gerileme_komutu: 'npm test', isler: [] }, saklama: 'yok', ajanlar: {}, korunanDizinler: [], yaz: (s) => satirlar.push(s) });
+  } finally {
+    process.env.PATH = eski;
+  }
+  const metin = satirlar.join('\n');
+  assert.match(metin, /"npm test" calistirilamadi/);
+  assert.doesNotMatch(metin, /liste baslamadan da kaliyor/);
+});

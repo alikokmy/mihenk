@@ -105,6 +105,7 @@ export const METINLER = {
   liste_saklama: { tr: 'Is listesinde "saklama" su degerlerden biri olmali: {gecerli}.', en: '"saklama" in the job list must be one of: {gecerli}.' },
   gerileme_yok_komut: { tr: 'Gerileme denetimi yok: listede "gerileme_komutu" yazili degil ve projede test betigi bulunamadi.', en: 'No regression check: the list has no "gerileme_komutu" and the project has no test script.' },
   gerileme_yok_izin: { tr: 'Gerileme denetimi yok: "{komut}" calistirilamaz ({hata}).', en: 'No regression check: "{komut}" cannot be run ({hata}).' },
+  gerileme_baslamadi: { tr: 'Gerileme denetimi yok: "{komut}" calistirilamadi ({hata}). Isler yine de denetlenir; yalniz butun testlerin bozulup bozulmadigina bakilmaz.', en: 'No regression check: "{komut}" could not be run ({hata}). Jobs are still checked; only whether the whole test suite broke is not.' },
   gerileme_yok_taban: { tr: 'Gerileme denetimi yok: "{komut}" liste baslamadan da kaliyor ({dosya}); onceden kalan testler varken gerileme ayirt edilemez.', en: 'No regression check: "{komut}" already fails before the list starts ({dosya}); regressions cannot be told apart from earlier failures.' },
   gerileme_taban: { tr: 'Gerileme tabani: "{komut}" liste baslamadan geciyor; {ne} yeniden kosulacak.', en: 'Regression baseline: "{komut}" passes before the list starts; it will run again {ne}.' },
   gerileme_ne_her_iste: { tr: 'her iste', en: 'for every job' },

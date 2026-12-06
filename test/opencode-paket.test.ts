@@ -18,6 +18,7 @@ test('KABUL OpenCode\'lu paket: klasor, ad, KURULUM notu; paketteki mihenk OpenC
   assert.ok(existsSync(join(p.klasor, 'opencode', 'opencode.exe')));
   assert.equal(readFileSync(join(p.klasor, 'opencode', 'LICENSE'), 'utf8'), 'MIT License');
   assert.match(readFileSync(join(p.klasor, 'KURULUM.txt'), 'utf8'), /OpenCode da bu pakette/);
+  if (existsSync(join(process.execPath, '..', 'node_modules', 'npm'))) assert.ok(existsSync(join(p.klasor, 'node', 'npm.cmd')) && existsSync(join(p.klasor, 'node', 'node_modules', 'npm', 'bin', 'npm-cli.js')), 'npm pakette');
   const bos = mkdtempSync(join(tmpdir(), 'mihenk-oc-bosyerel-'));
   mkdirSync(join(bos, 'yol'));
   const node = join(p.klasor, 'node', process.platform === 'win32' ? 'node.exe' : 'node');

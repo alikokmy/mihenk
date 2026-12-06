@@ -56,6 +56,16 @@ export function paketle(cikis: string, o: { zip?: boolean; depo?: string; openco
   cpSync(process.execPath, join(klasor, 'node', process.platform === 'win32' ? 'node.exe' : 'node'));
   const nodeLisans = join(dirname(process.execPath), 'LICENSE');
   if (existsSync(nodeLisans)) cpSync(nodeLisans, join(klasor, 'node', 'LICENSE'));
+  // npm (2026-12-06): Node kurulu olmayan bilgisayarda projenin "npm test"i (butun testler denetimi) ve ajanin npm komutlari icin.
+  // Node kurulumunun kendi npm'i ve kisayollari; Node'un klasoru PATH'e eklendiginde (node-yolu) "npm" bulunur.
+  const npmKaynak = join(dirname(process.execPath), 'node_modules', 'npm');
+  if (existsSync(npmKaynak)) {
+    cpSync(npmKaynak, join(klasor, 'node', 'node_modules', 'npm'), { recursive: true });
+    for (const k of ['npm.cmd', 'npx.cmd', 'npm', 'npx']) {
+      const y = join(dirname(process.execPath), k);
+      if (existsSync(y)) cpSync(y, join(klasor, 'node', k));
+    }
+  }
 
   // 2. mihenk: derlenmis kod (testler haric), yontem paketi, belgeler.
   const app = join(klasor, 'app');

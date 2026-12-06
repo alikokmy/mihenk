@@ -398,7 +398,7 @@ async function gerilemeTabani(kok: string, liste: IsListesi, kip: SaklamaKipi, d
     return null;
   }
   const zamanAsimiMs = (liste.gerileme_zaman_asimi_sn ?? 600) * 1000;
-  const kos = async (ad: string, sonZamanMs = listeSonu): Promise<{ gecti: boolean; ozet: string; dosya: string; sureMs: number }> => {
+  const kos = async (ad: string, sonZamanMs = listeSonu): Promise<{ gecti: boolean; ozet: string; dosya: string; sureMs: number; baslatmaHatasi?: string }> => {
     const dosya = projeYolu(kok, `.mihenk/ciktilar/gerileme-${ad}.txt`, 'dosya');
     const k = await komutuCalistir(parcalar, { cwd: kok, zamanAsimiMs, sonZamanMs, ciktiDosyasi: dosya });
     let ham = '';
@@ -407,11 +407,12 @@ async function gerilemeTabani(kok: string, liste: IsListesi, kip: SaklamaKipi, d
     } catch {
       ham = k.baslatma_hatasi ?? '';
     }
-    return { gecti: gectiMi(k), ozet: kisalt(ham.trim(), 800).metin, dosya: goreli(kok, dosya), sureMs: k.sure_ms };
+    return { gecti: gectiMi(k), ozet: kisalt(ham.trim(), 800).metin, dosya: goreli(kok, dosya), sureMs: k.sure_ms, baslatmaHatasi: k.baslatma_hatasi };
   };
   const taban = await kos('taban');
   if (!taban.gecti) {
-    yaz(t('gerileme_yok_taban', { komut, dosya: taban.dosya }));
+    // Komut hic baslamadiysa (program yok) "kaliyor" denmez; neden soylenir (2026-12-06: Node'suz bilgisayarda npm yoktu).
+    yaz(taban.baslatmaHatasi ? t('gerileme_baslamadi', { komut, hata: taban.baslatmaHatasi }) : t('gerileme_yok_taban', { komut, dosya: taban.dosya }));
     return null;
   }
   const ne = t(kipi === 'her_iste' ? 'gerileme_ne_her_iste' : kipi === 'liste_sonunda' ? 'gerileme_ne_liste_sonunda' : 'gerileme_ne_gonderirken');
