@@ -1776,3 +1776,17 @@ ile uyumlu. Uçtan uca: komutlu ve komutsuz (önce test) iş 2/2 geçti, 123 sn;
   `npm test` 340/340.
 - **Olumsuz not:** `kapi.jsonl`'e "bölünmüş" etiketi eklenmedi; geçitler ayrı ayrı zaten yazılıyor. Aynı dosyanın içindeki satırları
   bölmek (`git add -p`) etkileşimli olduğu için ajanlara kapalı; bu mihenk'in çözebileceği bir sorun değil.
+
+## Aşama 69 sonucu: üst iş ilişkisi (2026-12-11)
+
+- **Kaynak:** izlek ajanının geri bildirimi (e). Ana ajanın ücretsiz ajanlara verdiği işlerden doğan kayıtların ilişkisi yalnız
+  notlardaydı.
+- **Değişiklik:**
+  - `is_ac` isteğe bağlı `ust_is` (is_id) alır. Olmayan bir kayıt verilirse `KAYIT_YOK` ile reddeder. Eski defterlere sütun
+    açılışta eklenir.
+  - Tek işin raporu `alt_isler` listesini (id, durum, açan istemci, ajan, soru) taşır.
+- **Kanıt:** `test/mcp.test.ts` (iki istemci): alt kayıt bağlandı; raporda alt iş ve istemcisi görünüyor; olmayan üst iş
+  reddedildi. `npm test` 341/341.
+- **Yan etki:** araç tanımı büyüdü. Ölçülmüş sabit `MCP_ARAC_TANIMI_KARAKTER` 5524'ten 6334'e çıktı; kayıt testi bunu yakaladı ve
+  yeniden ölçüldü.
+- **Olumsuz not:** pencerede ağaç görünümü yapılmadı; ilişki rapor ve defter dökümünde görünüyor.

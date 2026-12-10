@@ -129,9 +129,9 @@ export const SABITLER: readonly Sabit[] = [
     tetik: 'Ajanin kesilen donusten sonra dosyayi okumak zorunda kaldigi oran olculur; cok sik ise sinir yukseltilir.',
   },
   {
-    ad: 'MCP_ARAC_TANIMI_KARAKTER', dosya: 'ayar-cli.ts', deger: '5524', tur: 'olcum',
+    ad: 'MCP_ARAC_TANIMI_KARAKTER', dosya: 'ayar-cli.ts', deger: '6334', tur: 'olcum',
     sebep: 'Defter sunucusunun bes aracinin tanimi tools/list yanitinda kac karakter tutuyor; ayar ekrani baglam maliyetini gosterir.',
-    baglam: '2026-12-06 olcumu; arac aciklamalari degismedikce gecerli.',
+    baglam: '2026-12-11 yeniden olcumu (is_ac etiket ve ust_is eklendi; once 5524); arac aciklamalari degismedikce gecerli.',
     tetik: 'test/ayar.test.ts gercek sunucudan olcer ve %10 icinde uyusmasini ister; arac aciklamalari degisince yeniden olculur.',
   },
   {

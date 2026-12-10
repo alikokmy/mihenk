@@ -118,6 +118,7 @@ export function sunucuKur(defter: Defter, kodDizini = dirname(fileURLToPath(impo
         vites: z.enum(['kesif', 'hukum']).optional().describe('hukum (varsayilan): tam yontem, dogrulama komutu zorunlu. kesif: hafif kayit (soru, beklenti, yanlissa); komut istege bagli; komutsuz kesif "gecti" diye kapanmaz ve oneride basari sayilmaz.'),
         aile: z.string().optional().describe('Is ailesi adi: birbirine bagli isler (ayni kok neden, birbirini gerektiren parcalar) tek aile olarak birlikte yapilir. Verilirse bolme_plani zorunlu.'),
         bolme_plani: z.string().optional().describe('Aile isi icin: sonuc kotu cikarsa aileyi hangi iki parcaya bolersiniz.'),
+        ust_is: z.number().int().optional().describe('Bu isi doguran ust isin is_id numarasi: baska bir ajanin size verdigi isin kaydini aciyorsaniz onu yazin (alt ajan, ucretsiz ajan).'),
         etiket: z.string().optional().describe('Is listesindeki (mihenk-isler.json) isin kimligi; liste isini yapiyorsaniz verin. Kapi isi bununla kapanmis sayar.'),
         zorluk: z.enum(['kolay', 'orta', 'zor']).optional().describe('Isin zorlugu, durust tahmin: kolay, orta ya da zor. Oneri hesabi ajanlari ayni zorluk karisiminda karsilastirir.'),
       }),

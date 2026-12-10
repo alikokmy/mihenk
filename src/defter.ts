@@ -137,6 +137,8 @@ export interface IsGirdisi {
   /** Is ailesi (Asama 33): birbirine bagli isler tek aile olarak yapilir; aile adi verilirse bolme plani zorunludur. */
   aile?: string;
   bolme_plani?: string;
+  /** Bu kaydi doguran ust is (Asama 69): ana ajanin verdigi isten acilan alt ajan kaydi. */
+  ust_is?: number;
 }
 
 export type Zorluk = 'kolay' | 'orta' | 'zor';
@@ -173,6 +175,16 @@ export interface IsKaydi {
   baslangic_dogrulama?: number | null;
   /** Bekcilerin "gecti" kapanisina dustugu notlar (JSON dizi) ya da null. */
   supheler?: string | null;
+  /** Ust is (Asama 69); yoksa null. */
+  ust_is?: number | null;
+}
+
+export interface AltIs {
+  id: number;
+  durum: Durum;
+  istemci: string | null;
+  ajan: string;
+  soru: string;
 }
 
 export interface KanitKaydi {
@@ -338,6 +350,8 @@ export interface Rapor {
   kanitlar?: KanitKaydi[];
   kararlar?: KararKaydi[];
   kullanimlar?: KullanimKaydi[];
+  /** Bu isten acilan alt isler (Asama 69). */
+  alt_isler?: AltIs[];
   isler?: Array<Pick<IsKaydi, 'id' | 'tur' | 'durum' | 'ajan' | 'model' | 'deneme_sayisi'> & { soru: string; sure_sn: number | null; maliyet_usd: number | null; supheli: boolean }>;
 }
 
@@ -532,7 +546,7 @@ export class Defter {
     }
     this.db.exec("UPDATE kararlar SET kisit_turu = 'gecici' WHERE kisit_ekler = 1 AND kisit_turu IS NULL");
     const sutunlar = this.db.prepare('PRAGMA table_info(isler)').all() as Array<{ name: string }>;
-    for (const [ad, tur] of [['etiket', 'TEXT'], ['testler_ozeti', 'TEXT'], ['baslangic_dogrulama', 'INTEGER'], ['supheler', 'TEXT'], ['zorluk', 'TEXT'], ['aile', 'TEXT'], ['bolme_plani', 'TEXT'], ['vites', 'TEXT'], ['bilgi_komutu', 'TEXT'], ['bilgi_notu', 'TEXT'], ['mihenk_surumu', 'TEXT'], ['hukum_yapisi', 'INTEGER']] as const) {
+    for (const [ad, tur] of [['etiket', 'TEXT'], ['testler_ozeti', 'TEXT'], ['baslangic_dogrulama', 'INTEGER'], ['supheler', 'TEXT'], ['zorluk', 'TEXT'], ['aile', 'TEXT'], ['bolme_plani', 'TEXT'], ['vites', 'TEXT'], ['bilgi_komutu', 'TEXT'], ['bilgi_notu', 'TEXT'], ['mihenk_surumu', 'TEXT'], ['hukum_yapisi', 'INTEGER'], ['ust_is', 'INTEGER']] as const) {
       if (sutunlar.some((s) => s.name === ad)) continue;
       try {
         this.db.exec(`ALTER TABLE isler ADD COLUMN ${ad} ${tur}`);
@@ -597,6 +611,11 @@ export class Defter {
       if (zorluk !== null && !ZORLUKLAR.includes(zorluk)) {
         throw new Ret('GECERSIZ_DEGER', `zorluk kolay, orta ya da zor olmalidir; gelen: ${JSON.stringify(zorluk)}.`);
       }
+      // Ust is (Asama 69): var olan bir kayit olmali.
+      const ustIs = g.ust_is === undefined || g.ust_is === null ? null : g.ust_is;
+      if (ustIs !== null && (!Number.isInteger(ustIs) || !this.db.prepare('SELECT 1 FROM isler WHERE id = ?').get(ustIs))) {
+        throw new Ret('KAYIT_YOK', `ust_is ${JSON.stringify(ustIs)} defterde yok: ust is var olan bir is_id olmalidir.`);
+      }
       const zamanAsimi = g.zaman_asimi_sn ?? this.ayarlar.zaman_asimi_sn;
       if (!Number.isInteger(zamanAsimi) || zamanAsimi < 1 || zamanAsimi > this.ayarlar.en_fazla_zaman_asimi_sn) {
         // Asama 66 (izlek): tavan bir ayardir; hata nerede degistigini soyler.
@@ -605,11 +624,11 @@ export class Defter {
       }
       const sonuc = this.db
         .prepare(
-          `INSERT INTO isler (tur, soru, beklenti, yanlissa, dogrulama_komutu, zaman_asimi_sn, ajan, model, istemci, etiket, zorluk, aile, bolme_plani, vites, bilgi_komutu, baslangic, testler_ozeti, mihenk_surumu, hukum_yapisi)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO isler (tur, soru, beklenti, yanlissa, dogrulama_komutu, zaman_asimi_sn, ajan, model, istemci, etiket, zorluk, aile, bolme_plani, vites, bilgi_komutu, baslangic, testler_ozeti, mihenk_surumu, hukum_yapisi, ust_is)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .run(tur, soru, beklenti, yanlissa, komut, zamanAsimi, ajan, model, g.istemci ?? null, etiket, zorluk, aile, bolmePlani, vites, bilgiKomutu, new Date().toISOString(),
-          this.ozellikler.bekci_test_kurcalama === false ? null : JSON.stringify(testOzeti(this.kok)), MIHENK_SURUMU, HUKUM_YAPISI);
+          this.ozellikler.bekci_test_kurcalama === false ? null : JSON.stringify(testOzeti(this.kok)), MIHENK_SURUMU, HUKUM_YAPISI, ustIs);
       const is = this.isGetir(Number(sonuc.lastInsertRowid));
       this.fotograf(is.id, 'bas');
       this.dokumYaz();
@@ -890,6 +909,8 @@ ${ham}`;
           ozet, kullanim,
           is: { ...disaAcik(is), sure_sn: sureSn(is), kullanim_toplami: this.kullanimToplami(is.id) },
           kanitlar: this.kanitlar(is.id), kararlar: this.kararlar(is.id), kullanimlar: this.kullanimlar(is.id),
+          // Alt isler (Asama 69): bu isten acilan kayitlar, acan istemciyle.
+          alt_isler: this.db.prepare('SELECT id, durum, istemci, ajan, soru FROM isler WHERE ust_is = ? ORDER BY id').all(is.id) as unknown as AltIs[],
         };
       }
       if (g.durum !== undefined && !DURUMLAR.includes(g.durum)) {

@@ -14,7 +14,7 @@ import { kur } from './kur.js';
  * Defter sunucusunun bes aracinin tanimi (ad, aciklama, girdi semasi) tools/list yanitinda kac karakter tutuyor.
  * Olculur, tahmin edilmez: test/ayar.test.ts gercek sunucudan olcup bu degerle %10 icinde uyustugunu denetler.
  */
-export const MCP_ARAC_TANIMI_KARAKTER = 5524; // 2026-12-06 olcumu (MCP listTools donusu)
+export const MCP_ARAC_TANIMI_KARAKTER = 6334; // 2026-12-11 olcumu (MCP listTools donusu; is_ac etiket ve ust_is eklendi)
 
 export interface BaglamYuku {
   yontem_metni: number;

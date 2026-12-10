@@ -235,3 +235,24 @@ test('KABUL kod diskte degisince defter donusu "oturumu yeniden acin" uyarisi ta
     defter.kapat();
   }
 });
+
+// Asama 69 (izlek geri bildirimi e): alt ajanin kaydi, onu doguran ust ise baglanir; rapor alt isleri acan istemciyle gosterir.
+test('KABUL ust is: alt kayit ust_is ile baglanir, rapor alt isleri istemcisiyle gosterir; olmayan ust is reddedilir', async () => {
+  const kok = kokKur();
+  const ana = await baglan('ana-ajan', kok);
+  const alt = await baglan('ucretsiz-ajan', kok);
+  try {
+    const ust = JSON.parse((await cagir(ana, 'is_ac', kayit())).metin) as { is_id: number };
+    const a = await cagir(alt, 'is_ac', kayit({ soru: 'Alt is', ust_is: ust.is_id }));
+    assert.equal(a.hata, false, a.metin);
+    const r = await cagir(ana, 'rapor', { is_id: ust.is_id });
+    assert.match(r.metin, /"alt_isler"/);
+    assert.match(r.metin, /"istemci":\s*"ucretsiz-ajan/);
+    const yok = await cagir(alt, 'is_ac', kayit({ soru: 'Yetim', ust_is: 999 }));
+    assert.equal(yok.hata, true);
+    assert.match(yok.metin, /KAYIT_YOK/);
+  } finally {
+    await ana.close();
+    await alt.close();
+  }
+});
