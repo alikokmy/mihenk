@@ -15,3 +15,6 @@ verified together. Splitting them only produces broken intermediate states.
   If you change an existing test while doing the work, the pass is marked suspicious. Change the check in its own task first. [K11]
 - Do not mix a refactor with a behaviour change in the same task.
 - Unrelated problems you notice go on the list as follow-ups. Do not fix them inside this task.
+- One closed record may cover several commits (for example the expectation commit and the behaviour commit of one family). The gate
+  accepts each commit as long as the files are still in the evidenced state. To split, stage file by file (`git add <file>`); if you
+  must take a change out temporarily, put it back exactly as it was. Any new edit after the record closed needs a new record.

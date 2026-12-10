@@ -1762,3 +1762,17 @@ ile uyumlu. Uçtan uca: komutlu ve komutsuz (önce test) iş 2/2 geçti, 123 sn;
   Planın ikinci seçeneği (`hukum_yenile` kısa yolu) gerekmedi.
 - **Kanıt:** `test/kapi.test.ts` yeni test: HEAD'e dönen dosya sayılmadı, HEAD'den farklı kalan sayıldı. Ters denetim: filtre
   kaldırılınca test kırmızı. `npm test` 339/339.
+
+## Aşama 68 sonucu: tek kayıt, bölünmüş commit (2026-12-11)
+
+- **Kaynak:** izlek ajanının geri bildirimi (b). Beklenti commit'iyle davranış commit'ini ayırırken aynı kanıtı iki commit'e
+  bağlamak elle yapılıyordu.
+- **Ölçüm (önce test):** kapı bunu zaten destekliyor. Kanıtlı geçitte değişen dosyaların özeti yenilendiği için ikinci commit de
+  geçiyor. Geçici olarak geri alınıp aynı içerikle geri konan dosya yeni kanıt istemiyor; farklı içerikle değişen dosya istiyor.
+  Kod değişmedi.
+- **Değişiklik:** `mihenk-is-ailesi` skill'ine bu yazıldı: tek kayıt birkaç commit'i kapsayabilir, dosya dosya `git add` yapılır,
+  geçici çıkarılan değişiklik aynen geri konur.
+- **Kanıt:** `test/kapi.test.ts` yeni test (iki ardışık commit, tek kayıt; farklı içerikli üçüncü değişiklik reddedilir).
+  `npm test` 340/340.
+- **Olumsuz not:** `kapi.jsonl`'e "bölünmüş" etiketi eklenmedi; geçitler ayrı ayrı zaten yazılıyor. Aynı dosyanın içindeki satırları
+  bölmek (`git add -p`) etkileşimli olduğu için ajanlara kapalı; bu mihenk'in çözebileceği bir sorun değil.

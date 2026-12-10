@@ -209,3 +209,30 @@ test('KABUL HEAD\'e geri alinan dosya degisiklik sayilmaz; HEAD\'den farkli kala
   const k = kapiDenetimi(kok, 'o1', 'claude', 'bitir');
   assert.deepEqual(k.degisen, ['kalir.js']);
 });
+
+// Asama 68 (izlek geri bildirimi b): tek kanitli is ailesi birden cok commit'e bolunebilir (beklenti commit'i ayri, davranis commit'i
+// ayri). Bolerken dosyayi gecici geri alip yeniden uygulamak, kanitli icerige donuldugu surece yeni kayit istemez.
+test('KABUL tek kayit, bolunmus commit: ikinci commit de gecer; kanitli icerige geri donen dosya yeni kanit istemez', async () => {
+  const kok = proje();
+  const git = (...a: string[]) => spawnSync('git', a, { cwd: kok, windowsHide: true });
+  oturumBaslat(kok, 'o1', 'claude', gecmis());
+  writeFileSync(join(kok, 'beklenti.js'), 'module.exports = "test";');
+  writeFileSync(join(kok, 'davranis.js'), 'module.exports = "kod";');
+  const defter = new Defter(kok);
+  const is = defter.isAc(girdi('node gecer.js'));
+  await defter.hukumVer({ is_id: is.id });
+  defter.kapat();
+  // 1. commit: yalniz beklenti; davranis gecici olarak geri alinir (dosya silinir), sonra ayni icerikle geri konur.
+  git('add', 'beklenti.js');
+  assert.equal(kapiDenetimi(kok, 'o1', 'claude', 'commit').izin, true);
+  git('commit', '-q', '-m', 'beklenti');
+  await new Promise((r) => setTimeout(r, 20));
+  writeFileSync(join(kok, 'davranis.js'), 'module.exports = "kod";');
+  git('add', 'davranis.js');
+  const k = kapiDenetimi(kok, 'o1', 'claude', 'commit');
+  assert.equal(k.izin, true, k.neden);
+  // Kanitli icerikten farkli yeni degisiklik ise yine kanit ister.
+  await new Promise((r) => setTimeout(r, 20));
+  writeFileSync(join(kok, 'davranis.js'), 'module.exports = "baska";');
+  assert.equal(kapiDenetimi(kok, 'o1', 'claude', 'commit').izin, false);
+});
