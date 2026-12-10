@@ -280,7 +280,52 @@ export function kabukParcalari(komut: string): string[] {
   let ic = komut.trim();
   const sarmal = /^"?[^"\s]*?(powershell|pwsh|cmd|bash|sh)(\.exe)?"?\s+(-NoProfile\s+|-NoLogo\s+)*(-Command|-c|-lc|\/c|\/C)\s+([\s\S]*)$/i.exec(ic);
   if (sarmal) ic = sarmal[5]!.trim().replace(/^"([\s\S]*)"$/, '$1').replace(/^'([\s\S]*)'$/, '$1');
-  return ic.split(/;|&&|\|\||\||\r?\n/).map((p) => p.trim()).filter(Boolean);
+  return tirnakDisiBol(ic);
+}
+
+/** Her ; && || | ve satir sonundan boler (tirnaga bakmaz). */
+const herYerdenBol = (ic: string): string[] => ic.split(/;|&&|\|\||\||\r?\n/).map((p) => p.trim()).filter(Boolean);
+
+/** Tirnak icini bolmeden boler (Asama 58: kapsula verilen "sh -c '... && ...'" tek parcadir). Tirnak kapanmamissa her yerden. */
+function tirnakDisiBol(ic: string): string[] {
+  const parcalar: string[] = [];
+  let simdiki = '';
+  let tirnak: string | null = null;
+  for (let i = 0; i < ic.length; i++) {
+    const c = ic[i]!;
+    if (tirnak) {
+      if (c === tirnak) tirnak = null;
+      simdiki += c;
+    } else if (c === '"' || c === "'") {
+      tirnak = c;
+      simdiki += c;
+    } else if (ic.startsWith('&&', i) || ic.startsWith('||', i)) {
+      parcalar.push(simdiki);
+      simdiki = '';
+      i++;
+    } else if (c === ';' || c === '|' || c === '\n' || c === '\r') {
+      parcalar.push(simdiki);
+      simdiki = '';
+    } else {
+      simdiki += c;
+    }
+  }
+  if (tirnak) return herYerdenBol(ic);
+  parcalar.push(simdiki);
+  return parcalar.map((p) => p.trim()).filter(Boolean);
+}
+
+/**
+ * Kapsul komutu (docker / podman / nerdctl): icindeki komut bilgisayarda degil kapsulde calisir (Asama 58). Bilgisayar yolu
+ * baglaniyorsa (-v, --volume, --mount) kapsuldeki silme bilgisayardaki dosyayi silebilir: "bagli".
+ */
+/** Yikici bekcinin baktigi programlar (kapsul icinde aranirken). */
+const YIKICI_PROGRAM = /^(rm|remove-item|ri|rmdir|rd|del|erase|git|format|mkfs(\.\w+)?|diskpart)$/i;
+
+function kapsulKomutu(k: string[]): 'yok' | 'bagsiz' | 'bagli' {
+  const ad = (k[0] ?? '').toLowerCase().replace(/\.exe$/, '');
+  if (!/^(docker|podman|nerdctl)$/.test(ad)) return 'yok';
+  return k.some((x) => /^(-v|--volume|--mount)(=|$)/.test(x)) ? 'bagli' : 'bagsiz';
 }
 
 /** Tirnaklari gozeterek kelimelere ayirir. */
@@ -293,7 +338,27 @@ function kelimeler(p: string): string[] {
  * Proje icinde silmek (or. rm -rf dist) serbesttir. Hedefi dogrulanamayan (degiskenli) silme reddedilir. Neden ya da null doner.
  */
 export function yikiciKomut(komut: string, kok: string): string | null {
-  for (const p of kabukParcalari(komut)) {
+  for (const parca of kabukParcalari(komut)) {
+    // Kapsul (Asama 58): yol baglamayan kapsuldeki silme reddedilmez; yol bagliysa icindeki her komut eski kuralla denetlenir
+    // (guvenlik tavani gevsetilmez: kapsul yolu bilgisayar yoluna cevrilemez, ihtiyatli taraf secilir).
+    const kapsul = kapsulKomutu(kelimeler(parca));
+    if (kapsul === 'bagsiz') continue;
+    // Yol bagli kapsulde her alt komut, kapsul onekinden (docker run ... sh -c) sonraki ilk yikici programdan itibaren denetlenir.
+    const altlar = kapsul !== 'bagli' ? [parca] : herYerdenBol(parca).map((x) => {
+      const k = kelimeler(x.replace(/["']/g, ' '));
+      const i = k.findIndex((w) => YIKICI_PROGRAM.test(w.replace(/\.exe$/i, '')));
+      return i < 0 ? '' : k.slice(i).join(' ');
+    }).filter(Boolean);
+    for (const p of altlar) {
+      const neden = parcaDenetle(p, kok);
+      if (neden) return neden;
+    }
+  }
+  return null;
+}
+
+function parcaDenetle(p: string, kok: string): string | null {
+  {
     const k = kelimeler(p);
     const ad = (k[0] ?? '').toLowerCase().replace(/\.exe$/, '');
     if (ad === 'git') {
@@ -301,18 +366,18 @@ export function yikiciKomut(komut: string, kok: string): string | null {
       if (alt === 'reset' && k.includes('--hard')) return 'git reset --hard kaydedilmemis degisiklikleri geri donussuz siler';
       if (alt === 'push' && k.some((x) => x === '--force' || x === '-f' || /^-[a-zA-Z]*f[a-zA-Z]*$/.test(x) && !x.startsWith('--'))) return 'git push --force uzak deponun gecmisini ezer (--force-with-lease kullanin)';
       if (alt === 'clean' && k.some((x) => /^-[a-zA-Z]*f/.test(x)) && k.some((x) => /^-[a-zA-Z]*d|^-[a-zA-Z]*x/.test(x))) return 'git clean -fd izlenmeyen dosyalari geri donussuz siler';
-      continue;
+      return null;
     }
     if (/^(format|mkfs(\.\w+)?|diskpart)$/.test(ad)) return `${ad} disk bicimler`;
     let hedefler: string[] | null = null;
     if (ad === 'rm' || ad === 'remove-item' || ad === 'ri' || ad === 'rmdir' || ad === 'rd' || ad === 'del' || ad === 'erase') {
       const bayrak = k.slice(1).filter((x) => x.startsWith('-') || x.startsWith('/')).map((x) => x.toLowerCase());
       const ozyineli = bayrak.some((x) => /^-[a-z]*r|^--recursive$|^-recurse$|^\/s$/.test(x));
-      if (!ozyineli) continue;
+      if (!ozyineli) return null;
       // Bayrak olmayan her kelime hedeftir (Remove-Item -Path X'teki X de).
       hedefler = k.slice(1).filter((x) => !x.startsWith('-') && !/^\/[a-z]$/i.test(x));
     }
-    if (!hedefler) continue;
+    if (!hedefler) return null;
     if (hedefler.length === 0) return `${ad}: silinecek hedef belirsiz`;
     for (const h of hedefler) {
       if (/[$%`]|^~/.test(h)) return `${ad} ${h}: hedef degiskenli ya da ev dizini; proje icinde oldugu dogrulanamiyor`;

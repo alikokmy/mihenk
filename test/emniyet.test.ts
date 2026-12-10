@@ -113,6 +113,25 @@ test('KABUL yikici komut: proje disini / kokunu silen ve gecmisi ezen komutlar r
   for (const k of serbest) assert.equal(yikiciKomut(k, kok), null, `serbest olmaliydi: ${k}`);
 });
 
+// Asama 58 (izlek kaydindaki yanlis alarm): kapsul icindeki silme bilgisayardaki silme degildir; tirnak icindeki && bolunmez. Kapsul
+// bilgisayar yolu bagliyorsa eski kural surer (guvenlik tavani gevsetilmez).
+test('KABUL yikici komut: yol baglamayan kapsuldeki silme serbest; yol bagli kapsulde ve tirnak disinda yine reddedilir', () => {
+  const kok = mkdtempSync(join(tmpdir(), 'mihenk-yikici-'));
+  const serbest = [
+    'docker run --rm python:3.12 sh -c "apt-get update && rm -rf /var/lib/apt/lists/*"',
+    "podman exec kutu bash -lc 'rm -rf /tmp/x && ls'",
+    'echo "a && rm -rf /" ; npm test',
+  ];
+  for (const k of serbest) assert.equal(yikiciKomut(k, kok), null, `serbest olmaliydi: ${k}`);
+  const red = [
+    'docker run --rm -v C:/:/c img sh -c "rm -rf /c"',
+    'docker run --volume=/:/kok img rm -rf /kok',
+    'docker run --rm img true && rm -rf /',
+    'echo "a && b" && rm -rf ..',
+  ];
+  for (const k of red) assert.ok(yikiciKomut(k, kok), `reddedilmeliydi: ${k}`);
+});
+
 test('KABUL yikici komut kancada reddedilir; surucu kipinde de; anahtar kapaliyken gecer', () => {
   const kok = mkdtempSync(join(tmpdir(), 'mihenk-yikici-kanca-'));
   const kos = (komut: string, env: Record<string, string> = {}): string =>

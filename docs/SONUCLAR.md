@@ -1636,3 +1636,19 @@ ile uyumlu. Uçtan uca: komutlu ve komutsuz (önce test) iş 2/2 geçti, 123 sn;
 - **Kanıt:** `test/kuyruk.test.ts` (6 test) ve `test/surucu.test.ts`'e 1 test; `npm test` 328/328.
 - **Olumsuz not:** izlek'teki Python kancası hâlâ yerinde. İzlek'te mihenk yeniden kurulup o kanca kaldırılınca iş iki kez
   denetlenmez. Bu izlek deposunun işi; burada yapılmadı.
+
+## Aşama 58 sonucu: kapsül içindeki silme yanlış alarmı (2026-12-11)
+
+- **Kaynak:** izlek'in kapı kaydında `rm /var/lib/apt/lists/*: proje kokunu ya da proje disini siler` engeli. Komut,
+  Docker kapsülünde çalışacak `docker run ... sh -c "apt-get update && rm -rf /var/lib/apt/lists/*"` idi.
+- **Kök neden:** bekçi komutu tırnağa bakmadan `&&` yerinden bölüyordu. Kapsüle verilen iç komut ayrı bir bilgisayar komutu
+  sanılıyordu.
+- **Değişiklik:**
+  - Tırnak içi bölünmez (tırnak kapanmamışsa eskisi gibi her yerden bölünür).
+  - docker / podman / nerdctl komutu bilgisayar yolu bağlamıyorsa (`-v`, `--volume`, `--mount` yoksa) içindeki silme reddedilmez.
+  - Yol bağlıysa içindeki her silme eski kuralla denetlenir. Kapsül yolu bilgisayar yoluna çevrilemediği için ihtiyatlı taraf
+    seçildi; güvenlik tavanı gevşetilmedi.
+- **Kanıt:** `test/emniyet.test.ts`'e yeni test: 3 serbest örnek (izlek'teki komut dahil), 4 red örneği (yol bağlı kapsül, tırnak
+  dışı silme). Eski red / serbest listesi değişmeden geçiyor. `npm test` 329/329.
+- **Olumsuz not:** yol bağlı kapsülde kapsül içi yolu silmek (ör. `-v E:/p:/w ... rm -rf /w/build`) hâlâ reddedilir. Bağlanan
+  yol eşlemesi çözülmüyor.
