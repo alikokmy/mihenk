@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { komutuCoz, komutuCalistir, VARSAYILAN_IZINLI } from '../src/dogrulama.js';
+import { komutuCoz, komutuCalistir, utf8Mi, VARSAYILAN_IZINLI } from '../src/dogrulama.js';
 import { Ret } from '../src/hata.js';
 import { kisalt } from '../src/sinir.js';
 
@@ -205,4 +205,26 @@ test('KABUL projede .venv varsa dogrulama o ortamin programini kosar (VIRTUAL_EN
   const metin = readFileSync(cikti, 'utf8');
   assert.match(metin, /SANAL/, 'projenin sanal ortamindaki python kosmali');
   assert.ok(metin.includes('.venv'), 'VIRTUAL_ENV ortamin klasorunu gostermeli');
+});
+
+// Asama 63 (izlek #17): Python ciktisi UTF-8'e zorlanir (kullanici tanimladiysa ezilmez); UTF-8 olmayan cikti ozette uyari tasir.
+test('KABUL dogrulama Python UTF-8 degiskenleriyle kosar; UTF-8 olmayan bayt dizisi tanınır', async () => {
+  const kok = gecici();
+  writeFileSync(join(kok, 'ortam.js'), 'console.log(process.env.PYTHONIOENCODING + " " + process.env.PYTHONUTF8);');
+  const cikti = join(kok, 'c.txt');
+  await komutuCalistir(komutuCoz('node ortam.js', VARSAYILAN_IZINLI), { cwd: kok, zamanAsimiMs: 30000, ciktiDosyasi: cikti });
+  assert.match(readFileSync(cikti, 'utf8'), /utf-8 1/);
+  assert.equal(utf8Mi(Buffer.from('çağrısında', 'utf8')), true);
+  assert.equal(utf8Mi(Buffer.from([0xe7, 0x61, 0xf0, 0x72])), false, 'cp1254 "ça.r" UTF-8 degil');
+});
+
+test('KABUL UTF-8 olmayan dogrulama ciktisi hukum ozetinde uyari tasir', async () => {
+  const { Defter } = await import('../src/defter.js');
+  const kok = gecici();
+  writeFileSync(join(kok, 'bozuk.js'), 'process.stdout.write(Buffer.from([0xe7, 0x61, 0xf0, 0x72, 0x0a]));');
+  const d = new Defter(kok);
+  const is = d.isAc({ tur: 'test', soru: 's', beklenti: 'b', yanlissa: 'y', dogrulama_komutu: 'node bozuk.js', ajan: 'a', model: 'm' });
+  const h = await d.hukumVer({ is_id: is.id });
+  d.kapat();
+  assert.match(h.dogrulama.cikti_ozeti, /cikti UTF-8 degil/);
 });

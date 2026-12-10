@@ -1709,3 +1709,15 @@ ile uyumlu. Uçtan uca: komutlu ve komutsuz (önce test) iş 2/2 geçti, 123 sn;
   `npm test` 333/333.
 - **Olumsuz not:** sorusu kelimesi kelimesine farklı yazılmış kayıt eşleşmez, yalnız uyarı alır. Benzerlikle eşleştirme yanlış
   işi kapatabileceği için yapılmadı.
+
+## Aşama 63 sonucu: doğrulama çıktısında Türkçe karakterler (2026-12-11)
+
+- **Kaynak:** izlek #17. `hukum_ver` özetinde harfler bozuktu. Kök neden (izlek #22): Python Windows'ta boruya cp1254 ile yazıyor.
+- **Değişiklik:**
+  - Doğrulama komutu `PYTHONIOENCODING=utf-8` ve `PYTHONUTF8=1` ile koşar. Kullanıcının ortamında tanımlıysa onlar ezilmez.
+  - Çıktı geçerli UTF-8 değilse özetin başına "cikti UTF-8 degil" uyarı satırı eklenir; bozuk harf sessizce kayda girmez.
+- **Kanıt:** `test/dogrulama.test.ts`'e 2 test eklendi:
+  - alt süreç iki değişkeni görüyor; cp1254 baytları UTF-8 sayılmıyor;
+  - gerçek `hukum_ver` özetinde uyarı satırı var.
+- `npm test` 335/335.
+- **Olumsuz not:** Python dışındaki programların (ör. eski Windows araçları) kod sayfası değiştirilmiyor, yalnız uyarı veriliyor.

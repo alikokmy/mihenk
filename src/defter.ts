@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
-import { gectiMi, komutuCalistir, komutuCoz, VARSAYILAN_IZINLI } from './dogrulama.js';
+import { gectiMi, komutuCalistir, komutuCoz, utf8Mi, VARSAYILAN_IZINLI } from './dogrulama.js';
 import type { SampiyonDegisimi, SampiyonKaydi } from './sampiyon.js';
 import { kurcalamaFarki, testOzeti, type TestDosyasi } from './bekci.js';
 import { fotografCek, fotograflariBuda, geriAlinanIsler, nesneOku } from './geri.js';
@@ -752,7 +752,11 @@ export class Defter {
       const gecti = gectiMi(kosu);
       let ham = '';
       try {
-        ham = readFileSync(kosu.cikti_dosyasi, 'utf8');
+        // Cikti UTF-8 degilse (Windows'ta eski kod sayfasi; Asama 63) ozet bunu soyler: bozuk harf sessizce kayda girmez.
+        const bayt = readFileSync(kosu.cikti_dosyasi);
+        ham = bayt.toString('utf8');
+        if (!utf8Mi(bayt)) ham = `[uyari: cikti UTF-8 degil (Windows kod sayfasi olabilir); harfler bozuk gorunebilir]
+${ham}`;
       } catch {
         ham = '';
       }

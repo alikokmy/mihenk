@@ -90,6 +90,16 @@ export interface KosuSonucu {
 }
 
 /** Tek olcut: cikis kodu 0, zaman asimi yok, surec gercekten baslamis. */
+/** Bayt dizisi gecerli UTF-8 mi (Asama 63). */
+export function utf8Mi(bayt: Uint8Array): boolean {
+  try {
+    new TextDecoder('utf-8', { fatal: true }).decode(bayt);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function gectiMi(s: KosuSonucu): boolean {
   return s.cikis_kodu === 0 && !s.zaman_asimi && !s.baslatma_hatasi;
 }
@@ -139,6 +149,9 @@ function baslat(k: CozulmusKomut, cwd: string): ChildProcess {
   const env: Record<string, string | undefined> = { ...process.env };
   delete env.NODE_TEST_CONTEXT;
   sanalOrtam(env, cwd);
+  // Python Windows'ta boruya eski kod sayfasiyla (cp1254) yazar; ozet bozulur (izlek #17, Asama 63). Kullanici tanimladiysa ezilmez.
+  env.PYTHONIOENCODING ??= 'utf-8';
+  env.PYTHONUTF8 ??= '1';
   const ortak = { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] as ['ignore', 'pipe', 'pipe'], windowsHide: true };
   if (process.platform !== 'win32') {
     return spawn(k.program, k.argumanlar, { ...ortak, detached: true });
