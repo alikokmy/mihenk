@@ -1696,3 +1696,16 @@ ile uyumlu. Uçtan uca: komutlu ve komutsuz (önce test) iş 2/2 geçti, 123 sn;
 - **Kanıt:** `test/emniyet.test.ts` yeni test: iki işlik liste, ikisi de Kilo'ya geçip "geçti"; deneme sayısı 1. Yedeksiz durumda
   gerekçe `kota: ucretsiz kota doldu` ve ölçüm 0. `npm test` 332/332.
 - **Olumsuz not:** gerçek OpenCode hata satırı izlek kaydından alınan adlarla taklit edildi; gerçek kota dolumuyla denenmedi.
+
+## Aşama 62 sonucu: kuyruk kimliği kendiliğinden eşleşir (2026-12-11)
+
+- **Kaynak:** izlek #19. Ücretsiz ajan, liste işinin kaydını etiketsiz ve "[kimlik]" öneksiz açtı. Kuyruk kuralı işi kapanmış
+  saymadı; ikinci bir kayıt (#21) açmak gerekti.
+- **Değişiklik:** `is_ac` etiketsiz çağrılırsa ve listede bekleyen iş varsa:
+  - soru bekleyen bir işin sorusuyla birebir aynıysa ya da "[kimlik]" ile başlıyorsa kayıt o işin kimliğini alır ve yanıtta
+    `etiket` döner;
+  - eşleşmezse yanıt `kuyruk_uyarisi` taşır (sıradaki işin kimliği ve etiketle açma önerisi).
+- **Kanıt:** `test/mcp.test.ts` (gerçek stdio sunucusu): aynı soru `k1` etiketini aldı; listede olmayan soru uyarı aldı.
+  `npm test` 333/333.
+- **Olumsuz not:** sorusu kelimesi kelimesine farklı yazılmış kayıt eşleşmez, yalnız uyarı alır. Benzerlikle eşleştirme yanlış
+  işi kapatabileceği için yapılmadı.

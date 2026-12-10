@@ -418,6 +418,22 @@ function kapaliKimlikler(kok: string, kimlikler: string[]): Set<string> {
   return kapali;
 }
 
+/** Is listesinde kapanmamis ve "insan" olmayan isler (liste yoksa ya da okunamazsa null). */
+export function kuyrukBekleyenler(kok: string): { bekleyen: Array<{ kimlik: string; soru: string }>; kapali: Set<string> } | null {
+  let isler: KuyrukIsi[];
+  try {
+    const ham = JSON.parse(readFileSync(join(kok, 'mihenk-isler.json'), 'utf8').replace(/^﻿/, '')) as unknown;
+    const liste = Array.isArray(ham) ? ham : (ham as { isler?: unknown })?.isler;
+    if (!Array.isArray(liste)) return null;
+    isler = liste.filter((x): x is KuyrukIsi => !!x && typeof x === 'object' && typeof (x as KuyrukIsi).soru === 'string');
+  } catch {
+    return null;
+  }
+  const adaylar = isler.filter((x) => x.insan !== true).map((x) => ({ kimlik: isKimligi(x), soru: x.soru }));
+  const kapali = kapaliKimlikler(kok, adaylar.map((x) => x.kimlik));
+  return { bekleyen: adaylar.filter((x) => !kapali.has(x.kimlik)), kapali };
+}
+
 /**
  * Kuyruk kurali (Asama 57; izlek'te dogdu, kullanici karari 2026-12-11, varsayilan acik): etkilesimli oturum, is listesinde
  * (mihenk-isler.json) kapanmamis ve "insan": true olmayan is varken turu bitiremez; siradaki is soylenir. "Is listesinde is varken
@@ -427,18 +443,9 @@ function kapaliKimlikler(kok: string, kimlikler: string[]): Set<string> {
 export function kuyrukDenetimi(kok: string, oturum: string, arac: string): KuyrukKarari {
   const izin = (neden: string): KuyrukKarari => ({ izin: true, neden, bekleyen: [] });
   if (ayarlariOku(kok).kuyruk_durmaz === false) return izin('kuyruk kurali kapali');
-  let isler: KuyrukIsi[];
-  try {
-    const ham = JSON.parse(readFileSync(join(kok, 'mihenk-isler.json'), 'utf8').replace(/^﻿/, '')) as unknown;
-    const liste = Array.isArray(ham) ? ham : (ham as { isler?: unknown })?.isler;
-    if (!Array.isArray(liste)) return izin('is listesi yok');
-    isler = liste.filter((x): x is KuyrukIsi => !!x && typeof x === 'object' && typeof (x as KuyrukIsi).soru === 'string');
-  } catch {
-    return izin('is listesi yok ya da okunamadi');
-  }
-  const adaylar = isler.filter((x) => x.insan !== true).map((x) => ({ kimlik: isKimligi(x), soru: x.soru }));
-  const kapali = kapaliKimlikler(kok, adaylar.map((x) => x.kimlik));
-  const bekleyen = adaylar.filter((x) => !kapali.has(x.kimlik));
+  const k = kuyrukBekleyenler(kok);
+  if (!k) return izin('is listesi yok ya da okunamadi');
+  const { bekleyen, kapali } = k;
   const durumYolu = join(dizin(kok), dosyaAdi(oturum).replace(/\.json$/, '.kuyruk.json'));
   if (bekleyen.length === 0) return izin('kuyrukta bekleyen is yok');
   let d = { ardisik: 0, kapali: 0 };

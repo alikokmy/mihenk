@@ -6,6 +6,7 @@ import { z } from 'zod';
 import type { Defter } from './defter.js';
 import { Ret } from './hata.js';
 import { kisalt } from './sinir.js';
+import { kuyrukBekleyenler } from './kapi.js';
 
 export const SURUM = '0.1.0';
 /** Her arac donusunun ust siniri (karakter). Fazlasi dosyaya yazilir, donuste ozet ve yol kalir (Ilke 2). */
@@ -103,12 +104,27 @@ export function sunucuKur(defter: Defter): McpServer {
     (g, ctx) =>
       calistir('is_ac', ctx, async () => {
         const kimlik = istemci(ctx);
-        const is = defter.isAc({ ...g, ...(kimlik ? { istemci: kimlik } : {}) });
+        // Kuyruk eslesmesi (Asama 62; izlek #19): etiketsiz kayit, listede bekleyen bir isin sorusuyla ayniysa (ya da "[kimlik]" ile
+        // basliyorsa) o isin kimligini alir; eslesmiyorsa ve listede bekleyen is varsa yanit uyari tasir.
+        let etiket = g.etiket;
+        let kuyrukUyarisi: string | undefined;
+        if (!etiket) {
+          const k = kuyrukBekleyenler(defter.kok);
+          if (k && k.bekleyen.length > 0) {
+            const soru = g.soru.trim();
+            const es = k.bekleyen.find((x) => x.soru.trim() === soru || soru.startsWith(`[${x.kimlik}]`));
+            if (es) etiket = es.kimlik;
+            else kuyrukUyarisi = `Bu kayit is listesindeki (mihenk-isler.json) hicbir isle eslesmedi; listede ${k.bekleyen.length} bekleyen is var (siradaki: [${k.bekleyen[0]!.kimlik}]). Liste isini yapiyorsaniz kaydi etiket ile acin, yoksa liste isi kapanmis sayilmaz.`;
+          }
+        }
+        const is = defter.isAc({ ...g, ...(etiket ? { etiket } : {}), ...(kimlik ? { istemci: kimlik } : {}) });
         // Bos kanit bekcisi: ajan dosyaya dokunmadan once dogrulama bir kez kosulur (yanit bu bitince doner).
         const b = await defter.baslangicDogrula(is.id);
         return {
           is_id: is.id, durum: is.durum, dogrulama_komutu: is.dogrulama_komutu, zaman_asimi_sn: is.zaman_asimi_sn,
           ...(b.kosuldu ? { baslangic_dogrulamasi: b.gecti ? 'GECTI (is baslamadan): bu komut yapacaginiz degisikligi olcmuyor olabilir; daha iyi bir dogrulama icin isi kaldi diye kapatip yeni kayit acin' : 'kaldi (beklenen)' } : {}),
+          ...(etiket && !g.etiket ? { etiket } : {}),
+          ...(kuyrukUyarisi ? { kuyruk_uyarisi: kuyrukUyarisi } : {}),
           mesaj: `Kayit acildi. Is bitince hukum_ver(is_id=${is.id}) cagirin; dogrulamayi sunucu kosar.`,
         };
       }),

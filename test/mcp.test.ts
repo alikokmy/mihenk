@@ -186,3 +186,24 @@ test('KABUL MIHENK_DEFTER=kapali oturumda is acilmaz (DEFTER_KAPALI); rapor okun
     await istemci.close();
   }
 });
+
+// Asama 62 (izlek #19): etiketsiz kayit, listede bekleyen isle sorusu ayniysa onun kimligini alir; eslesmiyorsa uyari tasir.
+test('KABUL is_ac kuyruk eslesmesi: ayni soru etiketlenir, eslesmeyen kayit uyari alir', async () => {
+  const kok = kokKur();
+  writeFileSync(join(kok, 'mihenk-isler.json'), JSON.stringify({ isler: [
+    { kimlik: 'k1', tur: 'ozellik', soru: 'Yeni uc nokta calisiyor mu?', beklenti: 'b', yanlissa: 'y', dogrulama_komutu: 'node gecer.js' },
+    { kimlik: 'k2', tur: 'ozellik', soru: 'Ikinci is', beklenti: 'b', yanlissa: 'y', dogrulama_komutu: 'node gecer.js' },
+  ] }));
+  const istemci = await baglan('kuyruk', kok);
+  try {
+    const es = await cagir(istemci, 'is_ac', kayit());
+    assert.equal(es.hata, false);
+    assert.match(es.metin, /"etiket":\s*"k1"/);
+    assert.doesNotMatch(es.metin, /kuyruk_uyarisi/);
+    const baska = await cagir(istemci, 'is_ac', kayit({ soru: 'Listede olmayan bir is' }));
+    assert.match(baska.metin, /kuyruk_uyarisi/);
+    assert.match(baska.metin, /siradaki: \[k1\]/);
+  } finally {
+    await istemci.close();
+  }
+});
