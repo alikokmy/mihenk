@@ -56,3 +56,17 @@ test('KABUL her kaydin turu, sebebi, baglami ve yeniden sinama tetigi var; olcul
     if (s.tur === 'guvenlik') assert.match(s.tetik, /gevsetilmez/, `${s.ad}: guvenlik tavani yeniden sinamayla gevsetilmez`);
   }
 });
+
+// Islev icinde sayisal varsayilan ya da sure siniri yazilmaz (Asama 56): adlandirilip ust duzeye cikar ve kayda girer. 0 ve 1 (bos /
+// birim) serbest; birim donusumleri (1_000_000 token, 3_600_000 ms) varsayilan degildir ve bu desene takilmaz.
+test('KABUL islev icinde adsiz sayisal varsayilan ya da sure siniri yok', () => {
+  const desen = /\?\?\s*\(?\s*(?![01]\b)\d|\b(timeout|zamanAsimiMs|zamanAsimiSn|requestTimeout|headersTimeout|enFazla|sureMs|denetimMs)\s*[:=]\s*\d|\b\d+\s*\*\s*60_000\b|\blimit = \d/;
+  const bulunan: string[] = [];
+  for (const dosya of readdirSync(KAYNAK).filter((d) => d.endsWith('.ts') && d !== 'sabitler.ts' && d !== 'pencere-sayfa.ts')) {
+    readFileSync(join(KAYNAK, dosya), 'utf8').split('\n').forEach((satir, i) => {
+      const kod = satir.replace(/\/\/.*$/, '');
+      if (!/^(export )?const [A-Z][A-Z0-9_]+/.test(kod) && desen.test(kod)) bulunan.push(`${dosya}:${i + 1}: ${kod.trim().slice(0, 90)}`);
+    });
+  }
+  assert.deepEqual(bulunan, [], 'adlandirilmamis varsayilan: ust duzey sabite cevirip src/sabitler.ts kaydina yazin');
+});
