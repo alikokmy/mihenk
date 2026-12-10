@@ -136,6 +136,23 @@ function adayDosyalar(kok: string): string[] {
   return adaylar.filter((yol) => !/^(\.mihenk|\.git|node_modules)(\/|$)/.test(yol));
 }
 
+/**
+ * Icerigi son commit'tekiyle (HEAD) ayni olan dosyalar (Asama 67; izlek #23): HEAD'de izlenen ve "git diff HEAD" listesinde olmayan.
+ * git'in satir sonu donusumu hesaba katilir. Git deposu degilse ya da git calismazsa bos kume.
+ */
+export function headleAyniDosyalar(kok: string, yollar: string[]): Set<string> {
+  const ayni = new Set<string>();
+  if (yollar.length === 0 || !gitKokuMu(kok)) return ayni;
+  const kos = (a: string[]) => spawnSync('git', [...a, '--', ...yollar], { cwd: kok, encoding: 'utf8', windowsHide: true, maxBuffer: 16 * 1024 * 1024 });
+  const izlenen = kos(['ls-tree', '-r', '--name-only', 'HEAD']);
+  const farkli = kos(['diff', '--name-only', 'HEAD']);
+  if (izlenen.status !== 0 || farkli.status !== 0) return ayni;
+  const satirlar = (m: string): string[] => m.split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+  const fark = new Set(satirlar(farkli.stdout));
+  for (const x of satirlar(izlenen.stdout)) if (!fark.has(x)) ayni.add(x);
+  return ayni;
+}
+
 /** Proje dosyalarindan `sonraMs`'den sonra tarihi degisenler (en yenisi basta). Git deposunda git'in yok saydiklari sayilmaz. */
 export function degisenDosyalar(kok: string, sonraMs: number): Array<{ yol: string; ms: number }> {
   const sonuc: Array<{ yol: string; ms: number }> = [];
@@ -182,9 +199,12 @@ export function kapiDenetimi(kok: string, oturum: string, arac: string, eylem: '
   // Tarihi yenilenenlerden yalniz icerigi oturum tabanindan farkli olanlar ve belge olmayanlar (Asama 54). Taban yoksa (eski surumde
   // baslamis oturum) tarih yeter.
   const taban = ozetOku(kok, oturum);
-  const degisen = degisenDosyalar(kok, baslangicMs)
+  const adayDegisen = degisenDosyalar(kok, baslangicMs)
     .filter((d) => !BELGE_DOSYASI.test(d.yol))
     .filter((d) => !taban || dosyaOzeti(kok, d.yol) !== (taban[d.yol] ?? null));
+  // Son commit'teki haliyle ayni dosya (git restore ile geri alinan; Asama 67) yeni is degildir, kanit istemez.
+  const headleAyni = headleAyniDosyalar(kok, adayDegisen.map((d) => d.yol));
+  const degisen = adayDegisen.filter((d) => !headleAyni.has(d.yol));
   const sonDegisiklik = degisen[0]?.ms ?? 0;
   const sonrakiKapanis = isler.some((i) => i.durum !== 'acik' && i.bitis !== null && Date.parse(i.bitis) >= sonDegisiklik);
 

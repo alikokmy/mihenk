@@ -1752,3 +1752,13 @@ ile uyumlu. Uçtan uca: komutlu ve komutsuz (önce test) iş 2/2 geçti, 123 sn;
 - **Kanıt:** `test/dogrulama.test.ts` yeni test: 3600 sn reddedilir ve hata ayarı adlandırır; ayar 7200'e çıkınca aynı kayıt
   açılır. `npm test` 338/338.
 - **Yapılmadı:** arka planda koşup sonradan hüküm verme. Ayrı iş; ihtiyaç ölçülünce planlanır.
+
+## Aşama 67 sonucu: son commit'e geri alınan dosya değişiklik sayılmaz (2026-12-11)
+
+- **Kaynak:** izlek #23. Oturumdan önce değişmiş bir dosyayı `git restore` ile geri almak, kapıda "kanıtsız değişiklik" sayıldı.
+- **Kök neden:** Aşama 54 dosyayı yalnız oturum başındaki halle karşılaştırıyordu.
+- **Değişiklik:** oturum başından farklı olsa da içeriği son commit'tekiyle (HEAD) aynı olan izlenen dosya değişiklik sayılmaz.
+  Karşılaştırma `git ls-tree HEAD` ve `git diff --name-only HEAD` ile yapılır, git'in satır sonu dönüşümü hesaba katılır.
+  Planın ikinci seçeneği (`hukum_yenile` kısa yolu) gerekmedi.
+- **Kanıt:** `test/kapi.test.ts` yeni test: HEAD'e dönen dosya sayılmadı, HEAD'den farklı kalan sayıldı. Ters denetim: filtre
+  kaldırılınca test kırmızı. `npm test` 339/339.

@@ -197,3 +197,15 @@ test('kanca girisi (Claude Code / Codex bicimi): Stop engeli, commit reddi, bask
   assert.equal(surucu.stdout, '');
   assert.ok(olaylar(kok).includes('surucu_kipi'));
 });
+
+// Asama 67 (izlek #23): oturumdan once degismis bir dosyayi son commit'teki haline dondurmek yeni is degildir; kanit istemez.
+test('KABUL HEAD\'e geri alinan dosya degisiklik sayilmaz; HEAD\'den farkli kalan sayilir', () => {
+  const kok = proje();
+  writeFileSync(join(kok, 'gecer.js'), 'process.exit(0); // yarim is');
+  writeFileSync(join(kok, 'kalir.js'), 'process.exit(1); // yarim is');
+  oturumBaslat(kok, 'o1', 'claude', gecmis());
+  writeFileSync(join(kok, 'gecer.js'), 'process.exit(0);'); // git restore etkisi
+  writeFileSync(join(kok, 'kalir.js'), 'process.exit(2);');
+  const k = kapiDenetimi(kok, 'o1', 'claude', 'bitir');
+  assert.deepEqual(k.degisen, ['kalir.js']);
+});
