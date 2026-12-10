@@ -1616,3 +1616,6 @@ ile uyumlu. Uçtan uca: komutlu ve komutsuz (önce test) iş 2/2 geçti, 123 sn;
   duman: hesapsız ücretsiz modelle `mihenk_rapor` çağrısı geçti (defter bağlantısı, `protocol: "legacy"` kabul edildi); kapı
   eklentisi kanıtsız commit'i "commit engellendi" diye reddetti, depoya commit girmedi. Sürücüyle uçtan uca iş denemesi 2.5.1'de
   yapılmadı. `npm test` 321/321.
+- **Eski zip'ler silindi (kullanıcı kararı 2026-12-10):** v0.10.2, v0.10.1, v0.10.0, v0.8.0 ve v0.7.1'in 16 zip dosyası
+  (≈ 1,4 GB) GitHub'dan silindi; sayfalar, notlar ve etiketler duruyor. Yalnız v0.11.0'ın dört dosyası indirilebilir; README
+  bağlantıları 200. Kural AGENTS.md "Commit ve dal" maddesinde: her yeni sürümde önceki sürümün zip'leri silinir.
