@@ -111,6 +111,51 @@ test('oturum basi kaydi yoksa onceki degisiklikler bu oturuma yuklenmez', () => 
   assert.equal(kapiDenetimi(kok, 'yeni', 'claude', 'bitir').izin, true);
 });
 
+// Asama 54 (metamorfik YD-81 Ö1 / Ö2): degisiklik icerikten anlasilir; yalniz belge degisikligi kanit istemez.
+test('KABUL tarihi yenilenen ama icerigi ayni dosya ve degisip eski haline donen dosya degisiklik sayilmaz', () => {
+  const kok = proje();
+  oturumBaslat(kok, 'o1', 'claude', gecmis());
+  const simdi = new Date();
+  utimesSync(join(kok, 'gecer.js'), simdi, simdi); // git checkout / bicimlendirici: tarih yeni, icerik ayni
+  writeFileSync(join(kok, 'kalir.js'), 'degisti');
+  writeFileSync(join(kok, 'kalir.js'), 'process.exit(1);'); // eski haline dondu
+  const k = kapiDenetimi(kok, 'o1', 'claude', 'bitir');
+  assert.equal(k.izin, true, k.neden);
+  assert.deepEqual(k.degisen, []);
+  assert.equal(kapiDenetimi(kok, 'o1', 'claude', 'commit').izin, true);
+});
+
+test('KABUL yalniz belge (README, .md) degisince kanit istenmez; kodla birlikte degisince istenir', () => {
+  const kok = proje();
+  oturumBaslat(kok, 'o1', 'claude', gecmis());
+  writeFileSync(join(kok, 'README.md'), '# yeni');
+  mkdirSync(join(kok, 'docs'));
+  writeFileSync(join(kok, 'docs', 'kilavuz.md'), 'x');
+  writeFileSync(join(kok, 'LICENSE'), 'MIT');
+  assert.equal(kapiDenetimi(kok, 'o1', 'claude', 'bitir').izin, true);
+  assert.equal(kapiDenetimi(kok, 'o1', 'claude', 'commit').izin, true);
+  writeFileSync(join(kok, 'kod.js'), 'module.exports = 1;');
+  const k = kapiDenetimi(kok, 'o1', 'claude', 'bitir');
+  assert.equal(k.izin, false);
+  assert.deepEqual(k.degisen, ['kod.js'], 'belge degisen listesine girmez');
+});
+
+test('KABUL kanittan sonra ayni icerikle yeniden yazilan dosya durdurmaz; icerigi degisen durdurur', async () => {
+  const kok = proje();
+  oturumBaslat(kok, 'o1', 'claude', gecmis());
+  writeFileSync(join(kok, 'kod.js'), 'module.exports = 1;');
+  const defter = new Defter(kok);
+  const is = defter.isAc(girdi('node gecer.js'));
+  await defter.hukumVer({ is_id: is.id });
+  defter.kapat();
+  assert.equal(kapiDenetimi(kok, 'o1', 'claude', 'bitir').izin, true);
+  await new Promise((r) => setTimeout(r, 20));
+  writeFileSync(join(kok, 'kod.js'), 'module.exports = 1;'); // tarih yeni, icerik kanittaki gibi
+  assert.equal(kapiDenetimi(kok, 'o1', 'claude', 'bitir').izin, true);
+  writeFileSync(join(kok, 'kod.js'), 'module.exports = 2;');
+  assert.equal(kapiDenetimi(kok, 'o1', 'claude', 'bitir').izin, false);
+});
+
 test('commit komutu taninir', () => {
   for (const k of ['git commit -m x', 'git -C . commit -am "x"', 'git.exe commit', 'cd a; git commit -m x', 'git --no-pager commit', 'git -c a=b commit']) assert.ok(commitMi(k), k);
   for (const k of ['git status', 'git log --grep commit', 'echo commit', 'npm test', 'git show HEAD:commit.txt']) assert.ok(!commitMi(k), k);

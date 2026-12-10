@@ -3,8 +3,8 @@
 ## Şimdi (2026-12-06; en çok 15 satır; tarihçe [SONUCLAR.md](SONUCLAR.md))
 
 - **Sürüm:** 0.10.2 (v0.10.2): OpenCode önce (Aşama 47-50); reddedilen hazırlık geri alınır (51); Codex ve Antigravity dış raporlarından düzeltmeler (52-53).
-- **Sıradaki üç iş:** plan listesinde açık aşama yok; adaylar: Antigravity kapısının ve agy bağdaştırıcısının canlı denenmesi
-  (Antigravity'de ya da agy kurulu bir bilgisayarda), karar 4, eşli kıyas kipi, OpenCode "bitti" kapısı.
+- **Sıradaki üç iş:** Aşama 54 (kapı içerikle ve yalnız kodla), 55 (sabitler de kuraldır); sonra adaylar: Antigravity
+  kapısının ve agy'nin canlı denenmesi (rapor sahibinde), bekçi başına ret / gerçek yakalama sayısı, karar 4, eşli kıyas kipi.
 - **Açık hatlar:** yok (sürücü sırayla yürütür).
 - **Kullanıcıda bekleyen kararlar:** karar 4 (net katkı) beklemede, öneri: süre birimi; eşli kıyas kipi (aynı işi iki ajana yaptırmanın maliyeti);
   Cline, Qwen Code ve gerçek Qwen / DeepSeek sunucusuyla deneme için hesap ya da ortam.
@@ -361,6 +361,19 @@ Bulgu: 2.4.5'te mihenk defterine bağlantı her oturumda ilk çıktıdan sonra (
 | 51 | **tamam** (2026-12-06; bkz. [SONUCLAR.md](SONUCLAR.md) "Aşama 51 sonucu"). Reddedilen hazırlık geri alınır: hazırlığın değiştirdiği dosyalar eski haline döner (yeni dosya kalkar, değişen dosya eski içeriğine döner), hazırlıktaki halleri `.mihenk/ciktilar/hazirlik-<etiket>-geri` altında saklanır | reddedilen hazırlıktan sonra projede ajanın yazdığı test ve kod kalmaz, var olan test eski içeriğine döner, kopyası durur; kayıt açılınca kopya temizlenir |
 | 52 | **tamam, bir notla** (2026-12-06; bkz. [SONUCLAR.md](SONUCLAR.md) "Aşama 52 sonucu"; iki dış deneme raporundan). Codex ve Antigravity açıkları: Codex npm'siz Windows'ta (masaüstü uygulamasının codex.exe'si) bulunur, Git deposu olmayan yeni projede ve planlamada çalışır, MCP kaydı mihenk'in node'unu çağırır; Antigravity için eklenti kapısı (hooks.json); ikinci kurulum .gitignore'u geri almaz | gerçek Codex ile Git'siz klasörde çalışır; Antigravity kanca komutu Antigravity girdisiyle kanıtsız commit ve bitişi onun biçiminde reddeder; esitlemeden sonra .mihenk/ satırı durur |
 | 53 | **tamam, bir notla** (2026-12-06; bkz. [SONUCLAR.md](SONUCLAR.md) "Aşama 53 sonucu"). Dış raporlardan kalanlar: Codex'te model seçimi (MIHENK_CODEX_MODEL) ve kullanılan modelin kayda girmesi; agy bağdaştırıcısı (sürücü ve uyum, belgeye göre); Antigravity masaüstü oturumlarının token ölçümü | Codex modeli Codex'in oturum dosyasından okunur; agy çıktısı belgedeki örnekle okunur; gerçek Antigravity kaydından elle hesapla aynı toplam |
+
+## Sürüm 0.11: metamorfik'in 2026-12-06 … 12-10 yöntem kararları (kullanıcı onayı, 2026-12-10)
+
+Kaynak: metamorfik deposu (salt okuma), YON_DEFTERI YD-75 … YD-83 ve AKIS-DEGERLENDIRME_2026-12-10 (Ö1-Ö7). Kullanıcı üç maddeyi
+onayladı ("Evet, uygula"): kapı yalnız kod değişince kanıt ister (Ö1), değişiklik içerikten anlaşılır (Ö2), sabitler de kuraldır
+(YD-75 / YD-76). Aday kalanlar: bekçi başına ret ve gerçek yakalama sayısı (Ö3), eşli kıyas kipinde ara bakışlı tasarım (Ö5, YD-83).
+Alınmayanlar: YD-77 (kapı kendi hatasında zaten geçit verir), Ö6 (sonradan hüküm zaten hesaplanıyor), YD-79 / 80 / 82 ve Ö7 (iki makine).
+
+| Aşama | İş | Kabul ölçütü |
+|---|---|---|
+| 54 | Kapı içerikle ve yalnız kodla: oturum başında proje dosyalarının özeti alınır; dosya tarihi değişip içeriği aynı kalan dosya değişiklik sayılmaz; yalnız belge (`.md`, `.markdown`, `.rst`, `.adoc`, LICENSE / NOTICE / AUTHORS) değiştiyse kanıt istenmez; geçit verilince değişen dosyaların özeti yenilenir | tarihi yenilenen ama içeriği aynı dosya, değişip eski haline dönen dosya ve yalnız README değişikliği "bitti" ve commit'i durdurmaz; kod değişikliği yine durdurur; kanıttan sonra aynı içerikle yeniden yazılan dosya durdurmaz |
+| 55 | Sabitler de kuraldır: koddaki her sayısal üst düzey sabit bir kayıtta (src/sabitler.ts) türü (güvenlik tavanı / ölçüm / varsayım / biçim), sebebi, varsaydığı bağlam ve yeniden sınama tetiğiyle durur; değer kayıttakiyle aynı olmalı | kayıtta olmayan ya da değeri kayıttan farklı sabit, boş alanlı kayıt ve kodda karşılığı kalmamış kayıt testi kırmızıya düşürür; ters denetim: bir sabitin değerini değiştirmek testi düşürür |
+
 
 **Kullanıcıda:** 2.4.5'te defter bağlantısının geç gelmesi; önceki karar "şimdilik ölçmekle yetinelim" (2026-11-21). Sürücü kipinde iş
 etkilenmiyor (hükmü sürücü veriyor); etkileşimli oturumda ajan ilk turda defter araçlarını görmeyebilir.
