@@ -39,6 +39,11 @@ export function sunucuKur(defter: Defter): McpServer {
   const calistir = async (arac: string, ctx: ServerContext, f: () => unknown): Promise<CallToolResult> => {
     istemci(ctx); // ilk cagrida baglanti olayi loga yazilir
     try {
+      // Defter kapatma anahtari (Asama 60): projenin kendi betiklerinin baslattigi yardimci ajanlar (belge yazan, simulasyon) defteri
+      // kendiliginden kullanmasin diye alt surece MIHENK_DEFTER=kapali verilir. Okuma (rapor) serbest.
+      if (process.env.MIHENK_DEFTER === 'kapali' && arac !== 'rapor') {
+        throw new Ret('DEFTER_KAPALI', 'Bu oturumda mihenk defteri kapali (MIHENK_DEFTER=kapali): is kaydi acilmaz ve kapatilmaz. Isinizi kayitsiz yapin.');
+      }
       return donus(arac, await f());
     } catch (e) {
       if (e instanceof Ret) return donus(arac, `RET [${e.kod}]: ${e.message}`, true);

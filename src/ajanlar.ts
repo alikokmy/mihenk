@@ -33,7 +33,7 @@ export interface AjanTanimi {
   istemci: RegExp;
   /** Calistirilacak program ve basa eklenecek argumanlar; bulunamazsa null. */
   komutBul(): { program: string; onEk: string[] } | null;
-  argumanlar(istem: string): string[];
+  argumanlar(istem: string, cwd?: string): string[];
   /** Fikir planlamasi (gecici bos klasor, defter yok) icin argumanlar; yoksa argumanlar kullanilir. */
   planlamaArgumanlari?(istem: string): string[];
   /** Ciktinin bir satirindan (JSON ise cozulmus hali, degilse ham metin) kullanim bilgisi. */
@@ -292,7 +292,8 @@ export const KILO: AjanTanimi = {
     if (existsSync(betik)) return { program: process.execPath, onEk: [betik] };
     return process.platform === 'win32' ? null : { program: sarmalayici, onEk: [] };
   },
-  argumanlar: (istem) => ['run', '--auto', '--format', 'json', '-m', process.env.MIHENK_KILO_MODEL ?? 'kilo/kilo-auto/free', istem],
+  // --dir: Kilo oturum klasorunu cwd'den degil PWD'den ve depo kokunden secebiliyor (izlek, 2026-12-11; Asama 60); klasor acikca verilir.
+  argumanlar: (istem, cwd) => ['run', '--auto', '--format', 'json', ...(cwd ? ['--dir', cwd] : []), '-m', process.env.MIHENK_KILO_MODEL ?? 'kilo/kilo-auto/free', istem],
   kullanimKatkisi(satir) {
     const k = OPENCODE.kullanimKatkisi!(satir);
     const model = nesne(nesne(nesne(satir)?.part)?.model)?.modelID;

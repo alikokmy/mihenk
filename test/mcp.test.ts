@@ -169,3 +169,20 @@ test('sinirli cikti (MCP): uzun donus kesilir, tam metin dosyaya yazilir, yol do
     await a.close();
   }
 });
+
+// Asama 60 (izlek, 2026-12-11): projenin kendi betiklerinin baslattigi yardimci ajanlar defteri kendiliginden kullanmasin.
+test('KABUL MIHENK_DEFTER=kapali oturumda is acilmaz (DEFTER_KAPALI); rapor okunur', async () => {
+  const kok = kokKur();
+  const istemci = new Client({ name: 'yardimci', version: '1.0.0' });
+  await istemci.connect(new StdioClientTransport({ command: process.execPath, args: [BIN, '--kok', kok], stderr: 'pipe',
+    env: { ...(process.env as Record<string, string>), MIHENK_DEFTER: 'kapali' } }));
+  try {
+    const ac = await cagir(istemci, 'is_ac', kayit());
+    assert.equal(ac.hata, true);
+    assert.match(ac.metin, /DEFTER_KAPALI/);
+    const r = await cagir(istemci, 'rapor', {});
+    assert.equal(r.hata, false);
+  } finally {
+    await istemci.close();
+  }
+});

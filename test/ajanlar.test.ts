@@ -59,6 +59,8 @@ test('Kilo Code: OpenCode bicimi; model adi step_finish icinden (gercek satir, K
     tur: 'artis', girdi: 20448, onbellek_okuma: 0, onbellek_yazma: 0, cikti: 26, maliyet_usd: 0, model: 'nvidia/nemotron-3-ultra-550b-a55b:free',
   });
   assert.deepEqual(KILO.argumanlar('x').slice(0, 6), ['run', '--auto', '--format', 'json', '-m', 'kilo/kilo-auto/free']);
+  // Asama 60: surucu klasoru verince Kilo'ya --dir ile acikca gecer (Kilo klasoru PWD'den / depo kokunden secebiliyor).
+  assert.deepEqual(KILO.argumanlar('x', 'E:/p/alt').slice(4, 6), ['--dir', 'E:/p/alt']);
 });
 
 test('Claude Code: "result" olayi oturum toplamini, dolar maliyetini ve modeli verir', () => {

@@ -357,6 +357,9 @@ içeriğinden anlaşılır: tarihi yenilenip içeriği aynı kalan dosya (`git c
   vererek açar; iş kapanınca bir sonrakine geçer. Sizi gerektiren işi (gönderim, yayımlama, ödeme) listede `"insan": true` yapın:
   ne oturum ne sürücü onu bekler. Üst üste üç engelde hiç iş kapanmazsa oturum durabilir. Kapatmak: `mihenk.json` içinde
   `"kuyruk_durmaz": false` ya da pencerede Ayarlar.
+- **Yardımcı ajanlarda defteri kapatmak:** projedeki defter bağlantısı, o projede açılan her OpenCode / Kilo oturumuna verilir.
+  Projenizin kendi betiği yardımcı bir ajan başlatıyorsa (belge yazan, simülasyon) ona `MIHENK_DEFTER=kapali` ortam değişkenini
+  verin: o oturum defteri okuyabilir ama iş kaydı açamaz ve kapatamaz.
 - Sürücü (`mihenk sur`) kendi işlerinde kapıyı kullanmaz: orada işi sürücünün kendisi doğrular ve kapatır.
 
 ## Hangi işe hangi ajan (öneri)

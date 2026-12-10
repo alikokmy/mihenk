@@ -298,7 +298,7 @@ export function ajaniKostur(
 
     let cocuk: ChildProcess;
     try {
-      cocuk = spawn(komut.program, [...komut.onEk, ...tanim.argumanlar(istem)], {
+      cocuk = spawn(komut.program, [...komut.onEk, ...tanim.argumanlar(istem, o.cwd)], {
         cwd: o.cwd, env: ortam, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, detached: process.platform !== 'win32',
       });
     } catch (e) {

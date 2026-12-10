@@ -1664,3 +1664,19 @@ ile uyumlu. Uçtan uca: komutlu ve komutsuz (önce test) iş 2/2 geçti, 123 sn;
 - **Kanıt:** `test/dogrulama.test.ts`'e yeni test (sahte `.venv`'teki `python` sistemdekinden önce bulunur). Ters denetim:
   etkinleştirme satırı kapatılınca test kırmızı. `npm test` 330/330.
 - **Olumsuz not:** yalnız kökteki `.venv` / `venv` tanınır. Poetry / conda ortamları ve alt klasördeki sanal ortamlar tanınmaz.
+
+## Aşama 60 sonucu: yardımcı ajanlarda defter kapatma anahtarı, Kilo'ya klasör (2026-12-11)
+
+- **Kaynak:** izlek oturumunun bildirimi. Projede açılan her OpenCode / Kilo oturumu defter araçlarını görüyor. izlek'in kendi
+  betiklerinin başlattığı belge ve simülasyon ajanları kendiliğinden `is_ac` / `hukum_ver` çağırdı (izlek #18-20).
+- **Plandaki ölçütten sapma:** ölçüt "beklenmeyen istemci işareti" idi. Uygulanmadı, çünkü defter kimin beklendiğini bilemiyor:
+  izlek'te yardımcı ajan da asıl ajan da `opencode` istemcisi. Yerine, ajanı başlatan betiğin kendisi söyleyebilsin diye ortam
+  anahtarı konuldu.
+  - **Karşı görüş:** betiği yazan bunu bilmezse sızıntı sürer. README'de yazılı.
+- **Değişiklik:**
+  - Ortamında `MIHENK_DEFTER=kapali` olan oturumda defter yazma araçları `DEFTER_KAPALI` ile reddeder; `rapor` okunur.
+  - Sürücü Kilo'ya klasörü `--dir` ile açıkça verir (`PWD` zaten ayarlıydı).
+- **Kanıt:** `test/mcp.test.ts` (gerçek stdio sunucusu, anahtarlı ortam: `is_ac` reddedildi, `rapor` geçti) ve
+  `test/ajanlar.test.ts` (Kilo argümanlarında `--dir`).
+- **Doğrulanmadı:** OpenCode ve Kilo'nun MCP sunucusunu başlatırken kendi ortam değişkenlerini ona geçirdiği varsayıldı;
+  gerçek Kilo ile denenmedi.
