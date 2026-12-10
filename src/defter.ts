@@ -17,6 +17,10 @@ import { Ret } from './hata.js';
 import { Log } from './log.js';
 import { kisalt } from './sinir.js';
 
+/** Dogrulama komutunun varsayilan ve en buyuk zaman asimi (saniye; mihenk.json ve is ezer, en buyugu asamaz). */
+export const DOGRULAMA_ZAMAN_ASIMI_SN = 120;
+export const EN_FAZLA_ZAMAN_ASIMI_SN = 1800;
+
 export type Durum = 'acik' | 'gecti' | 'kaldi' | 'belirsiz';
 export type Hukum = 'gecti' | 'kaldi' | 'belirsiz';
 const HUKUMLER: readonly Hukum[] = ['gecti', 'kaldi', 'belirsiz'];
@@ -71,8 +75,8 @@ export interface Fiyat {
 
 export const VARSAYILAN_AYARLAR: Ayarlar = {
   izinli_programlar: [...VARSAYILAN_IZINLI],
-  zaman_asimi_sn: 120,
-  en_fazla_zaman_asimi_sn: 1800,
+  zaman_asimi_sn: DOGRULAMA_ZAMAN_ASIMI_SN,
+  en_fazla_zaman_asimi_sn: EN_FAZLA_ZAMAN_ASIMI_SN,
   ozet_siniri: 2000,
   fiyatlar: {},
   kota: {},

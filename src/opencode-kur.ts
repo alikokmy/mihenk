@@ -10,6 +10,9 @@ import { createWriteStream, existsSync, mkdirSync, renameSync, rmSync, writeFile
 import { dirname, join } from 'node:path';
 import { mihenkOpencodeDizini } from './ajanlar.js';
 
+/** Kurulan OpenCode'un "--version" ile denetiminde en cok bekleme (ms); ilk acilis yavas olabilir. */
+const SURUM_DENETIMI_MS = 60000;
+
 export const OPENCODE_DEPOSU = 'anomalyco/opencode';
 /** Pencerede "OpenCode'un sitesi" baglantisi (sayfa dis kaynak icermez; adres sunucudan gelir). */
 export const OPENCODE_SITESI = 'https://opencode.ai';
@@ -89,7 +92,7 @@ export async function opencodeKur(o: OpencodeKurSecenekleri = {}): Promise<{ sur
     if (!existsSync(exe)) throw new Error('OpenCode zip\'inde program bulunamadi.');
     let gercekSurum = surum;
     if (o.surumDenetle !== false) {
-      const v = spawnSync(exe, ['--version'], { encoding: 'utf8', windowsHide: true, timeout: 60_000, stdio: ['ignore', 'pipe', 'pipe'] });
+      const v = spawnSync(exe, ['--version'], { encoding: 'utf8', windowsHide: true, timeout: SURUM_DENETIMI_MS, stdio: ['ignore', 'pipe', 'pipe'] });
       const m = /(\d+\.\d+\.\d+)/.exec(`${v.stdout ?? ''}`);
       if (v.status !== 0 || !m) throw new Error('Kurulan OpenCode calismadi (--version).');
       gercekSurum = m[1]!;

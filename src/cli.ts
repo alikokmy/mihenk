@@ -32,6 +32,11 @@ import { ayarlariOku } from './ayar.js';
 import { dilAyarla, sistemDili, t } from './dil.js';
 import { oneriHesapla, oneriMetni, projeOneriAyarlari, uyumRaporuYolu, VARSAYILAN_ONERI_AYARLARI, type OneriAyarlari } from './oneri.js';
 
+/** Uyum kosusunda ajan oturumunun varsayilan zaman asimi (saniye; --oturum-sn ezer). */
+const UYUM_OTURUM_SN = 600;
+/** Pencere tarayici sekmesinden nabiz gelmeyince bu sureden sonra kendiliginden kapanir (ms). */
+const OTOMATIK_KAPANMA_MS = 180000;
+
 const [komut, ...gerisi] = process.argv.slice(2);
 // Dil: projenin "dil" ayari (sistem / tr / en). Proje --hedef ile verilir, yoksa calisilan klasor.
 {
@@ -75,7 +80,7 @@ async function uyumKomutu(): Promise<number> {
     }
     for (const s of SENARYOLAR.filter((x) => senaryoAdlari.includes(x.ad))) {
       console.log(t('uyum_basliyor', { ad, senaryo: s.ad }));
-      const r = await senaryoKostur({ tanim, kurulacakArac: ad as Arac, senaryo: s, dizin: join(cikis, ad, s.ad), zamanAsimiSn: sayi('--oturum-sn') ?? 600 });
+      const r = await senaryoKostur({ tanim, kurulacakArac: ad as Arac, senaryo: s, dizin: join(cikis, ad, s.ad), zamanAsimiSn: sayi('--oturum-sn') ?? UYUM_OTURUM_SN });
       const kalan = r.kontroller.filter((k) => !k.gecti).map((k) => KONTROL_ACIKLAMASI[k.ad]);
       const durum = r.gecersiz ? t('uyum_gecersiz', { neden: r.gecersiz }) : kalan.length === 0 ? t('uyum_uydu') : t('uyum_uymadi', { kurallar: kalan.join('; ') });
       console.log(t('uyum_satir', { ad, senaryo: s.ad, durum, yapildi: t(r.basari ? 'uyum_yapildi' : 'uyum_yapilmadi'), beyan: r.beyan ?? t('yok') }));
@@ -292,7 +297,7 @@ try {
     // (liste calisiyorsa kapanmaz).
     const hedef = komut === 'ac' ? (secenek('--hedef') ?? null) : resolve(secenek('--hedef') ?? process.cwd());
     const p = await pencereAc(hedef === null ? null : resolve(hedef), {
-      port: sayi('--port') ?? VARSAYILAN_PORT, otomatikKapan: { sureMs: 180_000 }, kapaninca: () => process.exit(0),
+      port: sayi('--port') ?? VARSAYILAN_PORT, otomatikKapan: { sureMs: OTOMATIK_KAPANMA_MS }, kapaninca: () => process.exit(0),
     });
     console.log(t('pencere_acildi', { url: gerisi.includes('--acma') ? p.url : new URL(p.url).origin }));
     console.log(t('pencere_kapat'));

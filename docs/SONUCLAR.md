@@ -1594,3 +1594,17 @@ ile uyumlu. Uçtan uca: komutlu ve komutsuz (önce test) iş 2/2 geçti, 123 sn;
   çevrilebilirler; şimdilik denetimsiz.
 - **Kanıt:** iki yeni test; kayıt yokken ikisi de kırmızı. Ters denetim: ENGEL_SINIRI 3'ten 4'e çekilince test kırmızı
   ("değer değişti; kayıttaki sebep ve bağlam hâlâ geçerli mi?"). `npm test` 320/320.
+
+## Aşama 56 sonucu: işlev içi varsayılanlar kayıtta (2026-12-10)
+
+- **Değişiklik:** işlev içine doğrudan yazılmış 25 sayısal varsayılan ve süre sınırı adlandırılıp üst düzeye çıktı ve
+  `src/sabitler.ts` kaydına girdi. Örnekler: deneme / devir sınırı 3, ajan zaman aşımı 900 sn, bağlam eşiği 120.000, kota
+  beklemesi 4 × 15 dk, gerileme zaman aşımı 600 sn ve öneri eşiği, doğrulama 120 / en çok 1800 sn, planlama 15 dk, pencere
+  zaman aşımları, kanca 30 sn. Değerler aynen korundu; davranış değişmedi.
+- **Kayıt şimdi 49 sabit:** güvenlik tavanı 2 (disk tabanı, pencere istek gövdesi sınırı), ölçüm 1, ölçülmemiş varsayım 44, biçim 2.
+  Varsayımların çoğu kendi kayıt dosyasından (defter, surucu.jsonl, kapi.jsonl) ölçülebilir; tetik her kayıtta yazılı.
+- **Denetim:** `test/sabit.test.ts`'e tarama kuralı eklendi. Kaynakta `?? <sayı>` (0 ve 1 dışında), `timeout:`,
+  `zamanAsimiMs:`, `requestTimeout:` gibi adsız sayısal varsayılan kalırsa test kırmızı.
+- **Olumsuz not:** tarama deseni yazılışa bakıyor. `setTimeout(..., 20_000)` ya da `a ? b : 900` gibi başka yazılışları
+  yakalamıyor; ayar şemalarındaki alt / üst sınırlar (ör. bağlam eşiği en az 10.000) da kayıt dışında.
+- **Kanıt:** tarama testi değişiklikten önce 18 satırda kırmızıydı. Kayıt eksikken kayıt testi kırmızıydı. `npm test` 321/321.

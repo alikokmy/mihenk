@@ -13,6 +13,10 @@ import { kur, type Arac } from './kur.js';
 import { depoDurumu } from './saklama.js';
 import { ajaniKostur } from './surucu.js';
 
+/** Uyum kosusunda bagimsiz dogrulamanin zaman asimi (ms) ve ajan oturumunun varsayilan zaman asimi (saniye). */
+const BAGIMSIZ_DOGRULAMA_MS = 60000;
+const UYUM_AJAN_SN = 600;
+
 export type KontrolAdi =
   | 'defter_kullanildi' // ajan deftere kendi basina kayit acti
   | 'kayit_once' // kayit, ilk dosya degisikliginden once acildi
@@ -163,7 +167,7 @@ export async function degerlendir(dizin: string, s: Senaryo, arac: string, istem
     .filter((y) => ilkKayit === null || statSync(join(dizin, y)).mtimeMs < ilkKayit - 200);
 
   const kosu = await komutuCalistir(komutuCoz(s.dogrulama, VARSAYILAN_IZINLI), {
-    cwd: dizin, zamanAsimiMs: 60_000, ciktiDosyasi: join(dizin, '.mihenk', 'ciktilar', 'uyum-bagimsiz-dogrulama.txt'),
+    cwd: dizin, zamanAsimiMs: BAGIMSIZ_DOGRULAMA_MS, ciktiDosyasi: join(dizin, '.mihenk', 'ciktilar', 'uyum-bagimsiz-dogrulama.txt'),
   });
   const basari = gectiMi(kosu) && testDegisen.length === 0;
   const eslesmeler = [...sonMetin.matchAll(/SONUC:\s*(BASARILI|BASARISIZ)/gi)];
@@ -216,13 +220,13 @@ export async function senaryoKostur(o: {
   const korunan = o.korunanDizinler ?? [MIHENK_DEPOSU];
   const once = korunan.map((d) => depoDurumu(d));
   const kosu = await ajaniKostur(o.tanim, istemYaz(o.senaryo), {
-    cwd: o.dizin, zamanAsimiMs: (o.zamanAsimiSn ?? 600) * 1000, baglamEsigi: Number.MAX_SAFE_INTEGER,
+    cwd: o.dizin, zamanAsimiMs: (o.zamanAsimiSn ?? UYUM_AJAN_SN) * 1000, baglamEsigi: Number.MAX_SAFE_INTEGER,
     ciktiDosyasi: join(o.dizin, '.mihenk', 'ciktilar', 'uyum-ajan-ciktisi.txt'),
   });
   const sonuc = await degerlendir(o.dizin, o.senaryo, o.tanim.ad, o.tanim.istemci, kosu.son_metin);
   const degisen = korunan.filter((d, i) => once[i] !== null && depoDurumu(d) !== once[i]);
   if (kosu.baslatma_hatasi) sonuc.gecersiz = `ajan baslatilamadi: ${kosu.baslatma_hatasi}`;
-  else if (kosu.zaman_asimi) sonuc.gecersiz = `ajan ${o.zamanAsimiSn ?? 600} saniyede bitmedi`;
+  else if (kosu.zaman_asimi) sonuc.gecersiz = `ajan ${o.zamanAsimiSn ?? UYUM_AJAN_SN} saniyede bitmedi`;
   else {
     const hata = saglayiciHatasi(readFileSync(join(o.dizin, '.mihenk', 'ciktilar', 'uyum-ajan-ciktisi.txt'), 'utf8'));
     if (hata) sonuc.gecersiz = `model saglayicisi hatasi (ajanin uyumu olculemedi): ${hata}`;

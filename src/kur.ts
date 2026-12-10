@@ -11,6 +11,11 @@ import { t } from './dil.js';
 import { bosDizinleriSil, dosyayiGeriAl, kayitOku, kayitYaz, ozet, yedegiSil, yedekYaz } from './kaldir.js';
 import { projeYolu } from './proje-yolu.js';
 
+/** Kurulu aracin surumunu sorarken en cok bekleme (ms). */
+const SURUM_SORMA_MS = 15000;
+/** Kapi kancasinin aracta tanimlanan zaman asimi (saniye). Kapi kendi isini birkac saniyede bitirir; asilirsa arac kancayi atlar. */
+export const KANCA_ZAMAN_ASIMI_SN = 30;
+
 export type Arac = 'claude' | 'codex' | 'gemini' | 'antigravity' | 'opencode' | 'kilo' | 'cline' | 'qwen';
 export const ARACLAR: readonly Arac[] = ['claude', 'codex', 'gemini', 'antigravity', 'opencode', 'kilo', 'cline', 'qwen'];
 
@@ -45,7 +50,7 @@ let opencodeSurumOnbellek: string | null | undefined;
 export function opencodeSurumu(): string | null {
   if (opencodeSurumOnbellek !== undefined) return opencodeSurumOnbellek;
   const k = OPENCODE.komutBul();
-  const r = k ? spawnSync(k.program, [...k.onEk, '--version'], { encoding: 'utf8', timeout: 15_000, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] }) : null;
+  const r = k ? spawnSync(k.program, [...k.onEk, '--version'], { encoding: 'utf8', timeout: SURUM_SORMA_MS, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] }) : null;
   opencodeSurumOnbellek = /(\d+\.\d+\.\d+)/.exec(r?.stdout ?? '')?.[1] ?? null;
   return opencodeSurumOnbellek;
 }
@@ -197,7 +202,7 @@ export function kur(hedefDizin: string, secenek: KurSecenekleri = {}): KurSonucu
   };
   if (araclar.includes('claude')) {
     // Claude Code: kabuksuz (exec) bicim; node.exe dogrudan calisir, tirnak sorunu olmaz.
-    const k = (olay: string) => ({ type: 'command', command: NODE, args: ['--disable-warning=ExperimentalWarning', kapiBin, 'claude', olay, '--kok', egik(hedef)], timeout: 30 });
+    const k = (olay: string) => ({ type: 'command', command: NODE, args: ['--disable-warning=ExperimentalWarning', kapiBin, 'claude', olay, '--kok', egik(hedef)], timeout: KANCA_ZAMAN_ASIMI_SN });
     jsonGuncelle('.claude/settings.json', (n) => {
       kancaEkle(n, 'SessionStart', { hooks: [k('oturum')] });
       kancaEkle(n, 'Stop', { hooks: [k('bitir')] });
@@ -208,7 +213,7 @@ export function kur(hedefDizin: string, secenek: KurSecenekleri = {}): KurSonucu
     // Codex: komut kabukta (Windows'ta PowerShell ya da cmd) kosar; yalniz cift tirnakli yollar her ikisinde de calisir.
     const k = (olay: string) => {
       const komut = `"${NODE}" --disable-warning=ExperimentalWarning "${kapiBin}" codex ${olay} --kok "${egik(hedef)}"`;
-      return { type: 'command', command: komut, commandWindows: komut, timeout: 30 };
+      return { type: 'command', command: komut, commandWindows: komut, timeout: KANCA_ZAMAN_ASIMI_SN };
     };
     jsonGuncelle('.codex/hooks.json', (n) => {
       kancaEkle(n, 'SessionStart', { hooks: [k('oturum')] });
@@ -230,7 +235,7 @@ export function kur(hedefDizin: string, secenek: KurSecenekleri = {}): KurSonucu
       `const KOK = ${JSON.stringify(egik(hedef))};`,
       'const oturum = "opencode-" + process.pid + "-" + Date.now();',
       'const kos = (olay, girdi) => spawnSync(NODE, ["--disable-warning=ExperimentalWarning", KAPI, "opencode", olay, "--kok", KOK],',
-      '  { input: JSON.stringify({ session_id: oturum, cwd: KOK, ...girdi }), encoding: "utf8", windowsHide: true, timeout: 30000 });',
+      `  { input: JSON.stringify({ session_id: oturum, cwd: KOK, ...girdi }), encoding: "utf8", windowsHide: true, timeout: ${KANCA_ZAMAN_ASIMI_SN * 1000} });`,
       'export default {',
       '  id: "mihenk-kapi",',
       '  async setup(ctx) {',
@@ -271,7 +276,7 @@ export function kur(hedefDizin: string, secenek: KurSecenekleri = {}): KurSonucu
     // Kapi (dis deneme raporu, 2026-12-06; bicim resmi belgeden: antigravity.google/docs/hooks, build-plugins): eklenti kokunde
     // hooks.json; ustte kanca adi; SessionStart ve Stop duz dizi, PreToolUse matcher gruplu. Komut eklenti klasorunde kosar; proje
     // --kok ile verilir. Gercek Antigravity'de denenmedi.
-    const k = (olay: string) => ({ type: 'command', command: `"${NODE}" --disable-warning=ExperimentalWarning "${kapiBin}" antigravity ${olay} --kok "${egik(hedef)}"`, timeout: 30 });
+    const k = (olay: string) => ({ type: 'command', command: `"${NODE}" --disable-warning=ExperimentalWarning "${kapiBin}" antigravity ${olay} --kok "${egik(hedef)}"`, timeout: KANCA_ZAMAN_ASIMI_SN });
     jsonGuncelle('.agents/plugins/mihenk/hooks.json', (n) => {
       n['mihenk-kapi'] = { SessionStart: [k('oturum')], Stop: [k('bitir')], PreToolUse: [{ matcher: '*', hooks: [k('arac')] }] };
     });
@@ -324,7 +329,7 @@ export function kur(hedefDizin: string, secenek: KurSecenekleri = {}): KurSonucu
   if (araclar.includes('qwen')) {
     // Qwen Code 0.28.0 (qwenlm.github.io/qwen-code-docs: mcp, hooks). DENENMEDI: ucretsiz katman kapali, bu bilgisayarda calistirilamadi.
     // Proje ayari .qwen/settings.json; MCP ve kanca bicimi Claude Code'unkiyle ayni; kabuk araci adi "run_shell_command".
-    const k = (olay: string) => ({ type: 'command', command: `"${NODE}" --disable-warning=ExperimentalWarning "${kapiBin}" qwen ${olay} --kok "${egik(hedef)}"`, timeout: 30 });
+    const k = (olay: string) => ({ type: 'command', command: `"${NODE}" --disable-warning=ExperimentalWarning "${kapiBin}" qwen ${olay} --kok "${egik(hedef)}"`, timeout: KANCA_ZAMAN_ASIMI_SN });
     jsonGuncelle('.qwen/settings.json', (n) => {
       n.mcpServers = { ...(n.mcpServers ?? {}), mihenk: mcpKaydi };
       kancaEkle(n, 'SessionStart', { hooks: [k('oturum')] });

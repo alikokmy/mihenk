@@ -2,6 +2,9 @@
 // bildirim (toast) gosterilir. Baska isletim sisteminde ya da gosterilemezse durust "gosterilemedi" doner; liste etkilenmez.
 import { spawnSync } from 'node:child_process';
 
+/** Windows bildirimini gosteren PowerShell'in en cok calisma suresi (ms). */
+const BILDIRIM_ZAMAN_ASIMI_MS = 20000;
+
 export interface BildirimSonucu {
   gosterildi: boolean;
   not: string;
@@ -24,7 +27,7 @@ $id = '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\WindowsPowerShell\\v1.0\\powershe
 export function bildir(baslik: string, metin: string): BildirimSonucu {
   if (process.platform !== 'win32') return { gosterildi: false, not: 'bildirim yalniz Windows icin yazildi' };
   const r = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', BETIK], {
-    encoding: 'utf8', timeout: 20_000, windowsHide: true,
+    encoding: 'utf8', timeout: BILDIRIM_ZAMAN_ASIMI_MS, windowsHide: true,
     env: { ...process.env, MIHENK_BASLIK: XML(baslik.slice(0, 120)), MIHENK_METIN: XML(metin.slice(0, 400)) },
   });
   if (r.status === 0 && /tamam/.test(r.stdout ?? '')) return { gosterildi: true, not: 'Windows bildirimi gonderildi' };

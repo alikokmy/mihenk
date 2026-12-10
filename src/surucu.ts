@@ -121,6 +121,20 @@ export function listeAlaniDenetle(a: ListeAlani, d: unknown): string | null {
 
 /** Disk tabani (Asama 45; metamorfik KP7): bos alan bunun altindaysa yeni is acilmaz. Kaynak: tahmin; guvenlik tavanidir, soru degildir. */
 export const DISK_TABANI = 1024 * 1024 * 1024;
+/** Bir is icin en cok deneme ve oturum devri (liste ayari ezer). */
+export const DENEME_SINIRI = 3;
+export const DEVIR_SINIRI = 3;
+/** Ajan oturumunun varsayilan zaman asimi (saniye; liste "oturum_dk" ezer). */
+export const AJAN_ZAMAN_ASIMI_SN = 900;
+/** Baglam bu kadar tokena ulasinca oturum devredilir (liste "baglam_esigi" ezer). */
+export const BAGLAM_ESIGI = 120000;
+/** Model saglayicisi hatasinda (kota, hiz siniri) en cok bekleme sayisi ve bekleme suresi (dakika). */
+export const KOTA_BEKLEME_SAYISI = 4;
+export const KOTA_BEKLEME_DK = 15;
+/** Butun testler (gerileme) komutunun varsayilan zaman asimi (saniye). */
+export const GERILEME_ZAMAN_ASIMI_SN = 600;
+/** Gerileme denetimi listenin bu payindan ve bu sureden fazlasini aldiysa seyreltme onerilir. */
+export const GERILEME_ONERI_ESIGI = { enAzMs: 120000, oran: 0.25 };
 
 /** Proje diskindeki bos alan (bayt); olculemezse sonsuz (durdurmaz). */
 export function diskBosAlani(kok: string): number {
@@ -397,7 +411,7 @@ async function gerilemeTabani(kok: string, liste: IsListesi, kip: SaklamaKipi, d
     yaz(t('gerileme_yok_izin', { komut, hata: e instanceof Error ? e.message : String(e) }));
     return null;
   }
-  const zamanAsimiMs = (liste.gerileme_zaman_asimi_sn ?? 600) * 1000;
+  const zamanAsimiMs = (liste.gerileme_zaman_asimi_sn ?? GERILEME_ZAMAN_ASIMI_SN) * 1000;
   const kos = async (ad: string, sonZamanMs = listeSonu): Promise<{ gecti: boolean; ozet: string; dosya: string; sureMs: number; baslatmaHatasi?: string }> => {
     const dosya = projeYolu(kok, `.mihenk/ciktilar/gerileme-${ad}.txt`, 'dosya');
     const k = await komutuCalistir(parcalar, { cwd: kok, zamanAsimiMs, sonZamanMs, ciktiDosyasi: dosya });
@@ -498,11 +512,11 @@ async function kilitliListeyiYurut(s: SurucuSecenekleri, kok: string): Promise<S
   const kip = saklamaKipiSec({ bayrak: s.saklama, liste: s.liste, kok });
   const onayliHedef = kip === 'yerel_gonder' ? gonderimHedefi(kok) : null;
   // Oncelik: komut satiri, sonra listenin kendi ayari (pencerede "Liste ayarlari"), sonra varsayilan.
-  const denemeSiniri = s.denemeSiniri ?? s.liste.deneme_siniri ?? 3;
-  const devirSiniri = s.devirSiniri ?? s.liste.devir_siniri ?? 3;
-  const ajanZamanAsimiSn = s.ajanZamanAsimiSn ?? (s.liste.oturum_dk !== undefined ? s.liste.oturum_dk * 60 : 900);
+  const denemeSiniri = s.denemeSiniri ?? s.liste.deneme_siniri ?? DENEME_SINIRI;
+  const devirSiniri = s.devirSiniri ?? s.liste.devir_siniri ?? DEVIR_SINIRI;
+  const ajanZamanAsimiSn = s.ajanZamanAsimiSn ?? (s.liste.oturum_dk !== undefined ? s.liste.oturum_dk * 60 : AJAN_ZAMAN_ASIMI_SN);
   const ajanZamanAsimiMs = ajanZamanAsimiSn * 1000;
-  const baglamEsigi = s.baglamEsigi ?? s.liste.baglam_esigi ?? 120_000;
+  const baglamEsigi = s.baglamEsigi ?? s.liste.baglam_esigi ?? BAGLAM_ESIGI;
   const yaz = s.yaz ?? ((satir: string) => console.log(satir));
   // Varsayilan koruma: mihenk'in kendi deposu (proje o deponun kendisi degilse).
   const korunan = (s.korunanDizinler ?? (MIHENK_DEPOSU === kok ? [] : [MIHENK_DEPOSU])).map((d) => resolve(d));
@@ -759,10 +773,10 @@ async function kilitliListeyiYurut(s: SurucuSecenekleri, kok: string): Promise<S
           } catch {
             // yoksay
           }
-          const sinir = s.liste.kota_bekleme_sayisi ?? 4;
+          const sinir = s.liste.kota_bekleme_sayisi ?? KOTA_BEKLEME_SAYISI;
           if (kotaBekleme < sinir) {
             kotaBekleme += 1;
-            const beklemeMs = Math.min(s.kotaBeklemeMs ?? (s.liste.kota_bekleme_dk ?? 15) * 60_000, kalanSure());
+            const beklemeMs = Math.min(s.kotaBeklemeMs ?? (s.liste.kota_bekleme_dk ?? KOTA_BEKLEME_DK) * 60_000, kalanSure());
             const m = `model saglayicisi hatasi (${tekSatir(saglayici, 120)}); ${Math.round(beklemeMs / 1000)} sn beklenip yeniden denenecek (${kotaBekleme}/${sinir})`;
             surucuNotu(isId, m);
             yaz(t('satir_not', { baslik, not: m }));
@@ -884,7 +898,7 @@ async function kilitliListeyiYurut(s: SurucuSecenekleri, kok: string): Promise<S
     if (gerileme && gerileme.kip !== 'gonderirken') {
       const ms = gerileme.harcananMs();
       const toplam = Date.now() - listeBasi;
-      const esik = s.gerilemeOneriEsigi ?? { enAzMs: 120_000, oran: 0.25 };
+      const esik = s.gerilemeOneriEsigi ?? GERILEME_ONERI_ESIGI;
       if (ms >= esik.enAzMs && toplam > 0 && ms / toplam >= esik.oran) {
         gerilemeOnerisi = t('gerileme_oneri', { dk: Math.round(ms / 6000) / 10, oran: Math.round((ms / toplam) * 100) });
         olay('gerileme_onerisi', { harcanan_ms: ms, liste_ms: toplam });

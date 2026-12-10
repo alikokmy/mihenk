@@ -5,6 +5,9 @@ import { closeSync, existsSync, mkdirSync, openSync, writeSync } from 'node:fs';
 import { dirname, extname, isAbsolute, join } from 'node:path';
 import { Ret } from './hata.js';
 
+/** Dogrulama komutunun ciktisinin diske yazilan ust siniri (bayt); fazlasi kesilir. */
+const CIKTI_SINIRI = 5 * 1024 * 1024;
+
 /** Varsayilan izin listesi: test kosuculari ve derleme araclari. Indirip calistiranlar (npx, curl...) ve kabuklar bilerek yok. */
 export const VARSAYILAN_IZINLI: readonly string[] = [
   'node', 'npm', 'pnpm', 'yarn', 'tsc',
@@ -143,7 +146,7 @@ export function agaciOldur(cocuk: ChildProcess): void {
 }
 
 export function komutuCalistir(k: CozulmusKomut, s: KosuSecenekleri): Promise<KosuSonucu> {
-  const enFazla = s.enFazlaBayt ?? 5 * 1024 * 1024;
+  const enFazla = s.enFazlaBayt ?? CIKTI_SINIRI;
   const t0 = Date.now();
   const zamanAsimiMs = Math.min(s.zamanAsimiMs, (s.sonZamanMs ?? Infinity) - t0);
   mkdirSync(dirname(s.ciktiDosyasi), { recursive: true });

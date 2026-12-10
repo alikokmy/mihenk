@@ -32,6 +32,18 @@ import { doktor, hataPaketi } from './doktor.js';
 import { listeDenetimi } from './liste-denetim.js';
 import { elOturumlariniTopla } from './el-oturumu.js';
 
+/** Acilis baglantisindaki tek kullanimlik anahtarin gecerlilik suresi (ms). */
+const ACILIS_ANAHTARI_MS = 300000;
+/** Pencere API'sine gelen istek govdesinin ust siniri (bayt). */
+const ISTEK_GOVDE_SINIRI = 1000000;
+/** Yerel sunucunun istek ve baslik zaman asimlari (ms). */
+const ISTEK_ZAMAN_ASIMI_MS = 30000;
+const BASLIK_ZAMAN_ASIMI_MS = 10000;
+/** "Islere bol" planlamasinin ajan zaman asimi (ms). */
+const PLANLAMA_ZAMAN_ASIMI_MS = 900000;
+/** Otomatik kapanma denetiminin araligi (ms). */
+const KAPANMA_DENETIMI_MS = 10000;
+
 const CLI = join(dirname(fileURLToPath(import.meta.url)), 'cli.js');
 
 /** Pencerenin varsayilan portu; doluysa sonraki 20 port, o da olmazsa isletim sisteminin verdigi bos port denenir. */
@@ -330,7 +342,7 @@ export function pencereAc(hedef: string | null, o: PencereSecenekleri = {}): Pro
   let kok = hedef ? resolve(hedef) : '';
   const anahtar = randomBytes(24).toString('hex');
   let acilisAnahtari = randomBytes(24).toString('hex');
-  const acilisSonu = Date.now() + 5 * 60_000;
+  const acilisSonu = Date.now() + ACILIS_ANAHTARI_MS;
   let surucu: { cocuk: ChildProcess; satirlar: string[]; bitti: boolean; cikis: number | null } | null = null;
   let port = 0;
   let sonNabiz = 0;
@@ -348,7 +360,7 @@ export function pencereAc(hedef: string | null, o: PencereSecenekleri = {}): Pro
     res.writeHead(kod, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
     res.end(JSON.stringify(veri));
   };
-  const limit = 1_000_000;
+  const limit = ISTEK_GOVDE_SINIRI;
   const buyukGovde = new Error('govde cok buyuk');
   const govde = async (req: IncomingMessage): Promise<Record<string, unknown>> => {
     if (Number(req.headers['content-length']) > limit) throw buyukGovde;
@@ -365,7 +377,7 @@ export function pencereAc(hedef: string | null, o: PencereSecenekleri = {}): Pro
     return d as Record<string, unknown>;
   };
 
-  const sunucu: Server = createServer({ requestTimeout: 30_000, headersTimeout: 10_000 }, async (req, res) => {
+  const sunucu: Server = createServer({ requestTimeout: ISTEK_ZAMAN_ASIMI_MS, headersTimeout: BASLIK_ZAMAN_ASIMI_MS }, async (req, res) => {
     try {
       res.setHeader('referrer-policy', 'no-referrer');
       res.setHeader('x-content-type-options', 'nosniff');
@@ -632,7 +644,7 @@ export function pencereAc(hedef: string | null, o: PencereSecenekleri = {}): Pro
         mkdirSync(join(kok, '.mihenk', 'ciktilar'), { recursive: true });
         void fikriBol({
           kok, fikir: String(g.fikir ?? ''), tanim: ajanlar[ad]!,
-          kosucu: (ta, istem, cwd) => ajaniKostur(ta, istem, { cwd, zamanAsimiMs: 15 * 60_000, baglamEsigi: 10_000_000, ciktiDosyasi: join(kok, '.mihenk', 'ciktilar', 'planlama.txt') }),
+          kosucu: (ta, istem, cwd) => ajaniKostur(ta, istem, { cwd, zamanAsimiMs: PLANLAMA_ZAMAN_ASIMI_MS, baglamEsigi: 10_000_000, ciktiDosyasi: join(kok, '.mihenk', 'ciktilar', 'planlama.txt') }),
         }).then((s) => { is.sonuc = s; }, (e: unknown) => { is.sonuc = { tamam: false, neden: e instanceof Error ? e.message : String(e) }; }).finally(() => { is.calisiyor = false; });
         return json(res, 200, { basladi: true, ajan: ad });
       }
@@ -671,7 +683,7 @@ export function pencereAc(hedef: string | null, o: PencereSecenekleri = {}): Pro
       const adres = sunucu.address();
       port = typeof adres === 'object' && adres ? adres.port : 0;
       if (o.otomatikKapan) {
-        const { sureMs, denetimMs = 10_000 } = o.otomatikKapan;
+        const { sureMs, denetimMs = KAPANMA_DENETIMI_MS } = o.otomatikKapan;
         zamanlayici = setInterval(() => {
           if (!kapanmaliMi({ sonNabiz, simdi: Date.now(), sureMs, listeCalisiyor: listeCalisiyor() })) return;
           clearInterval(zamanlayici);

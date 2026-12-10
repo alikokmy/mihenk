@@ -12,9 +12,11 @@ import { dirname, join } from 'node:path';
 import type { AjanTanimi } from './ajanlar.js';
 import { projeDosyalari, TEST_DOSYASI } from './bekci.js';
 import { t } from './dil.js';
+import { DOGRULAMA_ZAMAN_ASIMI_SN } from './defter.js';
 import { gectiMi, komutuCalistir, komutuCoz } from './dogrulama.js';
 import { kayitOku } from './kaldir.js';
 import { projeYolu } from './proje-yolu.js';
+
 
 export interface HazirlikKosusu {
   son_metin: string;
@@ -160,7 +162,7 @@ export async function testOnceYazdir(o: {
   } catch (e) {
     return red(t('to_komut_red', { komut, neden: e instanceof Error ? e.message.split('\n')[0]! : String(e) }), testler);
   }
-  const k = await komutuCalistir(cozulmus, { cwd: o.kok, zamanAsimiMs: (o.is.zaman_asimi_sn ?? 120) * 1000, sonZamanMs: o.sonZamanMs, ciktiDosyasi: o.dogrulamaCiktisi });
+  const k = await komutuCalistir(cozulmus, { cwd: o.kok, zamanAsimiMs: (o.is.zaman_asimi_sn ?? DOGRULAMA_ZAMAN_ASIMI_SN) * 1000, sonZamanMs: o.sonZamanMs, ciktiDosyasi: o.dogrulamaCiktisi });
   if (gectiMi(k)) return red(t('to_test_geciyor', { komut }), testler);
   return { tamam: true, komut, test_dosyalari: testler, kosu };
 }
