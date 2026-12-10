@@ -418,6 +418,8 @@ bitti satırı), `surucu.jsonl` (sürücünün olay kaydı), `ciktilar/` (doğru
 
 **Doğrulama komutu nasıl koşar:** kabuk kullanılmaz; `&&`, boru, yönlendirme reddedilir. Program izin listesinden olmalıdır (`node`, `npm`,
 `pytest`, `cargo`, `go`, `git` gibi test ve derleme araçları). Liste, proje kökündeki `mihenk.json` dosyasında `izinli_programlar` ile
-değiştirilir. Bu bir kum havuzu değildir: komut sizin kullanıcı haklarınızla koşar.
+değiştirilir. Bu bir kum havuzu değildir: komut sizin kullanıcı haklarınızla koşar. Projede `.venv` (ya da `venv`) varsa komut o
+sanal ortamda koşar; Python çıktısı UTF-8'e zorlanır. Bir doğrulama en çok 30 dakika sürebilir; daha uzun koşular için tavan
+`mihenk.json` içinde `en_fazla_zaman_asimi_sn` ile (pencerede Gelişmiş) yükseltilir.
 
 Yöntemin kaynağı metamorfik projesinde uygulanan çalışma biçimidir; buraya yalın hali taşınır.

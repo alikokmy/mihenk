@@ -1743,3 +1743,12 @@ ile uyumlu. Uçtan uca: komutlu ve komutsuz (önce test) iş 2/2 geçti, 123 sn;
   `npm test` 337/337.
 - **Olumsuz not:** `npm test` de `dist`'i yeniden derler. mihenk deposunda geliştirme yapılırken açık oturumlar bu uyarıyı alır;
   bu doğru, çünkü kod gerçekten değişmiştir.
+
+## Aşama 66 sonucu: zaman aşımı tavanının yeri söylenir (2026-12-11)
+
+- **Kaynak:** izlek. Uzun uçtan uca koşular için 1800 sn tavanı yetmedi; tavanın `mihenk.json` ayarı olduğu bilinmiyordu.
+- **Değişiklik:** tavan aşılınca `is_ac` hatası ayarın adını (`en_fazla_zaman_asimi_sn`), yerini (`mihenk.json` / pencere
+  Gelişmiş) ve bunu kullanıcının yaptığını söyler. README'ye yazıldı; aynı paragrafa `.venv` ve UTF-8 davranışı da eklendi.
+- **Kanıt:** `test/dogrulama.test.ts` yeni test: 3600 sn reddedilir ve hata ayarı adlandırır; ayar 7200'e çıkınca aynı kayıt
+  açılır. `npm test` 338/338.
+- **Yapılmadı:** arka planda koşup sonradan hüküm verme. Ayrı iş; ihtiyaç ölçülünce planlanır.

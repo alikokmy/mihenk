@@ -599,7 +599,9 @@ export class Defter {
       }
       const zamanAsimi = g.zaman_asimi_sn ?? this.ayarlar.zaman_asimi_sn;
       if (!Number.isInteger(zamanAsimi) || zamanAsimi < 1 || zamanAsimi > this.ayarlar.en_fazla_zaman_asimi_sn) {
-        throw new Ret('GECERSIZ_DEGER', `zaman_asimi_sn 1 ile ${this.ayarlar.en_fazla_zaman_asimi_sn} arasinda tam sayi olmalidir.`);
+        // Asama 66 (izlek): tavan bir ayardir; hata nerede degistigini soyler.
+        throw new Ret('GECERSIZ_DEGER', `zaman_asimi_sn 1 ile ${this.ayarlar.en_fazla_zaman_asimi_sn} arasinda tam sayi olmalidir. ` +
+          'Daha uzun dogrulama gerekiyorsa tavan proje kokundeki mihenk.json dosyasinda "en_fazla_zaman_asimi_sn" ile (ya da pencerede Gelismis bolumunde) yukseltilir; bunu kullanici yapar.');
       }
       const sonuc = this.db
         .prepare(

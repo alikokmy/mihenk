@@ -3,7 +3,7 @@
 ## Şimdi (2026-12-06; en çok 15 satır; tarihçe [SONUCLAR.md](SONUCLAR.md))
 
 - **Sürüm:** 0.11.0 (v0.11.0): metamorfik 12-06…12-10 kararları: kapı içerikle ve yalnız kodla (54), sabitler de kuraldır (55-56).
-- **Sıradaki üç iş:** 0.12 aşamaları (57-59) bitti; adaylar: Antigravity canlı denemesi, bekçi
+- **Sıradaki üç iş:** 0.12 aşamaları (57-66) bitti, sürüm bekliyor; adaylar: Antigravity canlı denemesi, bekçi
   başına ret / gerçek yakalama sayısı, karar 4, eşli kıyas kipi.
 - **Açık hatlar:** yok (sürücü sırayla yürütür).
 - **Kullanıcıda bekleyen kararlar:** karar 4 (net katkı) beklemede, öneri: süre birimi; eşli kıyas kipi (aynı işi iki ajana yaptırmanın maliyeti);
@@ -395,7 +395,7 @@ Kaynak: izlek projesinde (mihenk'le kurulu ilk büyük proje) ajanın yazdığı
 | 63 | **tamam** (2026-12-11; bkz. [SONUCLAR.md](SONUCLAR.md) "Aşama 63 sonucu"). Çıktı kodlaması: `hukum_ver`'in `cikti_ozeti`'nde Türkçe karakterler bozuk (izlek #17). Kök neden (izlek oturumunun düzeltmesi, #22): mihenk değil, Python Windows'ta borudaki çıktıyı cp1254 ile yazıyor; betik stdout'u UTF-8 yapınca düzeldi. Her proje bunu ayrıca yapmasın | Doğrulama `PYTHONIOENCODING=utf-8` ve `PYTHONUTF8=1` ile koşar (kullanıcı ortamında tanımlıysa ezilmez); UTF-8 olarak çözülemeyen çıktıda özet bir uyarı satırı taşır. Test: UTF-8 dışı baytlı çıktıda uyarı var, Python ortam değişkenleri alt sürece geçiyor |
 | 64 | **tamam** (2026-12-11; bkz. [SONUCLAR.md](SONUCLAR.md) "Aşama 64 sonucu"). Koşullu atlama yanlış alarmı: "SUPHELI: test atlama isareti eklendi" uyarısı, ortam koşullu `skipif(not docker_var())` için de çıkıyor (izlek #14) | Koşulsuz skip / xfail ile koşullu skipif ayrılır, ya da atlanan test sayısı koşu çıktısından okunur. Test: koşullu skipif uyarı vermez, koşulsuz skip verir |
 | 65 | **tamam** (2026-12-11; bkz. [SONUCLAR.md](SONUCLAR.md) "Aşama 65 sonucu"). Sürüm etkinliği: `dist` yeniden derlenince çalışan MCP sunucusu eski kodla sürer (kancalar her çağrıda yeni süreç olduğu için yeni kodu kullanır) | Sunucu açılış sürümünü tutar; diskteki sürüm ya da `dist` tarihi farklıysa `rapor` ve `is_ac` yanıtı "oturumu yeniden açın" uyarısı taşır. Test |
-| 66 | **açık.** `is_ac` zaman aşımı tavanı 1800 sn uzun uçtan uca koşulara yetmiyor. **Bizim not:** tavan zaten `mihenk.json` `en_fazla_zaman_asimi_sn` ile değişiyor (pencerede Gelişmiş); eksik olan, bu yolun bilinmemesi | Tavan aşılınca dönen hata ayarın adını ve yerini söyler; README'de yazılı. Arka planda koşup sonradan hüküm (ayrı iş) gerekirse ayrıca planlanır |
+| 66 | **tamam** (2026-12-11; bkz. [SONUCLAR.md](SONUCLAR.md) "Aşama 66 sonucu"). `is_ac` zaman aşımı tavanı 1800 sn uzun uçtan uca koşulara yetmiyor. **Bizim not:** tavan zaten `mihenk.json` `en_fazla_zaman_asimi_sn` ile değişiyor (pencerede Gelişmiş); eksik olan, bu yolun bilinmemesi | Tavan aşılınca dönen hata ayarın adını ve yerini söyler; README'de yazılı. Arka planda koşup sonradan hüküm (ayrı iş) gerekirse ayrıca planlanır |
 
 ## Öneri nasıl hesaplanacak (ilk tasarım)
 
