@@ -1822,3 +1822,9 @@ ile uyumlu. Uçtan uca: komutlu ve komutsuz (önce test) iş 2/2 geçti, 123 sn;
   `npm test` 343/343.
 - **Olumsuz not:** arka plan süreci zaman aşımı sınırına yine uyar (uzun koşu için `en_fazla_zaman_asimi_sn` ayarı gerekir).
   Bilgisayar kapanırsa süreç ölür ve iş açık kalır; ajan yeniden hüküm verir.
+
+## Sürüm 0.12.0 (2026-12-11)
+
+- Aşama 57-71 (izlek'te görülen eksikler) ile yayımlandı. Paketler `mihenk-0.12.0-win32-x64.zip` ve
+  `mihenk-opencode-0.12.0-win32-x64.zip`; OpenCode 2.5.1 (SHA-256 doğrulandı). `npm test` 343/343.
+- Önceki sürümün (v0.11.0) zip'leri yayın kuralı gereği silindi; notunun başına "indirme dosyaları kaldırıldı" satırı eklendi.

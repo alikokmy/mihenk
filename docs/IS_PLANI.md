@@ -2,7 +2,7 @@
 
 ## Şimdi (2026-12-06; en çok 15 satır; tarihçe [SONUCLAR.md](SONUCLAR.md))
 
-- **Sürüm:** 0.11.0 (v0.11.0): metamorfik 12-06…12-10 kararları: kapı içerikle ve yalnız kodla (54), sabitler de kuraldır (55-56).
+- **Sürüm:** 0.12.0 (v0.12.0): izlek'te görülen eksikler (57-71): kuyruk kuralı, kapsül yanlış alarmı, .venv, defter anahtarı, ücretsiz kota, kuyruk eşleşmesi, UTF-8, koşullu atlama, sürüm uyarısı, HEAD'e dönen dosya, üst iş, ilk hata satırı, arka plan doğrulaması.
 - **Sıradaki üç iş:** 0.12 aşamaları (57-71) bitti; adaylar: Antigravity canlı denemesi, bekçi
   başına ret / gerçek yakalama sayısı, karar 4, eşli kıyas kipi.
 - **Açık hatlar:** yok (sürücü sırayla yürütür).
