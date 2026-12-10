@@ -1579,3 +1579,18 @@ ile uyumlu. Uçtan uca: komutlu ve komutsuz (önce test) iş 2/2 geçti, 123 sn;
   doğrulama komutu yok. Oturum başında bütün projeyi okumak büyük depoda süre alır (20.000 dosya sınırı, 4 MB üstü okunmaz).
 - **Kanıt:** `test/kapi.test.ts` 3 yeni test (tarih yenilenen / eski haline dönen dosya, yalnız belge, kanıttan sonra aynı içerik).
   Düzeltmeden önce üçü kırmızı. Ters denetim: içerik süzgeci kaldırılınca 2, belge süzgeci kaldırılınca 1 test kırmızı.
+
+## Aşama 55 sonucu: sabitler de kuraldır (2026-12-10)
+
+- **Kaynak:** metamorfik YD-75 / YD-76. Orada test koşucusunun 570 sn sınırı, arka plana taşınan koşuları bile parçalara bölüyordu;
+  sınırın sebebi ve dayandığı bağlam yazılı olmadığı için kimse sorgulamamıştı.
+- **Değişiklik:** `src/sabitler.ts` koddaki 24 sayısal üst düzey sabitin kaydı. Her kayıtta tür, sebep, varsaydığı bağlam ve
+  yeniden sınama tetiği var. Türler: güvenlik tavanı 1 (DISK_TABANI; gevşetilmez), ölçüm 1 (MCP_ARAC_TANIMI_KARAKTER), varsayım 20,
+  biçim 2. Varsayımların tetiği bir ölçüm; çoğu kendi kayıt dosyasından (kapi.jsonl, surucu.jsonl, defter) ölçülebilir.
+- **Denetim:** `test/sabit.test.ts` kaynağı tarar. Kayıtta olmayan sabit, değeri ya da dosyası kayıttan farklı sabit, kodda
+  karşılığı kalmamış kayıt, boş ya da çok kısa alan testi kırmızıya düşürür. AGENTS.md'deki denetimli kararlar listesine eklendi.
+- **Olumsuz not:** kapsam yalnız üst düzey adlandırılmış sabitler. İşlev içindeki varsayılanlar (bağlam eşiği 120.000, kota
+  beklemesi 15 dk, gerileme eşiği, doğrulama zaman aşımı 120 sn, planlama 15 dk) taranmıyor. Sonraki adımda adlandırılmış sabite
+  çevrilebilirler; şimdilik denetimsiz.
+- **Kanıt:** iki yeni test; kayıt yokken ikisi de kırmızı. Ters denetim: ENGEL_SINIRI 3'ten 4'e çekilince test kırmızı
+  ("değer değişti; kayıttaki sebep ve bağlam hâlâ geçerli mi?"). `npm test` 320/320.

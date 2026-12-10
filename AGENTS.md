@@ -27,7 +27,9 @@ ortaktır. Hangi araçla gelirseniz gelin, işe başlamadan bunu okuyun. İnsan 
   - şüpheli iş "geçti" + not, kabul pencereden: `test/bekci.test.ts`;
   - geçici dosyalar `.gecici/` altında, test artığı yok: `test/takim.test.ts`;
   - kalıcı kısıt kalkma koşulu ister: `test/kisit.test.ts`;
-  - eski yapıdan kayıt öneriye girmez: `test/yapi.test.ts`.
+  - eski yapıdan kayıt öneriye girmez: `test/yapi.test.ts`;
+  - sabitler de kuraldır (sayısal sabit `src/sabitler.ts`'te sebebi, bağlamı ve yeniden sınama tetiğiyle; güvenlik tavanı
+    yeniden sınamayla gevşetilmez): `test/sabit.test.ts`.
 - **Durma:** iş listesinde iş varken durulmaz. Karar gereken yerde önerilen seçenek uygulanır ve karşı görüşüyle birlikte not edilir.
   Durulacak yerler: geri alınamaz ya da dışa dönük işlem, güvenlik, kullanıcının varlığını isteyen adım.
 - **Geçici dosyalar** (betik, çıktı, test klasörü) sistemin ya da aracın geçici klasörüne değil, depodaki git-dışı `.gecici/` altına yazılır

@@ -3,7 +3,7 @@
 ## Şimdi (2026-12-06; en çok 15 satır; tarihçe [SONUCLAR.md](SONUCLAR.md))
 
 - **Sürüm:** 0.10.2 (v0.10.2): OpenCode önce (Aşama 47-50); reddedilen hazırlık geri alınır (51); Codex ve Antigravity dış raporlarından düzeltmeler (52-53).
-- **Sıradaki üç iş:** Aşama 54 (kapı içerikle ve yalnız kodla), 55 (sabitler de kuraldır); sonra adaylar: Antigravity
+- **Sıradaki üç iş:** plan listesinde açık aşama yok; adaylar: işlev içi varsayılanların adlandırılıp kayda girmesi, Antigravity
   kapısının ve agy'nin canlı denenmesi (rapor sahibinde), bekçi başına ret / gerçek yakalama sayısı, karar 4, eşli kıyas kipi.
 - **Açık hatlar:** yok (sürücü sırayla yürütür).
 - **Kullanıcıda bekleyen kararlar:** karar 4 (net katkı) beklemede, öneri: süre birimi; eşli kıyas kipi (aynı işi iki ajana yaptırmanın maliyeti);
@@ -371,8 +371,8 @@ Alınmayanlar: YD-77 (kapı kendi hatasında zaten geçit verir), Ö6 (sonradan 
 
 | Aşama | İş | Kabul ölçütü |
 |---|---|---|
-| 54 | Kapı içerikle ve yalnız kodla: oturum başında proje dosyalarının özeti alınır; dosya tarihi değişip içeriği aynı kalan dosya değişiklik sayılmaz; yalnız belge (`.md`, `.markdown`, `.rst`, `.adoc`, LICENSE / NOTICE / AUTHORS) değiştiyse kanıt istenmez; geçit verilince değişen dosyaların özeti yenilenir | tarihi yenilenen ama içeriği aynı dosya, değişip eski haline dönen dosya ve yalnız README değişikliği "bitti" ve commit'i durdurmaz; kod değişikliği yine durdurur; kanıttan sonra aynı içerikle yeniden yazılan dosya durdurmaz |
-| 55 | Sabitler de kuraldır: koddaki her sayısal üst düzey sabit bir kayıtta (src/sabitler.ts) türü (güvenlik tavanı / ölçüm / varsayım / biçim), sebebi, varsaydığı bağlam ve yeniden sınama tetiğiyle durur; değer kayıttakiyle aynı olmalı | kayıtta olmayan ya da değeri kayıttan farklı sabit, boş alanlı kayıt ve kodda karşılığı kalmamış kayıt testi kırmızıya düşürür; ters denetim: bir sabitin değerini değiştirmek testi düşürür |
+| 54 | **tamam** (2026-12-10; bkz. [SONUCLAR.md](SONUCLAR.md) "Aşama 54 sonucu"). Kapı içerikle ve yalnız kodla: oturum başında proje dosyalarının özeti alınır; dosya tarihi değişip içeriği aynı kalan dosya değişiklik sayılmaz; yalnız belge (`.md`, `.markdown`, `.rst`, `.adoc`, LICENSE / NOTICE / AUTHORS) değiştiyse kanıt istenmez; geçit verilince değişen dosyaların özeti yenilenir | tarihi yenilenen ama içeriği aynı dosya, değişip eski haline dönen dosya ve yalnız README değişikliği "bitti" ve commit'i durdurmaz; kod değişikliği yine durdurur; kanıttan sonra aynı içerikle yeniden yazılan dosya durdurmaz |
+| 55 | **tamam, bir notla** (2026-12-10; bkz. [SONUCLAR.md](SONUCLAR.md) "Aşama 55 sonucu"). Sabitler de kuraldır: koddaki her sayısal üst düzey sabit bir kayıtta (src/sabitler.ts) türü (güvenlik tavanı / ölçüm / varsayım / biçim), sebebi, varsaydığı bağlam ve yeniden sınama tetiğiyle durur; değer kayıttakiyle aynı olmalı | kayıtta olmayan ya da değeri kayıttan farklı sabit, boş alanlı kayıt ve kodda karşılığı kalmamış kayıt testi kırmızıya düşürür; ters denetim: bir sabitin değerini değiştirmek testi düşürür |
 
 
 **Kullanıcıda:** 2.4.5'te defter bağlantısının geç gelmesi; önceki karar "şimdilik ölçmekle yetinelim" (2026-11-21). Sürücü kipinde iş
