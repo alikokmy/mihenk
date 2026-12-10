@@ -1721,3 +1721,14 @@ ile uyumlu. Uçtan uca: komutlu ve komutsuz (önce test) iş 2/2 geçti, 123 sn;
   - gerçek `hukum_ver` özetinde uyarı satırı var.
 - `npm test` 335/335.
 - **Olumsuz not:** Python dışındaki programların (ör. eski Windows araçları) kod sayfası değiştirilmiyor, yalnız uyarı veriliyor.
+
+## Aşama 64 sonucu: ortam koşullu atlama şüpheli sayılmaz (2026-12-11)
+
+- **Kaynak:** izlek #14. `@pytest.mark.skipif(not docker_var())` "test atlama isareti eklendi" şüphesi doğurdu. Kök neden: desen
+  `@pytest.mark.skip` önekini `skipif`'te de buluyordu.
+- **Değişiklik:** pytest `skipif` ile unittest `skipIf` / `skipUnless` atlama sayacına girmez. Koşulsuz `skip` ve `xfail`
+  sayılmaya devam eder.
+- **Kanıt:** `test/bekci.test.ts` yeni test: koşullu dosyada 0, koşulsuz dosyada 2 işaret. Ters denetim: eski desenle test
+  kırmızı. `npm test` 336/336.
+- **Olumsuz not:** Go'da `t.Skip()` çoğunlukla bir `if` içinde koşulludur, ama satırdan anlaşılamaz; sayılmaya devam ediyor. Atlanan
+  testlerin koşu çıktısından okunması (planın ikinci seçeneği) yapılmadı.

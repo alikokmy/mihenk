@@ -10,8 +10,11 @@ import { projeYolu } from './proje-yolu.js';
 export const TEST_DOSYASI =
   /(^|\/)(tests?|__tests__|specs?|__snapshots__|fixtures?|testdata)\/|\.(test|spec)\.[cm]?[jt]sx?$|(^|\/)test_[^/]*\.py$|_test\.(py|go)$|\.snap$/i;
 
-/** Testi atlatan isaretler: JS (skip, xit, todo, { skip: true }), Python (pytest / unittest), Go, Rust. */
-const ATLA = /\.skip\s*\(|\bx(it|describe|test)\s*\(|\.todo\s*\(|\bskip\s*:\s*true|@pytest\.mark\.(skip|xfail)|@unittest\.skip|\bt\.Skip(Now)?\(|#\[ignore\]/g;
+/**
+ * Testi kosulsuz atlatan isaretler: JS (skip, xit, todo, { skip: true }), Python (pytest / unittest), Go, Rust. Ortam kosullu atlama
+ * (pytest skipif, unittest skipIf / skipUnless) sayilmaz: ortam yoksa atlamak dogrudur, isi gizlemez (Asama 64; izlek #14).
+ */
+const ATLA = /\.skip\s*\(|\bx(it|describe|test)\s*\(|\.todo\s*\(|\bskip\s*:\s*true|@pytest\.mark\.(skip(?!if)|xfail)|@unittest\.skip(?!If|Unless)|\bt\.Skip(Now)?\(|#\[ignore\]/g;
 
 const SINIR = 5000;
 

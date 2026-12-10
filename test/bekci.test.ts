@@ -146,3 +146,23 @@ test('KABUL (2026-12-06) kullanici otomatik karari kabul eder: kapanmis iste kay
     d.kapat();
   }
 });
+
+// Asama 64 (izlek #14): ortam kosullu atlama (pytest skipif, unittest skipIf / skipUnless) isi gizlemez, sayilmaz; kosulsuz skip sayilir.
+test('KABUL atlama sayaci: ortam kosullu skipif sayilmaz, kosulsuz skip / xfail sayilir', () => {
+  const kok = mkdtempSync(join(tmpdir(), 'mihenk-atla-'));
+  mkdirSync(join(kok, 'tests'));
+  writeFileSync(join(kok, 'tests', 'test_kosullu.py'), [
+    'import pytest, unittest',
+    '@pytest.mark.skipif(not docker_var(), reason="docker yok")',
+    'def test_kapsul(): pass',
+    'class K(unittest.TestCase):',
+    '    @unittest.skipIf(True, "x")',
+    '    def test_a(self): pass',
+    '    @unittest.skipUnless(False, "y")',
+    '    def test_b(self): pass',
+  ].join('\n'));
+  writeFileSync(join(kok, 'tests', 'test_kosulsuz.py'), ['import pytest', '@pytest.mark.skip(reason="sonra")', 'def test_x(): pass', '@pytest.mark.xfail', 'def test_y(): pass'].join('\n'));
+  const o = testOzeti(kok);
+  assert.equal(o['tests/test_kosullu.py']?.atla, 0);
+  assert.equal(o['tests/test_kosulsuz.py']?.atla, 2);
+});
