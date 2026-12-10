@@ -1680,3 +1680,19 @@ ile uyumlu. Uçtan uca: komutlu ve komutsuz (önce test) iş 2/2 geçti, 123 sn;
   `test/ajanlar.test.ts` (Kilo argümanlarında `--dir`).
 - **Doğrulanmadı:** OpenCode ve Kilo'nun MCP sunucusunu başlatırken kendi ortam değişkenlerini ona geçirdiği varsayıldı;
   gerçek Kilo ile denenmedi.
+
+## Aşama 61 sonucu: ücretsiz kota ajanın başarısızlığı sayılmaz (2026-12-11)
+
+- **Kaynak:** izlek'te OpenCode'un ücretsiz modelleri hesap genelinde doldu (`FreeUsageLimitError`, `provider.free-limit`).
+  Sürücü bunu 15'er dakikalık beklemelerle deniyor, iş "belirsiz" kapanıyor, öneri hesabı da bunu ajanın başarısızlığı
+  sayıyordu.
+- **Değişiklik:**
+  - Ücretsiz kota hatası tanınır (`ucretsizKotaMi`). Beklenmez; iş öteki ücretsiz araca (OpenCode ↔ Kilo, kuruluysa) geçer.
+    Bu oturum deneme sayılmaz.
+  - Kotası dolan araç bu koşunun sonraki işlerinde de atlanır.
+  - Geçilecek araç yoksa iş `kota:` gerekçesiyle "belirsiz" kapanır.
+  - `kota:` gerekçeli işler öneri ve şampiyon ölçümüne (`olcumler`) girmez. Bu, hız sınırı beklemesinden sonra kapanan işler
+    için de geçerli.
+- **Kanıt:** `test/emniyet.test.ts` yeni test: iki işlik liste, ikisi de Kilo'ya geçip "geçti"; deneme sayısı 1. Yedeksiz durumda
+  gerekçe `kota: ucretsiz kota doldu` ve ölçüm 0. `npm test` 332/332.
+- **Olumsuz not:** gerçek OpenCode hata satırı izlek kaydından alınan adlarla taklit edildi; gerçek kota dolumuyla denenmedi.

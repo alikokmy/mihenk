@@ -976,7 +976,8 @@ export class Defter {
     const isler = this.db.prepare("SELECT * FROM isler WHERE durum <> 'acik' AND coalesce(hukum_yapisi, 1) >= ? ORDER BY id").all(HUKUM_YAPISI) as unknown as IsKaydi[];
     const modelSorgusu = this.db.prepare('SELECT DISTINCT model FROM kullanim WHERE is_id = ? AND model IS NOT NULL');
     const kapasiteler = new Map<string, ReturnType<Defter['kotaKapasitesi']>>();
-    return isler.map((is) => {
+    // Asama 61: model saglayicisinin kotasiyla kapanan is ajanin basarisizligi degildir; olcume girmez.
+    return isler.filter((is) => !(is.durum === 'belirsiz' && (is.gerekce ?? '').startsWith('kota:'))).map((is) => {
       const k = this.kullanimToplami(is.id);
       const modeller = (modelSorgusu.all(is.id) as Array<{ model: string }>).map((m) => m.model);
       const maliyet = k.oturum > 0 && k.maliyeti_bilinmeyen_oturum === 0 ? k.maliyet_usd : null;

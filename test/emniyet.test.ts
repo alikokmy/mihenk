@@ -147,3 +147,24 @@ test('KABUL yikici komut kancada reddedilir; surucu kipinde de; anahtar kapaliyk
   assert.equal(kos('rm -rf ..'), '');
   assert.ok(existsSync(join(kok, 'mihenk.json')));
 });
+
+// Asama 61 (izlek, 2026-12-11): ucretsiz modellerin hesap geneli kotasi dolunca beklenmez; is oteki ucretsiz araca gecer, deneme
+// sayilmaz; sonraki isler de dogrudan oraya gider. Kotayla kapanan is oneri olcumune girmez.
+test('KABUL ucretsiz kota: is oteki ucretsiz araca gecer, sonraki is dogrudan oraya gider; gecilecek arac yoksa "kota" ve olcum disi', async () => {
+  const freeHata = `console.log(JSON.stringify({ type: 'error', error: { name: 'FreeUsageLimitError', data: { message: 'free usage limit reached (provider.free-limit)' } } }));`;
+  const ajanlar = { opencode: sahte('opencode', freeHata), kilo: sahte('kilo', `writeFileSync('hedef.txt', 'x');`) };
+  const kok = proje();
+  const satirlar: string[] = [];
+  const r = await listeyiYurut({ kok, liste: { ajan: 'opencode', isler: [is('bir'), is('iki')] }, saklama: 'yok', ajanlar, korunanDizinler: [], yaz: (s) => satirlar.push(s), denemeSiniri: 3, kotaBeklemeMs: 60000 });
+  assert.deepEqual(r.isler.map((x) => x.durum), ['gecti', 'gecti']);
+  assert.equal(r.isler[0]!.deneme, 1, 'kota oturumu deneme sayilmadi');
+  assert.equal(satirlar.filter((s) => /ucretsiz kotasini doldurdu; is kilo ile suruyor/.test(s)).length, 2);
+
+  const kok2 = proje();
+  const r2 = await listeyiYurut({ kok: kok2, liste: { ajan: 'opencode', isler: [is('uc')] }, saklama: 'yok', ajanlar: { opencode: ajanlar.opencode }, korunanDizinler: [], yaz: () => undefined, denemeSiniri: 3, kotaBeklemeMs: 60000 });
+  assert.equal(r2.isler[0]!.durum, 'belirsiz');
+  const d = new Defter(kok2);
+  assert.match(d.rapor({ is_id: r2.isler[0]!.is_id }).is!.gerekce ?? '', /^kota: ucretsiz kota doldu/);
+  assert.equal(d.olcumler().length, 0, 'kotayla kapanan is oneri olcumune girmez');
+  d.kapat();
+});

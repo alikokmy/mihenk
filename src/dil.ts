@@ -112,6 +112,7 @@ export const METINLER = {
   gerileme_ne_liste_sonunda: { tr: 'listenin sonunda', en: 'at the end of the list' },
   gerileme_ne_gonderirken: { tr: 'uzak depoya gondermeden once', en: 'before pushing to the remote' },
   dolar_tavani_notu: { tr: 'Dolar tavani: yalniz maliyetini bildiren araclarin (Claude Code, OpenCode, Kilo) harcamasi sayilir; Codex aboneligi sayilamaz, onda sure tavani kullanin.', en: 'Dollar cap: only tools that report cost (Claude Code, OpenCode, Kilo) are counted; a Codex subscription cannot be counted, use a time cap there.' },
+  k_ucretsiz_kota: { tr: '{ajan} araci ucretsiz kotasini doldurdu; is {yedek} ile suruyor (deneme sayilmadi)', en: '{ajan} used up its free quota; the job continues with {yedek} (not counted as an attempt)' },
   is_insan: { tr: '{baslik} sizi bekliyor ("insan": true), ajana verilmedi: {soru}', en: '{baslik} waits for you ("insan": true), not given to an agent: {soru}' },
   is_kapali: { tr: '{baslik} zaten kapali ({durum}): {soru}', en: '{baslik} already closed ({durum}): {soru}' },
   kayit_acilamadi: { tr: '{baslik} KAYIT ACILAMADI: {neden}', en: '{baslik} COULD NOT OPEN RECORD: {neden}' },

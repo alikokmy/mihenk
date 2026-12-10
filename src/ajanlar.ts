@@ -402,10 +402,21 @@ export const AJANLAR: Readonly<Record<string, AjanTanimi>> = { claude: CLAUDE, c
  * Kilo'nun ucretsiz modeli uyum kosusunda 429 ile kesildi (2026-11-20); bu ajanin uyumsuzlugu sayilmamali.
  * Yalniz aracin kendi "error" olaylarina bakilir; ajanin yazdigi metindeki "rate limit" sozu sayilmaz.
  */
+/**
+ * Ucretsiz modellerin hesap geneli kotasi doldu mu (Asama 61; OpenCode FreeUsageLimitError / provider.free-limit, izlek
+ * 2026-12-11; butun *-free modeller birden)? Bu kota dakikalar icinde dolmaz: beklemek yerine oteki ucretsiz araca gecilir.
+ */
+export function ucretsizKotaMi(hata: string): boolean {
+  return /FreeUsageLimit|free.?limit|free.?usage/i.test(hata);
+}
+
+/** Ucretsiz kota dolunca ayni isin gecebilecegi oteki ucretsiz arac. */
+export const UCRETSIZ_YEDEK: Readonly<Record<string, string>> = { opencode: 'kilo', kilo: 'opencode' };
+
 export function saglayiciHatasi(metin: string): string | undefined {
   for (const satir of metin.split('\n')) {
     if (!/"type"\s*:\s*"error"/.test(satir)) continue;
-    if (/"statusCode"\s*:\s*(429|5\d\d)\b|rate.?limit|quota|overloaded|temporarily/i.test(satir)) {
+    if (/"statusCode"\s*:\s*(429|5\d\d)\b|rate.?limit|quota|overloaded|temporarily|FreeUsageLimit|free.?limit|usage.?limit/i.test(satir)) {
       const m = /"message"\s*:\s*"([^"]{1,160})/.exec(satir);
       return m ? m[1] : 'hiz siniri ya da sunucu hatasi';
     }

@@ -11,7 +11,7 @@ import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSyn
 import { DatabaseSync } from 'node:sqlite';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { AJANLAR, saglayiciHatasi, type AjanTanimi } from './ajanlar.js';
+import { AJANLAR, saglayiciHatasi, UCRETSIZ_YEDEK, ucretsizKotaMi, type AjanTanimi } from './ajanlar.js';
 import { Defter, SURUCU_ISTEMCISI, type Durum, type IsGorunumu, type Zorluk } from './defter.js';
 import { agaciOldur, gectiMi, komutuCalistir, komutuCoz } from './dogrulama.js';
 import { Ret } from './hata.js';
@@ -554,6 +554,12 @@ async function kilitliListeyiYurut(s: SurucuSecenekleri, kok: string): Promise<S
     const listeBasi = Date.now();
     const listeIsleri: number[] = [];
     let kurulu: string[] | undefined;
+    /** Ucretsiz kotasi bu kosuda dolan araclar (Asama 61): sonraki isler oteki ucretsiz araca gider. */
+    const kotasiDolan = new Set<string>();
+    const ucretsizYedek = (ad: string): string | null => {
+      const y = UCRETSIZ_YEDEK[ad];
+      return y && ajanlar[y] && !kotasiDolan.has(y) && ajanlar[y]!.komutBul() != null ? y : null;
+    };
     const oneriSirasi = new Map<string, number>();
     const maliyet = (idler: number[]): number => idler.reduce((t, id) => t + (defter.rapor({ is_id: id }).is?.kullanim_toplami.maliyet_usd ?? 0), 0);
     if (s.liste.butce_usd !== undefined || s.liste.is_butce_usd !== undefined) {
@@ -621,7 +627,12 @@ async function kilitliListeyiYurut(s: SurucuSecenekleri, kok: string): Promise<S
           olay('ajan_secimi', { kimlik, tur: listeIsi.tur, ajan: ajanAdi, kesif: secim?.kesif ?? false, sira });
         }
       }
-      const tanim = ajanlar[ajanAdi];
+      if (kotasiDolan.has(ajanAdi) && ucretsizYedek(ajanAdi)) {
+        const y = ucretsizYedek(ajanAdi)!;
+        secimNotu = [secimNotu, t('k_ucretsiz_kota', { ajan: ajanAdi, yedek: y })].filter(Boolean).join(' ');
+        ajanAdi = y;
+      }
+      let tanim = ajanlar[ajanAdi];
       // Komutsuz is (Asama 32): kayit acilmadan once ajan kabul testini yazar; kayit o testin komutuyla acilir.
       let komut = (listeIsi.dogrulama_komutu ?? '').trim();
       let hazirlik: TestOnceSonucu | null = null;
@@ -772,6 +783,24 @@ async function kilitliListeyiYurut(s: SurucuSecenekleri, kok: string): Promise<S
         }
         // Kota / hiz siniri: model saglayicisi reddetti; ajanin denemesi sayilmaz, bekleyip yeniden denenir.
         const saglayici = saglayiciHatasi(okuSessiz(ciktiDosyasi));
+        if (saglayici && (defter.rapor({ is_id: isId }).is as IsGorunumu).durum === 'acik' && ucretsizKotaMi(saglayici)) {
+          // Ucretsiz kota (Asama 61): hesap geneli, dakikalar icinde dolmaz; beklenmez. Oteki ucretsiz arac varsa is ona gecer (deneme sayilmaz).
+          kotasiDolan.add(tanim.ad);
+          const y = ucretsizYedek(tanim.ad);
+          olay('ucretsiz_kota', { is_id: isId, ajan: tanim.ad, yedek: y, hata: saglayici });
+          if (y) {
+            const m = t('k_ucretsiz_kota', { ajan: tanim.ad, yedek: y });
+            surucuNotu(isId, m);
+            yaz(t('satir_not', { baslik, not: m }));
+            ajanAdi = y;
+            tanim = ajanlar[y]!;
+            continue;
+          }
+          not = `ucretsiz kota doldu (${tekSatir(saglayici, 120)}); gecilecek baska ucretsiz arac yok`;
+          surucuNotu(isId, not);
+          butceNotu = `kota: ${not}`;
+          break;
+        }
         if (saglayici && (defter.rapor({ is_id: isId }).is as IsGorunumu).durum === 'acik') {
           // Kapasite tahmini icin: o an pencere icinde olculen tuketim kaydedilir (Asama 27). Kayit yazilamazsa liste durmaz.
           try {
