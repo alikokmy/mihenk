@@ -321,3 +321,12 @@ test('uyanik tutma: Windows\'ta isletim sistemi istegi kabul eder, yardimci durd
   }
   u.tutucu.durdur();
 });
+
+test('KABUL (Asama 57): "insan": true is ajana verilmez, acik kalir; liste surer', async () => {
+  const kok = proje();
+  const r = await listeyiYurut({ kok, liste: { ajan: 'yapan', isler: [is('insan.txt', { insan: true }), is('sonraki.txt')] }, saklama: 'yok', ...sessiz });
+  assert.equal(r.isler[0]!.durum, 'acik');
+  assert.equal(r.isler[0]!.not, 'insan gerektirir');
+  assert.equal(existsSync(join(kok, 'insan.txt')), false, 'ajan insan isini yapmamali');
+  assert.equal(r.isler[1]!.durum, 'gecti');
+});

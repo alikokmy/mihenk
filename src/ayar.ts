@@ -198,6 +198,13 @@ export const AYARLAR: readonly AyarTanimi[] = [
     varsayilan_aciklama: { tr: 'Ayni hata iki kez gelirse is "kaldi" kapanir.', en: 'If the same error comes twice, the job closes as failed.' },
   },
   {
+    ad: 'kuyruk_durmaz', baslik: { tr: 'İş listesi bitmeden oturum durmasın', en: 'Do not stop a session while the job list has work' }, varsayilan: true, etki: 'calisma',
+    aciklama: { tr: 'Kendi actiginiz oturumda: is listesinde (mihenk-isler.json) kapanmamis is varken ajan turu bitiremez; siradaki is ona soylenir.', en: 'In a session you open: while the job list (mihenk-isler.json) has unfinished jobs, the agent cannot end its turn; it is told the next job.' },
+    amac: { tr: 'Is listesinde is varken durulmasin diye; ajanin her is sonunda durup sizi beklemesini onler.', en: 'So that work does not stop while the list has jobs; keeps the agent from stopping after every job to wait for you.' },
+    sonuc: { tr: 'Kapatinca ajan her turun sonunda durabilir. Sizin gerekli oldugunuz isi listede "insan": true yapin; o is beklenmez.', en: 'When off, the agent may stop at the end of every turn. Mark jobs that need you with "insan": true in the list; they are not waited for.' },
+    varsayilan_aciklama: { tr: 'Claude Code, Codex ve Antigravity kancasinda calisir. Ust uste 3 engelde hic is kapanmazsa durmaya izin verir.', en: 'Works in the Claude Code, Codex and Antigravity hooks. If no job closes after 3 blocks in a row, it lets the agent stop.' },
+  },
+  {
     ad: 'bekci_oturum_dongu', baslik: { tr: 'Oturumda döngüyü durdur', en: 'Stop loops in a session' }, varsayilan: true, etki: 'calisma',
     aciklama: { tr: 'Kendi actiginiz oturumda ajan ayni cagriyi arka arkaya tekrarlarsa once uyarilir, sonra durdurulur.', en: 'In a session you open, if the agent repeats the same call in a row, it is warned first, then stopped.' },
     amac: { tr: 'Ilerlemeden ayni seyi tekrarlayan ajana zaman ve para harcamamak icin (Claude Code, Codex, Qwen Code kancasi).', en: 'Not to spend time and money on an agent repeating the same thing without progress (Claude Code, Codex, Qwen Code hook).' },

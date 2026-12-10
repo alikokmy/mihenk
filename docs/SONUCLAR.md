@@ -1619,3 +1619,20 @@ ile uyumlu. Uçtan uca: komutlu ve komutsuz (önce test) iş 2/2 geçti, 123 sn;
 - **Eski zip'ler silindi (kullanıcı kararı 2026-12-10):** v0.10.2, v0.10.1, v0.10.0, v0.8.0 ve v0.7.1'in 16 zip dosyası
   (≈ 1,4 GB) GitHub'dan silindi; sayfalar, notlar ve etiketler duruyor. Yalnız v0.11.0'ın dört dosyası indirilebilir; README
   bağlantıları 200. Kural AGENTS.md "Commit ve dal" maddesinde: her yeni sürümde önceki sürümün zip'leri silinir.
+
+## Aşama 57 sonucu: kuyruk kuralı (2026-12-11)
+
+- **Kaynak:** izlek'te ajan kendi Stop kancasını yazdı (`araclar/durma_kapisi.py`, Python). Kullanıcı üç kez "durma" demişti,
+  ajan her aşama sonunda duruyordu. mihenk'in kapısı yalnız açık defter kaydında durduruyordu, kuyruğa bakmıyordu.
+- **Değişiklik:**
+  - Kapının Stop adımı, kanıt tamamsa `mihenk-isler.json`'a bakar. Kapanmamış ve `"insan": true` olmayan iş varsa turu
+    bitirtmez ve sıradaki işi söyler.
+  - Bir iş, defterde etiketi kimliği olan ya da sorusu `[kimlik]` ile başlayan kapanmış kayıtla bitmiş sayılır (`is_ac`'a
+    `etiket` eklendi; izlek'in eski kayıtları da tanınır).
+  - Üst üste `KUYRUK_ENGEL_SINIRI` (3, sabit kaydında) engelde hiç iş kapanmazsa bırakır.
+  - Sürücü `insan` işini ajana vermez ve açık bırakır; pencerede işin formuna bu işaret eklendi.
+  - Ayar `kuyruk_durmaz` varsayılan açık (kullanıcı kararı).
+- **Kapsam:** Claude Code, Codex, Antigravity. OpenCode'da "bitti" olayı olmadığı için yok.
+- **Kanıt:** `test/kuyruk.test.ts` (6 test) ve `test/surucu.test.ts`'e 1 test; `npm test` 328/328.
+- **Olumsuz not:** izlek'teki Python kancası hâlâ yerinde. İzlek'te mihenk yeniden kurulup o kanca kaldırılınca iş iki kez
+  denetlenmez. Bu izlek deposunun işi; burada yapılmadı.

@@ -3,8 +3,8 @@
 ## Şimdi (2026-12-06; en çok 15 satır; tarihçe [SONUCLAR.md](SONUCLAR.md))
 
 - **Sürüm:** 0.11.0 (v0.11.0): metamorfik 12-06…12-10 kararları: kapı içerikle ve yalnız kodla (54), sabitler de kuraldır (55-56).
-- **Sıradaki üç iş:** plan listesinde açık aşama yok; adaylar: Antigravity
-  kapısının ve agy'nin canlı denenmesi (rapor sahibinde), bekçi başına ret / gerçek yakalama sayısı, karar 4, eşli kıyas kipi.
+- **Sıradaki üç iş:** Aşama 58 (kapsül yanlış alarmı), 59 (doğrulamada .venv); sonra adaylar: Antigravity canlı denemesi, bekçi
+  başına ret / gerçek yakalama sayısı, karar 4, eşli kıyas kipi.
 - **Açık hatlar:** yok (sürücü sırayla yürütür).
 - **Kullanıcıda bekleyen kararlar:** karar 4 (net katkı) beklemede, öneri: süre birimi; eşli kıyas kipi (aynı işi iki ajana yaptırmanın maliyeti);
   Cline, Qwen Code ve gerçek Qwen / DeepSeek sunucusuyla deneme için hesap ya da ortam.
@@ -378,6 +378,17 @@ Alınmayanlar: YD-77 (kapı kendi hatasında zaten geçit verir), Ö6 (sonradan 
 
 **Kullanıcıda:** 2.4.5'te defter bağlantısının geç gelmesi; önceki karar "şimdilik ölçmekle yetinelim" (2026-11-21). Sürücü kipinde iş
 etkilenmiyor (hükmü sürücü veriyor); etkileşimli oturumda ajan ilk turda defter araçlarını görmeyebilir.
+
+## Sürüm 0.12: izlek'te görülen eksikler (kullanıcı isteği, 2026-12-11)
+
+Kaynak: izlek projesinde (mihenk'le kurulu ilk büyük proje) ajanın yazdığı geçici çözümler ve kapı kaydı. Kullanıcı kararı:
+"varsayılan açık olarak plana al ve uygula".
+
+| Aşama | İş | Kabul ölçütü |
+|---|---|---|
+| 57 | **tamam** (2026-12-11; bkz. [SONUCLAR.md](SONUCLAR.md) "Aşama 57 sonucu"). Kuyruk kuralı: iş listesinde (`mihenk-isler.json`) kapanmamış ve `"insan": true` olmayan iş varken etkileşimli oturum durmaz, sıradaki iş söylenir (Stop kancası; Claude Code, Codex, Antigravity). `is_ac` listedeki kimliği `etiket` olarak alır; sürücü `insan` işini ajana vermez. Varsayılan açık, `kuyruk_durmaz` ile kapanır. izlek'in Python kancasının yerini alır | Kural, bırakma eşiği, insan işi, ayar ve kanca biçimi için testler (`test/kuyruk.test.ts`, `test/surucu.test.ts`) |
+| 58 | Yıkıcı komut bekçisinin kapsül yanlış alarmı: `docker run img sh -c "... && rm -rf /var/lib/apt/lists/*"` kapsül içindeki silmeyi bilgisayardaki silme sayıyor (izlek kaydında görüldü). Kök neden: komut tırnak gözetmeden `&&`'den bölünüyor | Tırnak içi bölünmez; bilgisayar yolu bağlamayan kapsül komutundaki (docker / podman run / exec) silme reddedilmez; yol bağlıyorsa eski kural sürer (güvenlik tavanı gevşetilmez). Test: yanlış alarm geçer, gerçek silme yine reddedilir |
+| 59 | Doğrulama projenin sanal ortamını görmüyor: `python` projedeki `.venv` yerine sistem Python'una gidiyor (izlek'te ajan betiklerini buna göre değiştirdi) | Proje kökünde `.venv` (ya da `venv`) varsa doğrulama o ortam etkinmiş gibi koşar (PATH başına ortamın program klasörü, `VIRTUAL_ENV`). Test: sahte `.venv`'teki program sistemdekinden önce bulunur |
 
 ## Öneri nasıl hesaplanacak (ilk tasarım)
 

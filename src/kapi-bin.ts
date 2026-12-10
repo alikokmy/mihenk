@@ -11,7 +11,7 @@ import './node-yolu.js';
 import { appendFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { ayarlariOku } from './ayar.js';
-import { bilesikCommitMi, cagriImzasi, commitMi, donguDenetimi, kapiDenetimi, oturumBaslat, yikiciKomut } from './kapi.js';
+import { bilesikCommitMi, cagriImzasi, commitMi, donguDenetimi, kapiDenetimi, kuyrukDenetimi, oturumBaslat, yikiciKomut } from './kapi.js';
 import { dilAyarla, sistemDili, t } from './dil.js';
 import { sinirliEkle } from './sinirli-gunluk.js';
 
@@ -76,7 +76,9 @@ try {
   } else if (olay === 'bitir') {
     if (!(antigravity && zorunluBitis)) {
       const k = kapiDenetimi(kok, oturum, arac, 'bitir');
-      if (!k.izin) yanitla({ decision: antigravity ? 'continue' : 'block', reason: k.neden });
+      // Kanit tamamsa kuyruk kurali (Asama 57): listede kapanmamis is varken oturum durmaz.
+      const q = k.izin ? kuyrukDenetimi(kok, oturum, arac) : k;
+      if (!q.izin) yanitla({ decision: antigravity ? 'continue' : 'block', reason: q.neden });
     }
   } else if (olay === 'arac') {
     if (commitMi(komutMetni)) {

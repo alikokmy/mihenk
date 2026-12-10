@@ -31,6 +31,7 @@ import { doktor } from './doktor.js';
 import { kur } from './kur.js';
 import { kisalt } from './sinir.js';
 import { sinirliEkle } from './sinirli-gunluk.js';
+import { isKimligi } from './liste-kimlik.js';
 
 export interface ListeIsi {
   /** Listedeki kalici kimlik; verilmezse soru ve dogrulama komutundan turetilir. */
@@ -52,6 +53,8 @@ export interface ListeIsi {
   /** Is ailesi (Asama 33) ve sonuc kotu cikarsa ikiye bolme plani (aile verilirse zorunlu). */
   aile?: string;
   bolme_plani?: string;
+  /** Kullanicinin varligini isteyen adim (push, yayimlama, odeme; Asama 57): surucu baslatmaz, kuyruk kurali beklemez. */
+  insan?: boolean;
 }
 
 export interface IsListesi {
@@ -212,10 +215,7 @@ export function listeOku(dosya: string): IsListesi {
   return liste;
 }
 
-export function isKimligi(is: ListeIsi): string {
-  if (is.kimlik !== undefined && String(is.kimlik).trim() !== '') return String(is.kimlik).trim();
-  return createHash('sha1').update(`${is.soru}\n${is.dogrulama_komutu}`).digest('hex').slice(0, 12);
-}
+export { isKimligi } from './liste-kimlik.js';
 
 /** Ileti ve commit basligi icin: tek satir, en fazla n karakter. */
 function tekSatir(metin: string, n: number): string {
@@ -590,6 +590,12 @@ async function kilitliListeyiYurut(s: SurucuSecenekleri, kok: string): Promise<S
       if (is && is.durum !== 'acik') {
         yaz(t('is_kapali', { baslik, durum: is.durum, soru: tekSatir(listeIsi.soru, 70) }));
         sonuclar.push({ kimlik, is_id: is.id, durum: is.durum, atlandi: true, deneme: 0, devir: 0, gecersiz: false, not: 'onceki kosuda kapanmis' });
+        continue;
+      }
+      if (listeIsi.insan === true) {
+        // Kullanicinin varligini isteyen adim (Asama 57): surucu ajana vermez, liste surer.
+        yaz(t('is_insan', { baslik, soru: tekSatir(listeIsi.soru, 70) }));
+        sonuclar.push({ kimlik, is_id: is?.id ?? 0, durum: 'acik', atlandi: true, deneme: 0, devir: 0, gecersiz: false, not: 'insan gerektirir' });
         continue;
       }
       const gitOnce = kip === 'yok' ? null : gitDurumu(kok);

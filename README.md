@@ -352,6 +352,11 @@ içeriğinden anlaşılır: tarihi yenilenip içeriği aynı kalan dosya (`git c
   çalışmaz (mihenk kurulumu değişirse yeniden onay ister).
 - **Kapıyı kapatmak:** proje kökündeki `mihenk.json` dosyasına `"kapi": false` yazın. Kapalıyken her geçiş yine kaydedilir.
 - **Sonsuz döngü olmaz:** ajan üst üste üç kez engellenip yine uymazsa kapı geçit verir ve bunu `kapi_atlandi` diye kaydeder.
+- **İş listesi bitmeden oturum durmaz** (varsayılan açık; Claude Code, Codex, Antigravity): projede `mihenk-isler.json` varsa ve
+  orada kapanmamış iş kalmışsa ajan turu bitiremez, sıradaki iş ona söylenir. Ajan işi `is_ac`'a listedeki kimliği (`etiket`)
+  vererek açar; iş kapanınca bir sonrakine geçer. Sizi gerektiren işi (gönderim, yayımlama, ödeme) listede `"insan": true` yapın:
+  ne oturum ne sürücü onu bekler. Üst üste üç engelde hiç iş kapanmazsa oturum durabilir. Kapatmak: `mihenk.json` içinde
+  `"kuyruk_durmaz": false` ya da pencerede Ayarlar.
 - Sürücü (`mihenk sur`) kendi işlerinde kapıyı kullanmaz: orada işi sürücünün kendisi doğrular ve kapatır.
 
 ## Hangi işe hangi ajan (öneri)

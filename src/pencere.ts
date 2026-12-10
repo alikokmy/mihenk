@@ -56,6 +56,7 @@ function isEkleri(x: Record<string, unknown>): Record<string, unknown> {
   if (typeof x.zorluk === 'string' && ['kolay', 'orta', 'zor'].includes(x.zorluk)) e.zorluk = x.zorluk;
   for (const a of ['aile', 'bolme_plani', 'bilgi_komutu'] as const) if (typeof x[a] === 'string' && x[a].trim()) e[a] = x[a].trim();
   if (x.kusur === true) e.kusur = true;
+  if (x.insan === true) e.insan = true;
   return e;
 }
 
@@ -127,7 +128,7 @@ export const SECENEK_ESLEME: Record<string, SecenekKarsiligi[]> = {
   '--opencode': [{ yok: 'paketle: gelistirici araci (OpenCode ile paket)' }],
 };
 /** Isin formundaki alanlar (data-alan); kimlik ic kullanimdir: listedeki isin kalici adi, pencere korur ama gostermez. */
-export const IS_ALANLARI = ['tur', 'soru', 'beklenti', 'yanlissa', 'dogrulama_komutu', 'zorluk', 'ajan', 'zaman_asimi_sn', 'aile', 'bolme_plani', 'kusur', 'bilgi_komutu'] as const;
+export const IS_ALANLARI = ['tur', 'soru', 'beklenti', 'yanlissa', 'dogrulama_komutu', 'zorluk', 'ajan', 'zaman_asimi_sn', 'aile', 'bolme_plani', 'kusur', 'insan', 'bilgi_komutu'] as const;
 
 function dilKur(kok: string): void {
   if (!kok) { dilAyarla('tr'); return; } // baslangic ekrani: proje yok, varsayilan dil

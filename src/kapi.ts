@@ -14,6 +14,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { ayarlariOku } from './ayar.js';
 import { gitKokuMu } from './bekci.js';
 import { sinirliEkle } from './sinirli-gunluk.js';
+import { isKimligi } from './liste-kimlik.js';
 
 /** Ust uste bu kadar engelden sonra kapi gecit verir ve bunu kaydeder (sonsuz donguyu onler). */
 export const ENGEL_SINIRI = 3;
@@ -324,3 +325,78 @@ export function yikiciKomut(komut: string, kok: string): string | null {
 }
 
 export const goreli = (kok: string, yol: string): string => relative(kok, yol).replace(/\\/g, '/');
+
+/** Kuyruk kurali (Asama 57): ust uste bu kadar engelden sonra hic is kapanmadiysa durmaya izin verilir (sonsuz dongu yok). */
+export const KUYRUK_ENGEL_SINIRI = 3;
+
+export interface KuyrukKarari {
+  izin: boolean;
+  neden: string;
+  bekleyen: string[];
+}
+
+interface KuyrukIsi { kimlik?: string; soru: string; dogrulama_komutu?: string; insan?: boolean }
+
+/** Kuyruktaki isin defterde kapanmis kaydi var mi: etiketi isin kimligi olan ya da sorusu "[kimlik]" ile baslayan kayit. */
+function kapaliKimlikler(kok: string, kimlikler: string[]): Set<string> {
+  const yol = join(kok, '.mihenk', 'defter.db');
+  const kapali = new Set<string>();
+  if (!existsSync(yol) || kimlikler.length === 0) return kapali;
+  const db = new DatabaseSync(yol, { readOnly: true });
+  try {
+    db.exec('PRAGMA busy_timeout = 3000');
+    const sorgu = db.prepare("SELECT 1 FROM isler WHERE durum != 'acik' AND (etiket = ? OR substr(soru, 1, ?) = ?) LIMIT 1");
+    for (const k of kimlikler) if (sorgu.get(k, k.length + 2, `[${k}]`)) kapali.add(k);
+  } finally {
+    db.close();
+  }
+  return kapali;
+}
+
+/**
+ * Kuyruk kurali (Asama 57; izlek'te dogdu, kullanici karari 2026-12-11, varsayilan acik): etkilesimli oturum, is listesinde
+ * (mihenk-isler.json) kapanmamis ve "insan": true olmayan is varken turu bitiremez; siradaki is soylenir. "Is listesinde is varken
+ * durulmaz" ilkesinin etkilesimli oturumdaki karsiligi; listeyi gozetimsiz yuruten surucudur, bu kural yalniz oturumu surdurur.
+ * Ust uste KUYRUK_ENGEL_SINIRI engelde hic is kapanmazsa durmaya izin verilir. mihenk.json "kuyruk_durmaz": false kapatir.
+ */
+export function kuyrukDenetimi(kok: string, oturum: string, arac: string): KuyrukKarari {
+  const izin = (neden: string): KuyrukKarari => ({ izin: true, neden, bekleyen: [] });
+  if (ayarlariOku(kok).kuyruk_durmaz === false) return izin('kuyruk kurali kapali');
+  let isler: KuyrukIsi[];
+  try {
+    const ham = JSON.parse(readFileSync(join(kok, 'mihenk-isler.json'), 'utf8').replace(/^﻿/, '')) as unknown;
+    const liste = Array.isArray(ham) ? ham : (ham as { isler?: unknown })?.isler;
+    if (!Array.isArray(liste)) return izin('is listesi yok');
+    isler = liste.filter((x): x is KuyrukIsi => !!x && typeof x === 'object' && typeof (x as KuyrukIsi).soru === 'string');
+  } catch {
+    return izin('is listesi yok ya da okunamadi');
+  }
+  const adaylar = isler.filter((x) => x.insan !== true).map((x) => ({ kimlik: isKimligi(x), soru: x.soru }));
+  const kapali = kapaliKimlikler(kok, adaylar.map((x) => x.kimlik));
+  const bekleyen = adaylar.filter((x) => !kapali.has(x.kimlik));
+  const durumYolu = join(dizin(kok), dosyaAdi(oturum).replace(/\.json$/, '.kuyruk.json'));
+  if (bekleyen.length === 0) return izin('kuyrukta bekleyen is yok');
+  let d = { ardisik: 0, kapali: 0 };
+  try {
+    d = JSON.parse(readFileSync(durumYolu, 'utf8')) as typeof d;
+  } catch {
+    // ilk engel
+  }
+  if (kapali.size > d.kapali) d = { ardisik: 0, kapali: kapali.size };
+  d.ardisik += 1;
+  mkdirSync(dizin(kok), { recursive: true });
+  writeFileSync(durumYolu, JSON.stringify(d));
+  if (d.ardisik > KUYRUK_ENGEL_SINIRI) {
+    olayYaz(kok, { olay: 'kuyruk_birakti', oturum, arac, bekleyen: bekleyen.length });
+    return { izin: true, neden: `ust uste ${KUYRUK_ENGEL_SINIRI} engelde hic is kapanmadi; durmaya izin verildi`, bekleyen: bekleyen.map((x) => x.kimlik) };
+  }
+  olayYaz(kok, { olay: 'kuyruk_engel', oturum, arac, bekleyen: bekleyen.length, sira: bekleyen[0]!.kimlik });
+  const s = bekleyen[0]!;
+  return {
+    izin: false,
+    bekleyen: bekleyen.map((x) => x.kimlik),
+    neden: `mihenk kuyrugu: is listesinde (mihenk-isler.json) ${bekleyen.length} kapanmamis is var; durma. Siradaki: [${s.kimlik}] ${s.soru.replace(/\s+/g, ' ').slice(0, 200)} ` +
+      `-- is_ac'i etiket "${s.kimlik}" ile cagir, isi yap, hukum_ver ile kapat. Yalniz geri alinamaz, disa donuk ya da kullanicinin varligini ` +
+      'isteyen adimda dur ve o isi listede "insan": true yap.',
+  };
+}

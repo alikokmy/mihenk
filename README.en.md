@@ -146,6 +146,7 @@ model's `mihenk_is_ac` call opened a ledger record. It was not tested against a 
 - An agent opens a record before working and closes it with `hukum_ver`; **mihenk runs the check command itself**. "Done" from the
   agent does not count.
 - In Claude Code, Codex, OpenCode and Antigravity sessions you open yourself, a hook refuses `git commit` without evidence, and "done" as well except in OpenCode (which has no such event). Only code changes count: a docs-only change (`.md`, LICENSE) or a file whose date changed but content did not (`git checkout`, a formatter) needs no evidence. The Antigravity hook follows its docs and has not been tried in Antigravity yet.
+- **A session does not stop while the job list has work** (on by default; Claude Code, Codex, Antigravity): if `mihenk-isler.json` has unfinished jobs, the agent cannot end its turn and is told the next job (it opens it with `is_ac` and the job's id as `etiket`). Mark jobs that need you (push, publish, payment) with `"insan": true`: neither the session nor the driver waits for them. After three blocks in a row with no job closed, the session may stop. Turn off with `"kuyruk_durmaz": false` in `mihenk.json`.
 - Optional guards: tests changed or skipped during a job, a check that already passed before the work, flaky tests, regressions in
   the full suite, destructive commands (`rm -rf` outside the project, `git reset --hard`, `git push --force`).
 
