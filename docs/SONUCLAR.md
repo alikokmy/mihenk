@@ -1790,3 +1790,17 @@ ile uyumlu. Uçtan uca: komutlu ve komutsuz (önce test) iş 2/2 geçti, 123 sn;
 - **Yan etki:** araç tanımı büyüdü. Ölçülmüş sabit `MCP_ARAC_TANIMI_KARAKTER` 5524'ten 6334'e çıktı; kayıt testi bunu yakaladı ve
   yeniden ölçüldü.
 - **Olumsuz not:** pencerede ağaç görünümü yapılmadı; ilişki rapor ve defter dökümünde görünüyor.
+
+## Aşama 70 sonucu: kalan doğrulamada ilk hata satırı özetin başında (2026-12-11)
+
+- **Kaynak:** izlek ajanının geri bildirimi (f).
+- **Değişiklik:** doğrulama kalırsa özetin ilk satırı `ilk hata: ...` olur. `ilkHataSatiri` şunları tanır:
+  - Python istisna satırı (`Traceback` başlığı atlanır);
+  - pytest `E` / `FAILED`;
+  - node:test `not ok` / `✖`;
+  - Go `--- FAIL`, Rust `panicked`;
+  - genel `XError:` satırı.
+
+  Geçen doğrulamada eklenmez. Uzunluk `ILK_HATA_UZUNLUGU` (200, sabit kaydında).
+- **Kanıt:** `test/dogrulama.test.ts` yeni test: üç çıktı biçiminden doğru satır seçiliyor, hatasız çıktıda null; gerçek
+  `hukum_ver` özeti `ilk hata:` ile başlıyor. `npm test` 342/342.

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { komutuCoz, komutuCalistir, utf8Mi, VARSAYILAN_IZINLI } from '../src/dogrulama.js';
+import { ilkHataSatiri, komutuCoz, komutuCalistir, utf8Mi, VARSAYILAN_IZINLI } from '../src/dogrulama.js';
 import { Ret } from '../src/hata.js';
 import { kisalt } from '../src/sinir.js';
 
@@ -241,4 +241,20 @@ test('KABUL zaman asimi tavani: hata mihenk.json ayarini soyler; ayarla yukselti
   const d2 = new Defter(kok);
   assert.equal(d2.isAc(g).zaman_asimi_sn, 3600);
   d2.kapat();
+});
+
+// Asama 70 (izlek geri bildirimi f): kalan dogrulamada ozetin ilk satiri "ilk hata:"; gecen dogrulamada eklenmez.
+test('KABUL ilk hata satiri: pytest, Python istisnasi ve node:test ciktisindan bulunur; kalan hukmun ozetine konur', async () => {
+  assert.equal(ilkHataSatiri('collected 3 items\n\ntests/test_a.py F\nE   assert 1 == 2\nFAILED tests/test_a.py::test_x'), 'E   assert 1 == 2');
+  assert.equal(ilkHataSatiri('Traceback (most recent call last):\n  File "x.py", line 1\nModuleNotFoundError: No module named \'yaml\''), "ModuleNotFoundError: No module named 'yaml'");
+  assert.equal(ilkHataSatiri('TAP version 13\nok 1 - a\nnot ok 2 - b\n'), 'not ok 2 - b');
+  assert.equal(ilkHataSatiri('her sey yolunda\n'), null);
+  const { Defter } = await import('../src/defter.js');
+  const kok = gecici();
+  writeFileSync(join(kok, 'kalan.js'), 'console.log("hazirlik"); console.error("Error: beklenen 2, gelen 1"); process.exit(1);');
+  const d = new Defter(kok);
+  const is = d.isAc({ tur: 'test', soru: 's', beklenti: 'b', yanlissa: 'y', dogrulama_komutu: 'node kalan.js', ajan: 'a', model: 'm' });
+  const h = await d.hukumVer({ is_id: is.id });
+  d.kapat();
+  assert.match(h.dogrulama.cikti_ozeti, /^ilk hata: Error: beklenen 2, gelen 1/);
 });

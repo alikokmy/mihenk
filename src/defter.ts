@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
-import { gectiMi, komutuCalistir, komutuCoz, utf8Mi, VARSAYILAN_IZINLI } from './dogrulama.js';
+import { gectiMi, ilkHataSatiri, komutuCalistir, komutuCoz, utf8Mi, VARSAYILAN_IZINLI } from './dogrulama.js';
 import type { SampiyonDegisimi, SampiyonKaydi } from './sampiyon.js';
 import { kurcalamaFarki, testOzeti, type TestDosyasi } from './bekci.js';
 import { fotografCek, fotograflariBuda, geriAlinanIsler, nesneOku } from './geri.js';
@@ -783,6 +783,11 @@ ${ham}`;
       }
       if (kosu.baslatma_hatasi) ham = `[komut baslatilamadi: ${kosu.baslatma_hatasi}]\n${ham}`;
       if (kosu.zaman_asimi) ham += `\n[zaman asimi: ${is.zaman_asimi_sn} sn icinde bitmedi, surec olduruldu]`;
+      // Kalan dogrulamada ilk hata satiri ozetin basina (Asama 70; izlek): kesilen uzun ciktida da ne kirildigi ilk bakista gorulur.
+      if (!gecti) {
+        const ilk = ilkHataSatiri(ham);
+        if (ilk) ham = `ilk hata: ${ilk}\n${ham}`;
+      }
       const ozet = kisalt(ham.trim(), this.ayarlar.ozet_siniri).metin;
 
       // Is kapanacak mi? Tek olcut sunucunun kostugu dogrulamanin sonucu.

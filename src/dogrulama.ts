@@ -90,6 +90,24 @@ export interface KosuSonucu {
 }
 
 /** Tek olcut: cikis kodu 0, zaman asimi yok, surec gercekten baslamis. */
+/** Ilk hata satirinin en cok uzunlugu (Asama 70; ozetin basina konur, tek satir). */
+const ILK_HATA_UZUNLUGU = 200;
+
+/**
+ * Ciktidaki ilk hata satiri (Asama 70): istisna satiri (XError: ...), pytest "E " / FAILED, node:test "not ok" / isaret, Go / Rust
+ * FAIL / panicked. "Traceback (most recent call last)" basligi atlanir, asil istisna satiri alinir. Bulunamazsa null.
+ */
+export function ilkHataSatiri(metin: string): string | null {
+  for (const satir of metin.split(/\r?\n/)) {
+    const s = satir.trim();
+    if (!s || /^Traceback \(most recent call last\)/.test(s)) continue;
+    if (/^(E\s+\S|FAILED\b|not ok\b|✖|--- FAIL|FAIL\b|thread '.*' panicked)|\b\w*(Error|Exception)\b(\s*\[[^\]]*\])?:/.test(s)) {
+      return s.length > ILK_HATA_UZUNLUGU ? `${s.slice(0, ILK_HATA_UZUNLUGU - 3)}...` : s;
+    }
+  }
+  return null;
+}
+
 /** Bayt dizisi gecerli UTF-8 mi (Asama 63). */
 export function utf8Mi(bayt: Uint8Array): boolean {
   try {
