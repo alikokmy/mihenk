@@ -19,6 +19,7 @@ ortaktır. Hangi araçla gelirseniz gelin, işe başlamadan bunu okuyun. İnsan 
   yazılmaz. Her commit'ten önce `npm test` geçer; sonuç ve sayı `docs/SONUCLAR.md`'ye yazılır. Yayımlanmış bir sürüm adı
   (`git tag`) yeniden kullanılmaz. GitHub'da yalnız son sürümün zip'leri indirilebilir durur (kullanıcı kararı 2026-12-10): yeni
   sürüm yayımlanıp README bağlantıları doğrulanınca önceki sürümün zip'leri silinir; sürüm sayfası, notu ve etiketi kalır.
+  Notun başına "Bu sürümün indirme dosyaları kaldırıldı" satırı ve son sürümün bağlantıları eklenir.
 - **Tasarımdan sapma görünür** (metamorfik YD-65 / YD-69, Aşama 46): onaylı bir kullanıcı kararından ya da aşağıdaki denetimli
   kararlardan ayrılan değişiklik commit mesajına ve PR'a ayrı bir satırla yazılır: `TASARIMDAN SAPMA: <karar> — <ne yapılıyor> — <neden>`.
   Bir kural gerçek veriyle çelişirse (ölçüm, kod ya da kayıt kuralın varsaydığından farklı çıkarsa) önce kuralın amacı sorulur,
