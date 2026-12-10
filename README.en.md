@@ -145,7 +145,7 @@ model's `mihenk_is_ac` call opened a ledger record. It was not tested against a 
 
 - An agent opens a record before working and closes it with `hukum_ver`; **mihenk runs the check command itself**. "Done" from the
   agent does not count.
-- In Claude Code, Codex, OpenCode and Antigravity sessions you open yourself, a hook refuses `git commit` without evidence, and "done" as well except in OpenCode (which has no such event). The Antigravity hook follows its docs and has not been tried in Antigravity yet.
+- In Claude Code, Codex, OpenCode and Antigravity sessions you open yourself, a hook refuses `git commit` without evidence, and "done" as well except in OpenCode (which has no such event). Only code changes count: a docs-only change (`.md`, LICENSE) or a file whose date changed but content did not (`git checkout`, a formatter) needs no evidence. The Antigravity hook follows its docs and has not been tried in Antigravity yet.
 - Optional guards: tests changed or skipped during a job, a check that already passed before the work, flaky tests, regressions in
   the full suite, destructive commands (`rm -rf` outside the project, `git reset --hard`, `git push --force`).
 

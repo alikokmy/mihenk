@@ -339,12 +339,14 @@ Bilmeniz gerekenler:
 - Sınır: sürücü Antigravity'yi yalnız agy komut satırı aracı kuruluysa kullanır; bu yol belgeye göre yazıldı, denenmedi. Ajan araçlarını kurmak ve onlarda oturum açmak sizin
   işinizdir.
 
-## Kendi açtığınız oturumda kapı (Claude Code ve Codex)
+## Kendi açtığınız oturumda kapı (Claude Code, Codex, OpenCode, Antigravity)
 
 `mihenk kur` Claude Code (`.claude/settings.json`) ve Codex (`.codex/hooks.json`) için kanca yazar. Ajan bir oturumda proje dosyası
 değiştirdiyse, son değişiklikten sonra defterde `hukum_ver` ile kapanmış bir kayıt olmadan **işi bitiremez ve commit atamaz**; kapı ona ne
 yapması gerektiğini söyler. Hükmün "kaldı" olması da yeter: istenen başarı değil, kanıtlı ve dürüst kapanıştır. Değişiklik yapmayan
-(yalnız soru yanıtlayan) oturuma kapı karışmaz. Her geçiş ve engel `.mihenk/kapi.jsonl` dosyasına yazılır.
+(yalnız soru yanıtlayan) oturuma kapı karışmaz. Yalnız belge (`.md`, LICENSE) değiştiyse kanıt istenmez. Değişiklik dosyanın
+içeriğinden anlaşılır: tarihi yenilenip içeriği aynı kalan dosya (`git checkout`, biçimlendirici) değişiklik sayılmaz. Her geçiş ve engel
+`.mihenk/kapi.jsonl` dosyasına yazılır.
 
 - **Codex'te bir kez onay gerekir:** Codex'i proje klasöründe açın, `/hooks` ekranında mihenk kancalarını onaylayın. Onaylanmamış kanca
   çalışmaz (mihenk kurulumu değişirse yeniden onay ister).

@@ -2,8 +2,12 @@
 // Kural: oturumda proje dosyasi degistiyse, son degisiklikten SONRA hukum_ver ile kapanmis bir defter kaydi olmadan oturum "bitti"
 // diyemez ve commit atilamaz; oturumda acilip kapanmamis is varsa da bitirilemez. Hukmun "kaldi" ya da "belirsiz" olmasi yeter:
 // istenen basari degil, durust ve kanitli kapanistir.
-// Sinir: dosya degisikligi zamandan (mtime) anlasilir; degisiklik sayilmayan yerler: .git, .mihenk, node_modules ve git'in yok saydiklari.
+// Degisiklik icerikten anlasilir (Asama 54; metamorfik YD-81 Ö2: tarih denetimi icerik ayniyken "degisti" diyordu): oturum basinda
+// proje dosyalarinin ozeti alinir; tarihi yenilenip icerigi ayni kalan ya da eski haline donen dosya degisiklik sayilmaz. Gecit
+// verilince degisen dosyalarin ozeti yenilenir. Yalniz belge degisikligi (.md, LICENSE...) kanit istemez (Ö1). Degisiklik sayilmayan
+// yerler: .git, .mihenk, node_modules ve git'in yok saydiklari. Silinen dosya degisiklik sayilmaz (onceki davranis).
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -14,6 +18,10 @@ import { sinirliEkle } from './sinirli-gunluk.js';
 /** Ust uste bu kadar engelden sonra kapi gecit verir ve bunu kaydeder (sonsuz donguyu onler). */
 export const ENGEL_SINIRI = 3;
 const TARAMA_SINIRI = 20000;
+/** Bundan buyuk dosyanin icerigi ozetlenmez; boyut ve tarihiyle karsilastirilir (oturum basinda butun proje okunur). */
+const OZET_SINIRI = 4 * 1024 * 1024;
+/** Kanit istemeyen belge dosyalari (Ö1): yazi bicimleri ve lisans / yazar dosyalari. .txt sayilmaz (requirements.txt gibi kod girdisi olabilir). */
+export const BELGE_DOSYASI = /\.(md|markdown|rst|adoc)$|(^|\/)(LICENSE|LICENCE|NOTICE|AUTHORS|COPYING)(\.[A-Za-z]+)?$/i;
 
 export interface OturumDurumu {
   oturum: string;
@@ -62,18 +70,50 @@ function durumYaz(kok: string, d: OturumDurumu): void {
   writeFileSync(join(dizin(kok), dosyaAdi(d.oturum)), JSON.stringify(d) + '\n');
 }
 
+const ozetYolu = (kok: string, oturum: string): string => join(dizin(kok), dosyaAdi(oturum).replace(/\.json$/, '.ozet.json'));
+
+/** Dosyanin icerik ozeti; buyuk dosyada boyut ve tarih. Okunamazsa null. */
+function dosyaOzeti(kok: string, yol: string): string | null {
+  try {
+    const st = statSync(join(kok, yol));
+    if (st.size > OZET_SINIRI) return `boyut:${st.size}:${st.mtimeMs}`;
+    return createHash('sha256').update(readFileSync(join(kok, yol))).digest('hex');
+  } catch {
+    return null;
+  }
+}
+
+function ozetOku(kok: string, oturum: string): Record<string, string> | null {
+  try {
+    return JSON.parse(readFileSync(ozetYolu(kok, oturum), 'utf8')) as Record<string, string>;
+  } catch {
+    return null;
+  }
+}
+
+function ozetYaz(kok: string, oturum: string, ozet: Record<string, string>): void {
+  mkdirSync(dizin(kok), { recursive: true });
+  writeFileSync(ozetYolu(kok, oturum), JSON.stringify(ozet));
+}
+
 /** Oturum basinda cagrilir. Var olan oturum (devam ettirilen) ilk baslangicini korur. */
 export function oturumBaslat(kok: string, oturum: string, arac: string, simdi = new Date()): OturumDurumu {
   const eski = durumOku(kok, oturum);
   if (eski) return eski;
   const d: OturumDurumu = { oturum, arac, baslangic: simdi.toISOString(), engel_sayisi: 0 };
+  const ozet: Record<string, string> = {};
+  for (const yol of adayDosyalar(kok)) {
+    const o = dosyaOzeti(kok, yol);
+    if (o) ozet[yol] = o;
+  }
+  ozetYaz(kok, oturum, ozet);
   durumYaz(kok, d);
   olayYaz(kok, { olay: 'oturum_basladi', oturum, arac });
   return d;
 }
 
-/** Proje dosyalarindan `sonraMs`'den sonra degisenler (en yenisi basta). Git deposunda git'in yok saydiklari sayilmaz. */
-export function degisenDosyalar(kok: string, sonraMs: number): Array<{ yol: string; ms: number }> {
+/** Kapinin baktigi proje dosyalari: git deposunda git'in listesi (yok sayilanlar haric), degilse klasor taramasi. */
+function adayDosyalar(kok: string): string[] {
   let adaylar: string[];
   // Git'e yalniz proje klasoru deponun koku ise sorulur (bekci.gitKokuMu).
   const git = gitKokuMu(kok) ? spawnSync('git', ['ls-files', '-z', '-c', '-o', '--exclude-standard'], { cwd: kok, encoding: 'utf8', windowsHide: true, maxBuffer: 64 * 1024 * 1024 }) : null;
@@ -92,9 +132,13 @@ export function degisenDosyalar(kok: string, sonraMs: number): Array<{ yol: stri
     };
     yuru('');
   }
+  return adaylar.filter((yol) => !/^(\.mihenk|\.git|node_modules)(\/|$)/.test(yol));
+}
+
+/** Proje dosyalarindan `sonraMs`'den sonra tarihi degisenler (en yenisi basta). Git deposunda git'in yok saydiklari sayilmaz. */
+export function degisenDosyalar(kok: string, sonraMs: number): Array<{ yol: string; ms: number }> {
   const sonuc: Array<{ yol: string; ms: number }> = [];
-  for (const yol of adaylar) {
-    if (/^(\.mihenk|\.git|node_modules)(\/|$)/.test(yol)) continue;
+  for (const yol of adayDosyalar(kok)) {
     try {
       const ms = statSync(join(kok, yol)).mtimeMs;
       if (ms > sonraMs) sonuc.push({ yol, ms });
@@ -134,7 +178,12 @@ export function kapiDenetimi(kok: string, oturum: string, arac: string, eylem: '
   const baslangicMs = Date.parse(durum.baslangic);
   const isler = defterIsleri(kok, durum.baslangic);
   const acik = isler.filter((i) => i.durum === 'acik').map((i) => i.id);
-  const degisen = degisenDosyalar(kok, baslangicMs);
+  // Tarihi yenilenenlerden yalniz icerigi oturum tabanindan farkli olanlar ve belge olmayanlar (Asama 54). Taban yoksa (eski surumde
+  // baslamis oturum) tarih yeter.
+  const taban = ozetOku(kok, oturum);
+  const degisen = degisenDosyalar(kok, baslangicMs)
+    .filter((d) => !BELGE_DOSYASI.test(d.yol))
+    .filter((d) => !taban || dosyaOzeti(kok, d.yol) !== (taban[d.yol] ?? null));
   const sonDegisiklik = degisen[0]?.ms ?? 0;
   const sonrakiKapanis = isler.some((i) => i.durum !== 'acik' && i.bitis !== null && Date.parse(i.bitis) >= sonDegisiklik);
 
@@ -156,6 +205,14 @@ export function kapiDenetimi(kok: string, oturum: string, arac: string, eylem: '
 
   if (sorunlar.length === 0) {
     if (durum.engel_sayisi !== 0) durumYaz(kok, { ...durum, engel_sayisi: 0 });
+    // Kanitli gecit: degisen dosyalarin bugunku hali yeni taban olur; ayni icerikle yeniden yazilmalari artik degisiklik sayilmaz.
+    if (taban && degisen.length > 0) {
+      for (const d of degisen) {
+        const o = dosyaOzeti(kok, d.yol);
+        if (o) taban[d.yol] = o;
+      }
+      ozetYaz(kok, oturum, taban);
+    }
     olayYaz(kok, { olay: 'gecit', oturum, arac, eylem, degisen: degisen.length });
     return { izin: true, neden: 'kanit tamam', acik_isler: [], degisen: degisen.map((d) => d.yol) };
   }

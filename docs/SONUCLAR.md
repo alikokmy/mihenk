@@ -1566,3 +1566,16 @@ ile uyumlu. Uçtan uca: komutlu ve komutsuz (önce test) iş 2/2 geçti, 123 sn;
 - Aşama 52-53 (Codex ve Antigravity dış raporları) ile yayımlandı. Paketler: `mihenk-0.10.2-win32-x64.zip` 42 MB;
   `mihenk-opencode-0.10.2-win32-x64.zip` 177 MB (OpenCode 2.4.5, SHA-256 doğrulandı). İki pakette de düzeltmeler var. `npm test` 315/315.
 - Antigravity kapısı ve agy yolu canlı denenmedi; deneme rapor sahibinden bekleniyor.
+
+## Aşama 54 sonucu: kapı içerikle ve yalnız kodla (2026-12-10)
+
+- **Kaynak:** metamorfik YD-81 (Ö1, Ö2). Orada tarih denetimi 886 çiftte içerik aynıyken "kod değişti" demiş, 718 retin önemli
+  kısmı kod değişmeyen commit'lerdeydi. Mihenk'in kapısı da tarihe (mtime) bakıyor ve belge dahil her dosyayı sayıyordu.
+- **Değişiklik:** oturum başında proje dosyalarının SHA-256 özeti `.mihenk/kapi/<oturum>.ozet.json`'a yazılır (4 MB üstü dosyada
+  boyut ve tarih). Tarihi yenilenen dosyalardan yalnız özeti tabandan farklı olanlar sayılır. Kanıtlı geçitte değişen dosyaların
+  özeti yenilenir. `.md`, `.markdown`, `.rst`, `.adoc` ve LICENSE / NOTICE / AUTHORS / COPYING kanıt istemez; `.txt` sayılır
+  (requirements.txt gibi kod girdisi olabilir). Taban dosyası olmayan (eski sürümde başlamış) oturum eskisi gibi tarihe bakar.
+- **Karşı görüş:** belge ajan davranışını değiştirebilir (AGENTS.md); ama kapının sorusu "iş kanıtlı mı" ve belge işinin
+  doğrulama komutu yok. Oturum başında bütün projeyi okumak büyük depoda süre alır (20.000 dosya sınırı, 4 MB üstü okunmaz).
+- **Kanıt:** `test/kapi.test.ts` 3 yeni test (tarih yenilenen / eski haline dönen dosya, yalnız belge, kanıttan sonra aynı içerik).
+  Düzeltmeden önce üçü kırmızı. Ters denetim: içerik süzgeci kaldırılınca 2, belge süzgeci kaldırılınca 1 test kırmızı.
