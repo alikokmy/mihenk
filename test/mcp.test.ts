@@ -207,3 +207,31 @@ test('KABUL is_ac kuyruk eslesmesi: ayni soru etiketlenir, eslesmeyen kayit uyar
     await istemci.close();
   }
 });
+
+// Asama 65 (izlek): mihenk sunucu acildiktan sonra yeniden derlenirse calisan sunucu eski kodla surer; donus bunu soyler.
+test('KABUL kod diskte degisince defter donusu "oturumu yeniden acin" uyarisi tasir', async () => {
+  const { InMemoryTransport } = await import('@modelcontextprotocol/client');
+  const { sunucuKur, SURUM_UYARISI } = await import('../src/sunucu.js');
+  const { Defter } = await import('../src/defter.js');
+  const { utimesSync } = await import('node:fs');
+  const kok = kokKur();
+  const kod = mkdtempSync(join(tmpdir(), 'mihenk-kod-'));
+  writeFileSync(join(kod, 'defter.js'), '// eski');
+  const eski = new Date(Date.now() - 60_000);
+  utimesSync(join(kod, 'defter.js'), eski, eski);
+  const defter = new Defter(kok);
+  const sunucu = sunucuKur(defter, kod);
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  await sunucu.connect(b);
+  const istemci = new Client({ name: 'surum', version: '1.0.0' });
+  await istemci.connect(a);
+  try {
+    assert.doesNotMatch((await cagir(istemci, 'rapor', {})).metin, /mihenk_uyarisi/);
+    writeFileSync(join(kod, 'defter.js'), '// yeni');
+    const r = await cagir(istemci, 'rapor', {});
+    assert.ok(r.metin.includes(SURUM_UYARISI.slice(0, 40)), r.metin.slice(0, 200));
+  } finally {
+    await istemci.close();
+    defter.kapat();
+  }
+});

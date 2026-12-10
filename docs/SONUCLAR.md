@@ -1732,3 +1732,14 @@ ile uyumlu. Uçtan uca: komutlu ve komutsuz (önce test) iş 2/2 geçti, 123 sn;
   kırmızı. `npm test` 336/336.
 - **Olumsuz not:** Go'da `t.Skip()` çoğunlukla bir `if` içinde koşulludur, ama satırdan anlaşılamaz; sayılmaya devam ediyor. Atlanan
   testlerin koşu çıktısından okunması (planın ikinci seçeneği) yapılmadı.
+
+## Aşama 65 sonucu: eski kodla çalışan defter sunucusu uyarır (2026-12-11)
+
+- **Kaynak:** izlek. Aşama 57-59 derlendikten sonra açık oturumdaki MCP sunucusu eski kodla sürdü. Kancalar her çağrıda yeni süreç
+  olduğu için yeni kodu kullanıyordu; bu ikisi tutarsızdı.
+- **Değişiklik:** sunucu açılışta kendi derlenmiş dosyalarının en yeni değişiklik zamanını (`kodDamgasi`) tutar. Diskteki kod daha
+  yeniyse her araç dönüşü `mihenk_uyarisi` taşır: "oturumu kapatıp yeniden açın".
+- **Kanıt:** `test/mcp.test.ts` (bellek içi bağlantı, geçici kod klasörü): değişiklikten önce uyarı yok, sonra var.
+  `npm test` 337/337.
+- **Olumsuz not:** `npm test` de `dist`'i yeniden derler. mihenk deposunda geliştirme yapılırken açık oturumlar bu uyarıyı alır;
+  bu doğru, çünkü kod gerçekten değişmiştir.

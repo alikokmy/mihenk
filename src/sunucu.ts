@@ -1,6 +1,7 @@
 // MCP yuzeyi: bes arac. Kurallar burada degil defter.ts'tedir; bu dosya yalniz cevirir ve donusu sinirlar.
-import { writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { readdirSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { CLIENT_INFO_META_KEY, McpServer, type CallToolResult, type ServerContext } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import type { Defter } from './defter.js';
@@ -19,7 +20,22 @@ const KULLANIM = [
   'Dogrulama kalirsa is acik kalir: duzelt ve hukum_ver\'i yeniden cagir.',
 ].join('\n');
 
-export function sunucuKur(defter: Defter): McpServer {
+/**
+ * Kodun damgasi (Asama 65; izlek): mihenk'in derlenmis dosyalarinin en yeni degisiklik zamani. Sunucu acilista damgayi tutar; mihenk
+ * yeniden derlenir ya da guncellenirse calisan sunucu eski kodla surer (kancalar her cagrida yeni surec oldugu icin yeni kodu kullanir).
+ */
+export function kodDamgasi(dizin: string): number {
+  try {
+    return Math.max(0, ...readdirSync(dizin).filter((d) => d.endsWith('.js')).map((d) => statSync(join(dizin, d)).mtimeMs));
+  } catch {
+    return 0;
+  }
+}
+
+export const SURUM_UYARISI = 'mihenk bu oturum acildiktan sonra guncellendi ya da yeniden derlendi; defter sunucusu eski kodla calisiyor. Yeni kurallarin gecmesi icin oturumu kapatip yeniden acin.';
+
+export function sunucuKur(defter: Defter, kodDizini = dirname(fileURLToPath(import.meta.url))): McpServer {
+  const acilisDamgasi = kodDamgasi(kodDizini);
   const sunucu = new McpServer({ name: 'mihenk-defter', version: SURUM }, { instructions: KULLANIM });
 
   const donus = (arac: string, veri: unknown, hata = false): CallToolResult => {
@@ -45,7 +61,12 @@ export function sunucuKur(defter: Defter): McpServer {
       if (process.env.MIHENK_DEFTER === 'kapali' && arac !== 'rapor') {
         throw new Ret('DEFTER_KAPALI', 'Bu oturumda mihenk defteri kapali (MIHENK_DEFTER=kapali): is kaydi acilmaz ve kapatilmaz. Isinizi kayitsiz yapin.');
       }
-      return donus(arac, await f());
+      const sonuc = await f();
+      // Surum etkinligi (Asama 65): kod diskte degistiyse her donus uyari tasir.
+      if (kodDamgasi(kodDizini) > acilisDamgasi && sonuc && typeof sonuc === 'object' && !Array.isArray(sonuc)) {
+        return donus(arac, { mihenk_uyarisi: SURUM_UYARISI, ...(sonuc as Record<string, unknown>) });
+      }
+      return donus(arac, sonuc);
     } catch (e) {
       if (e instanceof Ret) return donus(arac, `RET [${e.kod}]: ${e.message}`, true);
       return donus(arac, `HATA: ${e instanceof Error ? e.message : String(e)}`, true);
