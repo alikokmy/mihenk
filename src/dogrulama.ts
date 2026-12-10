@@ -2,7 +2,7 @@
 // Guvenlik varsayilani (IS_PLANI "Acik kararlar" 3): kabuk yok, program izin listesinden, calisma dizini proje koku, zaman asimi var.
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { closeSync, existsSync, mkdirSync, openSync, writeSync } from 'node:fs';
-import { dirname, extname, isAbsolute, join } from 'node:path';
+import { delimiter, dirname, extname, isAbsolute, join } from 'node:path';
 import { Ret } from './hata.js';
 
 /** Dogrulama komutunun ciktisinin diske yazilan ust siniri (bayt); fazlasi kesilir. */
@@ -94,8 +94,8 @@ export function gectiMi(s: KosuSonucu): boolean {
   return s.cikis_kodu === 0 && !s.zaman_asimi && !s.baslatma_hatasi;
 }
 
-function winProgramBul(program: string): string | null {
-  const yollar = (process.env.PATH ?? '').split(';').filter(isAbsolute);
+function winProgramBul(program: string, yol: string): string | null {
+  const yollar = yol.split(';').filter(isAbsolute);
   const uzantilar = extname(program) ? [''] : (process.env.PATHEXT ?? '.COM;.EXE;.BAT;.CMD').split(';');
   for (const d of yollar) {
     for (const u of uzantilar) {
@@ -112,17 +112,38 @@ function winTirnakla(parca: string): string {
   return `"${parca}${son ? son[0] : ''}"`;
 }
 
+/** Ortamdaki PATH anahtari (Windows'ta cogu zaman "Path"). */
+const yolAnahtari = (env: Record<string, string | undefined>): string => Object.keys(env).find((a) => a.toUpperCase() === 'PATH') ?? 'PATH';
+
+/**
+ * Projenin sanal ortami (Asama 59; izlek'te goruldu): kokte .venv ya da venv varsa dogrulama o ortam etkinmis gibi kosar: ortamin
+ * program klasoru PATH'in basina, VIRTUAL_ENV ortama yazilir. Boylece "python -m pytest" sistemdeki degil projenin Python'unu kosar.
+ */
+export function sanalOrtam(env: Record<string, string | undefined>, cwd: string): string | null {
+  for (const ad of ['.venv', 'venv']) {
+    const kok = join(cwd, ad);
+    const klasor = join(kok, process.platform === 'win32' ? 'Scripts' : 'bin');
+    if (!existsSync(join(kok, 'pyvenv.cfg')) || !existsSync(klasor)) continue;
+    const a = yolAnahtari(env);
+    env[a] = env[a] ? `${klasor}${delimiter}${env[a]}` : klasor;
+    env.VIRTUAL_ENV = kok;
+    return kok;
+  }
+  return null;
+}
+
 function baslat(k: CozulmusKomut, cwd: string): ChildProcess {
   // Dogrulama, kullanicinin kendi ortamiyla kosar (sanal ortam, vekil sunucu, dil araclari ne gerektiriyorsa). Ortami suzmek bazi
   // projelerde testi sebebi gorunmeden kirar (2026-12-06 karari: gereksiz onlem yok). Tek istisna: Node'un test kosucusu alt sureclere
   // NODE_TEST_CONTEXT gecirir; ic ice "node --test" bunu gorunce kalan testte de 0 ile cikar (2026-11-20'de yakalandi).
   const env: Record<string, string | undefined> = { ...process.env };
   delete env.NODE_TEST_CONTEXT;
+  sanalOrtam(env, cwd);
   const ortak = { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] as ['ignore', 'pipe', 'pipe'], windowsHide: true };
   if (process.platform !== 'win32') {
     return spawn(k.program, k.argumanlar, { ...ortak, detached: true });
   }
-  const tam = winProgramBul(k.program);
+  const tam = winProgramBul(k.program, env[yolAnahtari(env)] ?? '');
   if (!tam) throw new Error(`program bulunamadi: ${k.program}`);
   if (/\.(cmd|bat)$/i.test(tam)) {
     // .cmd/.bat dosyalari Windows'ta ancak cmd.exe ile kosar. Girdi kabuk karakterlerinden arindigi icin satir sabittir.

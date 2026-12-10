@@ -1,7 +1,7 @@
 // Dogrulama kosucusunun denetimleri. Her ret kuralinin karsisinda bir test durur (Ilke 1).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { komutuCoz, komutuCalistir, VARSAYILAN_IZINLI } from '../src/dogrulama.js';
@@ -188,4 +188,21 @@ test('kisalt: uzun metin sinira iner, bas ve son korunur', () => {
   assert.ok(k.metin.startsWith('BAS'));
   assert.ok(k.metin.endsWith('SON'));
   assert.equal(k.tam_uzunluk, uzun.length);
+});
+
+// Asama 59 (izlek'te goruldu): projenin sanal ortami varsa dogrulamadaki "python" sistemdekine degil o ortama gider.
+test('KABUL projede .venv varsa dogrulama o ortamin programini kosar (VIRTUAL_ENV da ayarli)', async () => {
+  const kok = gecici();
+  const win = process.platform === 'win32';
+  const klasor = join(kok, '.venv', win ? 'Scripts' : 'bin');
+  mkdirSync(klasor, { recursive: true });
+  writeFileSync(join(kok, '.venv', 'pyvenv.cfg'), 'home = x\n');
+  if (win) writeFileSync(join(klasor, 'python.cmd'), '@echo SANAL %VIRTUAL_ENV%\r\n');
+  else writeFileSync(join(klasor, 'python'), '#!/bin/sh\necho SANAL $VIRTUAL_ENV\n', { mode: 0o755 });
+  const cikti = join(kok, 'cikti.txt');
+  const s = await komutuCalistir(komutuCoz('python -V', VARSAYILAN_IZINLI), { cwd: kok, zamanAsimiMs: 30000, ciktiDosyasi: cikti });
+  assert.equal(s.cikis_kodu, 0);
+  const metin = readFileSync(cikti, 'utf8');
+  assert.match(metin, /SANAL/, 'projenin sanal ortamindaki python kosmali');
+  assert.ok(metin.includes('.venv'), 'VIRTUAL_ENV ortamin klasorunu gostermeli');
 });

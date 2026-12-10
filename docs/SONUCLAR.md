@@ -1652,3 +1652,15 @@ ile uyumlu. Uçtan uca: komutlu ve komutsuz (önce test) iş 2/2 geçti, 123 sn;
   dışı silme). Eski red / serbest listesi değişmeden geçiyor. `npm test` 329/329.
 - **Olumsuz not:** yol bağlı kapsülde kapsül içi yolu silmek (ör. `-v E:/p:/w ... rm -rf /w/build`) hâlâ reddedilir. Bağlanan
   yol eşlemesi çözülmüyor.
+
+## Aşama 59 sonucu: doğrulama projenin sanal ortamında koşar (2026-12-11)
+
+- **Kaynak:** izlek'te ajan "mihenk doğrulamayı sistem Python'uyla koşuyor; betik .venv'e geçmiyordu" diyerek betiklerini
+  değiştirdi. Kök neden: doğrulama, defter sunucusunun ortamıyla koşuyordu. Sunucuyu başlatan araç (Claude Code vb.) sanal ortamı
+  etkinleştirmediği için `python`, sistem Python'una gidiyordu.
+- **Değişiklik:** proje kökünde `.venv` ya da `venv` (içinde `pyvenv.cfg` olan) varsa, doğrulama komutu o ortam etkinmiş gibi
+  koşar: ortamın program klasörü (`Scripts` / `bin`) PATH'in başına, `VIRTUAL_ENV` ortama yazılır. Windows'ta program arama da bu
+  PATH'le yapılır.
+- **Kanıt:** `test/dogrulama.test.ts`'e yeni test (sahte `.venv`'teki `python` sistemdekinden önce bulunur). Ters denetim:
+  etkinleştirme satırı kapatılınca test kırmızı. `npm test` 330/330.
+- **Olumsuz not:** yalnız kökteki `.venv` / `venv` tanınır. Poetry / conda ortamları ve alt klasördeki sanal ortamlar tanınmaz.
