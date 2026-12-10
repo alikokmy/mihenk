@@ -2,7 +2,7 @@
 
 ## Şimdi (2026-12-06; en çok 15 satır; tarihçe [SONUCLAR.md](SONUCLAR.md))
 
-- **Sürüm:** 0.10.2 (v0.10.2): OpenCode önce (Aşama 47-50); reddedilen hazırlık geri alınır (51); Codex ve Antigravity dış raporlarından düzeltmeler (52-53).
+- **Sürüm:** 0.11.0 (v0.11.0): metamorfik 12-06…12-10 kararları: kapı içerikle ve yalnız kodla (54), sabitler de kuraldır (55-56).
 - **Sıradaki üç iş:** plan listesinde açık aşama yok; adaylar: Antigravity
   kapısının ve agy'nin canlı denenmesi (rapor sahibinde), bekçi başına ret / gerçek yakalama sayısı, karar 4, eşli kıyas kipi.
 - **Açık hatlar:** yok (sürücü sırayla yürütür).

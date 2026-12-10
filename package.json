@@ -1,6 +1,6 @@
 {
   "name": "mihenk",
-  "version": "0.10.2",
+  "version": "0.11.0",
   "description": "Kodlama ajanlari icin is defteri: kaydi tutar, kaniti kendisi denetler (MCP sunucusu)",
   "private": true,
   "type": "module",

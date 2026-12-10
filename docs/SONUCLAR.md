@@ -1608,3 +1608,11 @@ ile uyumlu. Uçtan uca: komutlu ve komutsuz (önce test) iş 2/2 geçti, 123 sn;
 - **Olumsuz not:** tarama deseni yazılışa bakıyor. `setTimeout(..., 20_000)` ya da `a ? b : 900` gibi başka yazılışları
   yakalamıyor; ayar şemalarındaki alt / üst sınırlar (ör. bağlam eşiği en az 10.000) da kayıt dışında.
 - **Kanıt:** tarama testi değişiklikten önce 18 satırda kırmızıydı. Kayıt eksikken kayıt testi kırmızıydı. `npm test` 321/321.
+
+## Sürüm 0.11.0 (2026-12-10)
+
+- Aşama 54-56 ile yayımlandı. Paketler: `mihenk-0.11.0-win32-x64.zip` 42 MB; `mihenk-opencode-0.11.0-win32-x64.zip` 177 MB.
+- **OpenCode 2.5.1:** paketleme OpenCode'un son sürümünü indirdi (önceki denenen 2.4.5). Yayından önce paketteki 2.5.1 ile
+  duman: hesapsız ücretsiz modelle `mihenk_rapor` çağrısı geçti (defter bağlantısı, `protocol: "legacy"` kabul edildi); kapı
+  eklentisi kanıtsız commit'i "commit engellendi" diye reddetti, depoya commit girmedi. Sürücüyle uçtan uca iş denemesi 2.5.1'de
+  yapılmadı. `npm test` 321/321.
