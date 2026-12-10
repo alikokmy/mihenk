@@ -1804,3 +1804,21 @@ ile uyumlu. Uçtan uca: komutlu ve komutsuz (önce test) iş 2/2 geçti, 123 sn;
   Geçen doğrulamada eklenmez. Uzunluk `ILK_HATA_UZUNLUGU` (200, sabit kaydında).
 - **Kanıt:** `test/dogrulama.test.ts` yeni test: üç çıktı biçiminden doğru satır seçiliyor, hatasız çıktıda null; gerçek
   `hukum_ver` özeti `ilk hata:` ile başlıyor. `npm test` 342/342.
+
+## Aşama 71 sonucu: uzun doğrulama arka planda (2026-12-11)
+
+- **Kaynak:** izlek ajanının geri bildirimi (c); Aşama 66'nın yapılmayan yarısı. Kullanıcı kararı: "işleri bitir".
+- **Değişiklik:**
+  - `hukum_ver` `arka_plan: true` alır. Doğrulama ayrı ve bağımsız bir süreçte (`mihenk hukum --is N`) koşar, çağrı hemen
+    döner. İş sonuç yazılana kadar açık kalır; kapı da açık işi bilir.
+  - İş sürerken aynı iş için ikinci hüküm `ARKA_PLAN_SURUYOR` ile reddedilir.
+  - Tek işin raporu `arka_plan_suruyor` gösterir. Ölü sürecin kaydı kendiliğinden silinir.
+- **Kanıt:** `test/mcp.test.ts` (gerçek stdio sunucusu, 1,5 sn süren doğrulama):
+  - çağrı beklemeden döndü;
+  - ikinci hüküm reddedildi;
+  - rapor sürdüğünü gösterdi;
+  - iş sonra "geçti" kapandı.
+
+  `npm test` 343/343.
+- **Olumsuz not:** arka plan süreci zaman aşımı sınırına yine uyar (uzun koşu için `en_fazla_zaman_asimi_sn` ayarı gerekir).
+  Bilgisayar kapanırsa süreç ölür ve iş açık kalır; ajan yeniden hüküm verir.

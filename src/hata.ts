@@ -1,6 +1,7 @@
 // Defterin bir istegi kural geregi geri cevirmesi. Hata degil, beklenen davranis: her kodun bir testi vardir.
 export type RetKodu =
   | 'ONAY_ACIK_IS' // kullanici onayi yalniz kapanmis ise verilir
+  | 'ARKA_PLAN_SURUYOR' // isin arka plan dogrulamasi suruyor (Asama 71)
   | 'DEFTER_KAPALI' // oturumda MIHENK_DEFTER=kapali: defter yazilmaz (Asama 60)
   | 'EKSIK_ALAN' // zorunlu alan bos
   | 'COK_UZUN' // alan ust siniri asiyor (kayit kisa tutulur)

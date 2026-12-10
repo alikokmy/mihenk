@@ -256,3 +256,30 @@ test('KABUL ust is: alt kayit ust_is ile baglanir, rapor alt isleri istemcisiyle
     await alt.close();
   }
 });
+
+// Asama 71 (izlek geri bildirimi c): uzun dogrulama arka planda; cagri hemen doner, is sonuca kadar acik, ikinci hukum reddedilir,
+// sonuc bitince deftere yazilir.
+test('KABUL arka plan dogrulamasi: hemen doner, surerken ikinci hukum reddedilir, bitince is kapanir', async () => {
+  const kok = kokKur();
+  writeFileSync(join(kok, 'yavas.js'), 'setTimeout(() => process.exit(0), 1500);');
+  const istemci = await baglan('arka', kok);
+  try {
+    const ac = JSON.parse((await cagir(istemci, 'is_ac', kayit({ dogrulama_komutu: 'node yavas.js' }))).metin) as { is_id: number };
+    const t0 = Date.now();
+    const h = await cagir(istemci, 'hukum_ver', { is_id: ac.is_id, arka_plan: true });
+    assert.equal(h.hata, false, h.metin);
+    assert.ok(Date.now() - t0 < 1500, 'cagri dogrulamayi beklememeli');
+    assert.match(h.metin, /"durum":\s*"acik"/);
+    const ikinci = await cagir(istemci, 'hukum_ver', { is_id: ac.is_id });
+    assert.match(ikinci.metin, /ARKA_PLAN_SURUYOR/);
+    assert.match((await cagir(istemci, 'rapor', { is_id: ac.is_id })).metin, /arka_plan_suruyor/);
+    let durum = 'acik';
+    for (let i = 0; i < 60 && durum === 'acik'; i++) {
+      await new Promise((r) => setTimeout(r, 250));
+      durum = (JSON.parse((await cagir(istemci, 'rapor', { is_id: ac.is_id })).metin) as { is: { durum: string } }).is.durum;
+    }
+    assert.equal(durum, 'gecti');
+  } finally {
+    await istemci.close();
+  }
+});

@@ -8,6 +8,7 @@ import type { Defter } from './defter.js';
 import { Ret } from './hata.js';
 import { kisalt } from './sinir.js';
 import { kuyrukBekleyenler } from './kapi.js';
+import { arkaPlanKosusu, arkaPlandaBaslat } from './arka-plan.js';
 
 export const SURUM = '0.1.0';
 /** Her arac donusunun ust siniri (karakter). Fazlasi dosyaya yazilir, donuste ozet ve yol kalir (Ilke 2). */
@@ -201,10 +202,19 @@ export function sunucuKur(defter: Defter, kodDizini = dirname(fileURLToPath(impo
         is_id: z.number().int().describe('is_ac\'in dondurdugu numara'),
         hukum: z.string().optional().describe('gecti (varsayilan), kaldi ya da belirsiz'),
         gerekce: z.string().optional().describe('kaldi ve belirsiz icin zorunlu: neden'),
+        arka_plan: z.boolean().optional().describe('Uzun dogrulama icin: true ise komut ayri bir surecte kosar, cagri hemen doner; is sonuc yazilana kadar acik kalir. Sonuca rapor(is_id) ile bakin.'),
       }),
     },
     (g, ctx) =>
       calistir('hukum_ver', ctx, async () => {
+        // Arka plan (Asama 71): dogrulama ayri surecte; ayni is icin suren kosu varken ikinci hukum verilmez.
+        const suren = arkaPlanKosusu(defter.kok, g.is_id);
+        if (suren) throw new Ret('ARKA_PLAN_SURUYOR', `is ${g.is_id} icin arka plan dogrulamasi ${suren.baslangic} tarihinden beri suruyor; bitince sonuc deftere yazilir. rapor(is_id=${g.is_id}) ile bakin.`);
+        if (g.arka_plan === true && (g.hukum === undefined || g.hukum === 'gecti')) {
+          defter.rapor({ is_id: g.is_id }); // kayit var mi
+          const k = arkaPlandaBaslat(defter.kok, g.is_id);
+          return { mesaj: `Dogrulama arka planda basladi (surec ${k.pid}). Is sonuc yazilana kadar acik; rapor(is_id=${g.is_id}) ile bakin.`, is_id: g.is_id, durum: 'acik', arka_plan: k };
+        }
         const h = await defter.hukumVer({
           is_id: g.is_id,
           ...(g.hukum === undefined ? {} : { hukum: g.hukum as never }),
@@ -230,13 +240,16 @@ export function sunucuKur(defter: Defter, kodDizini = dirname(fileURLToPath(impo
       }),
     },
     (g, ctx) =>
-      calistir('rapor', ctx, () =>
-        defter.rapor({
+      calistir('rapor', ctx, () => {
+        const r = defter.rapor({
           ...(g.is_id === undefined ? {} : { is_id: g.is_id }),
           ...(g.durum === undefined ? {} : { durum: g.durum as never }),
           ...(g.sinir === undefined ? {} : { sinir: g.sinir }),
-        }),
-      ),
+        });
+        // Arka plan dogrulamasi suruyorsa (Asama 71) tek isin raporu bunu soyler.
+        const k = g.is_id === undefined ? null : arkaPlanKosusu(defter.kok, g.is_id);
+        return k ? { arka_plan_suruyor: k, ...r } : r;
+      }),
   );
 
   return sunucu;

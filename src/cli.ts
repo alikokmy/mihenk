@@ -28,6 +28,7 @@ import { listeDenetimi, listeDenetimMetni } from './liste-denetim.js';
 import { spawnSync } from 'node:child_process';
 import { isabetSatiri } from './sonradan.js';
 import { ayarKomutu } from './ayar-cli.js';
+import { arkaPlanBitti } from './arka-plan.js';
 import { ayarlariOku } from './ayar.js';
 import { dilAyarla, sistemDili, t } from './dil.js';
 import { oneriHesapla, oneriMetni, projeOneriAyarlari, uyumRaporuYolu, VARSAYILAN_ONERI_AYARLARI, type OneriAyarlari } from './oneri.js';
@@ -137,6 +138,22 @@ function oneriKomutu(): number {
 }
 
 /** Duz dilde tek sayfa rapor: .mihenk/rapor.html. --ac ile varsayilan tarayicida acilir. */
+/** Arka plan dogrulamasinin sureci (Asama 71): hukum_ver arka_plan ile baslatir; sonucu deftere yazar ve kaydi siler. */
+async function hukumKomutu(): Promise<number> {
+  const kok = resolve(secenek('--hedef') ?? process.cwd());
+  const isId = Number(secenek('--is'));
+  if (!Number.isInteger(isId)) return 2;
+  const defter = new Defter(kok);
+  try {
+    const h = await defter.hukumVer({ is_id: isId });
+    console.log(t('hukum_sonucu', { is: isId, durum: h.durum }));
+    return 0;
+  } finally {
+    defter.kapat();
+    arkaPlanBitti(kok, isId);
+  }
+}
+
 function raporKomutu(): number {
   const kok = resolve(secenek('--hedef') ?? process.cwd());
   if (!existsSync(join(kok, '.mihenk', 'defter.db'))) {
@@ -269,6 +286,7 @@ try {
   else if (komut === 'kaldir') process.exitCode = kaldirKomutu();
   else if (komut === 'geri-al') process.exitCode = geriAlKomutu();
   else if (komut === 'rapor') process.exitCode = raporKomutu();
+  else if (komut === 'hukum') process.exitCode = await hukumKomutu();
   else if (komut === 'doktor') {
     const satirlar = doktor(resolve(secenek('--hedef') ?? process.cwd()));
     console.log(doktorMetni(satirlar));

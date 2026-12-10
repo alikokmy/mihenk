@@ -3,7 +3,7 @@
 ## Şimdi (2026-12-06; en çok 15 satır; tarihçe [SONUCLAR.md](SONUCLAR.md))
 
 - **Sürüm:** 0.11.0 (v0.11.0): metamorfik 12-06…12-10 kararları: kapı içerikle ve yalnız kodla (54), sabitler de kuraldır (55-56).
-- **Sıradaki üç iş:** 0.12 aşamaları (57-66) bitti, sürüm bekliyor; adaylar: Antigravity canlı denemesi, bekçi
+- **Sıradaki üç iş:** 0.12 aşamaları (57-71) bitti; adaylar: Antigravity canlı denemesi, bekçi
   başına ret / gerçek yakalama sayısı, karar 4, eşli kıyas kipi.
 - **Açık hatlar:** yok (sürücü sırayla yürütür).
 - **Kullanıcıda bekleyen kararlar:** karar 4 (net katkı) beklemede, öneri: süre birimi; eşli kıyas kipi (aynı işi iki ajana yaptırmanın maliyeti);
@@ -400,7 +400,7 @@ Kaynak: izlek projesinde (mihenk'le kurulu ilk büyük proje) ajanın yazdığı
 | 68 | **tamam, bir notla** (2026-12-11; bkz. [SONUCLAR.md](SONUCLAR.md) "Aşama 68 sonucu"). Bir aile, birden çok commit (geri bildirim b): beklenti commit'i ile davranış commit'ini ayırmak (AGENTS kuralı), aynı kanıtı iki commit'e bağlamayı elle yaptırıyor | Son kapanmış kaydın kapsadığı değişiklikler sonraki commit'lere bölünebilir; kapı her commit'te aynı kaydı kabul eder ve bunu `kapi.jsonl`'e "bolunmus" diye yazar. Test: iki ardışık commit, tek kayıt |
 | 69 | **tamam, bir notla** (2026-12-11; bkz. [SONUCLAR.md](SONUCLAR.md) "Aşama 69 sonucu"). Üst iş ilişkisi (geri bildirim e): ana ajanın verdiği işten doğan alt ajan / ücretsiz ajan kayıtlarının ilişkisi yalnız notlarda | `is_ac` isteğe bağlı `ust_is` (is_id) alır; rapor ve pencere ağacı gösterir. Kaydı açan istemci zaten tutuluyor, raporda görünür olur. Test |
 | 70 | **tamam** (2026-12-11; bkz. [SONUCLAR.md](SONUCLAR.md) "Aşama 70 sonucu"). İlk hata satırı (geri bildirim f): kalan doğrulamada özetin başına ilk hata satırı (Traceback / FAILED / AssertionError / not ok) konur | Kalan hükümde özetin ilk satırı `ilk hata:` ile başlar; geçen hükümde eklenmez. Test: pytest ve node:test çıktısı |
-| 71 | **aday.** Uzun doğrulama arka planda (geri bildirim c; 66'nın yapılmayan yarısı): ajan simülasyonu gibi saatlik işler | `hukum_ver` arka planda başlatılabilir, sonuç sonradan kayda yazılır ve kapı onu bekler. Ölçüt: ihtiyaç ölçülünce yazılır |
+| 71 | **tamam, bir notla** (2026-12-11; bkz. [SONUCLAR.md](SONUCLAR.md) "Aşama 71 sonucu"). Uzun doğrulama arka planda (geri bildirim c; 66'nın yapılmayan yarısı): ajan simülasyonu gibi saatlik işler | `hukum_ver` arka planda başlatılabilir, sonuç sonradan kayda yazılır ve kapı onu bekler. Ölçüt: ihtiyaç ölçülünce yazılır |
 
 ## Öneri nasıl hesaplanacak (ilk tasarım)
 

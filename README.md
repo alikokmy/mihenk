@@ -420,6 +420,7 @@ bitti satırı), `surucu.jsonl` (sürücünün olay kaydı), `ciktilar/` (doğru
 `pytest`, `cargo`, `go`, `git` gibi test ve derleme araçları). Liste, proje kökündeki `mihenk.json` dosyasında `izinli_programlar` ile
 değiştirilir. Bu bir kum havuzu değildir: komut sizin kullanıcı haklarınızla koşar. Projede `.venv` (ya da `venv`) varsa komut o
 sanal ortamda koşar; Python çıktısı UTF-8'e zorlanır. Bir doğrulama en çok 30 dakika sürebilir; daha uzun koşular için tavan
-`mihenk.json` içinde `en_fazla_zaman_asimi_sn` ile (pencerede Gelişmiş) yükseltilir.
+`mihenk.json` içinde `en_fazla_zaman_asimi_sn` ile (pencerede Gelişmiş) yükseltilir. Saatler süren doğrulamada ajan `hukum_ver`'i
+`arka_plan: true` ile çağırır: komut ayrı süreçte koşar, sonuç bitince deftere yazılır, iş o zamana kadar açık kalır.
 
 Yöntemin kaynağı metamorfik projesinde uygulanan çalışma biçimidir; buraya yalın hali taşınır.
