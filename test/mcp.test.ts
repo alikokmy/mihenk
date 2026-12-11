@@ -162,7 +162,13 @@ test('sinirli cikti (MCP): uzun donus kesilir, tam metin dosyaya yazilir, yol do
     const r = await cagir(a, 'rapor', { is_id: is.is_id });
     assert.equal(r.hata, false);
     assert.ok(r.metin.length <= 4000, 'donus uzunlugu: ' + r.metin.length);
-    const yol = /Tam metin: (\S+)\]/.exec(r.metin)?.[1];
+    // Yol iki bicimden biriyle gelir: JSON donusunde mihenk_kisaltma.tam_metin alani, duz metinde sondaki isaret.
+    let yol: string | undefined;
+    try {
+      yol = (JSON.parse(r.metin) as { mihenk_kisaltma?: { tam_metin?: string } }).mihenk_kisaltma?.tam_metin;
+    } catch {
+      yol = /Tam metin: (\S+)\]/.exec(r.metin)?.[1];
+    }
     assert.ok(yol, 'donuste dosya yolu olmali');
     const tam = JSON.parse(readFileSync(join(kok, yol), 'utf8'));
     assert.equal(tam.kanitlar.length, 6);
