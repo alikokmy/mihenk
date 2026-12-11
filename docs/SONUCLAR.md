@@ -1927,3 +1927,21 @@ ile uyumlu. Uçtan uca: komutlu ve komutsuz (önce test) iş 2/2 geçti, 123 sn;
 - **Değişiklik:** `bin.js` `--kok` dışında argüman alırsa komutun anlaşılmadığını söyler, `cli.js`'i önerir ve 2 ile çıkar.
   Kurulumun yazdığı kayıtlar yalnız `--kok` verir.
 - **Kanıt:** `test/mcp.test.ts` yeni test (`bin.js kuyruk --denetle` 2 ile çıkar ve `cli.js`'i önerir). `npm test` 352/352.
+
+## Aşama 79 sonucu: içeriği aynı kalan yeniden yazım kanıt istemez (2026-12-11)
+
+- **Kaynak:** izlek #37/#38. Ölçüm ve davranış commit'lerini ayırmak için test dosyası doğrulanmış haline bayt bayt geri
+  kopyalandı; commit yine engellendi ve 80 saniyelik yeni bir kayıt gerekti.
+- **Değişiklik:**
+  - "gecti" kapanışı, kodun özetini (Aşama 75 `agacOzeti`) defterdeki yeni `agac` kolonuna yazar.
+  - Kapı kanıtsız değişiklik bulunca son "gecti" kapanışının özetine bakar. Şimdiki özet onunla aynıysa, git'in izlediği
+    dosyalardaki yeniden yazım değişiklik sayılmaz.
+  - İzlenmeyen yeni dosya özete girmez; bu yüzden yine kanıt ister.
+- **Kanıt:** `test/kapi.test.ts` yeni test:
+  - geri kopyalama commit'i geçiyor;
+  - içerik değişince engelleniyor;
+  - yeni dosya gelince engelleniyor.
+
+  Değişiklik denemesi: denetim kapatılınca test kırmızı. `npm test` 353/353.
+- **Olumsuz not:** özet yalnız "gecti" kapanışında yazılır; eski kayıtlarda yoktur. Git deposu olmayan projede bu kolaylık
+  çalışmaz. Her kapanışta iki git komutu daha koşar (`stash create`, `rev-parse`).

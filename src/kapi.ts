@@ -6,7 +6,7 @@
 // proje dosyalarinin ozeti alinir; tarihi yenilenip icerigi ayni kalan ya da eski haline donen dosya degisiklik sayilmaz. Gecit
 // verilince degisen dosyalarin ozeti yenilenir. Yalniz belge degisikligi (.md, LICENSE...) kanit istemez (Ö1). Degisiklik sayilmayan
 // yerler: .git, .mihenk, node_modules ve git'in yok saydiklari. Silinen dosya degisiklik sayilmaz (onceki davranis).
-import { arkaPlanKosusu } from './arka-plan.js';
+import { agacOzeti, arkaPlanKosusu } from './arka-plan.js';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
@@ -154,6 +154,31 @@ export function headleAyniDosyalar(kok: string, yollar: string[]): Set<string> {
   return ayni;
 }
 
+/**
+ * Son "gecti" kapanisinin kod ozeti (Asama 79). Eski defterde kolon yoksa ya da ozet yazilmamissa null.
+ */
+function sonKapanisAgaci(kok: string): string | null {
+  const yol = join(kok, '.mihenk', 'defter.db');
+  if (!existsSync(yol)) return null;
+  const db = new DatabaseSync(yol, { readOnly: true });
+  try {
+    db.exec('PRAGMA busy_timeout = 3000');
+    const r = db.prepare("SELECT agac FROM isler WHERE durum = 'gecti' AND agac IS NOT NULL ORDER BY bitis DESC LIMIT 1").get() as { agac: string } | undefined;
+    return r?.agac ?? null;
+  } catch {
+    return null;
+  } finally {
+    db.close();
+  }
+}
+
+/** Verilen yollardan git'in izledikleri. */
+function izlenenDosyalar(kok: string, yollar: string[]): Set<string> {
+  if (yollar.length === 0 || !gitKokuMu(kok)) return new Set();
+  const r = spawnSync('git', ['ls-files', '--', ...yollar], { cwd: kok, encoding: 'utf8', windowsHide: true, maxBuffer: 16 * 1024 * 1024 });
+  return r.status === 0 ? new Set(r.stdout.split(/\r?\n/).map((x) => x.trim()).filter(Boolean)) : new Set();
+}
+
 /** Proje dosyalarindan `sonraMs`'den sonra tarihi degisenler (en yenisi basta). Git deposunda git'in yok saydiklari sayilmaz. */
 export function degisenDosyalar(kok: string, sonraMs: number): Array<{ yol: string; ms: number }> {
   const sonuc: Array<{ yol: string; ms: number }> = [];
@@ -205,9 +230,18 @@ export function kapiDenetimi(kok: string, oturum: string, arac: string, eylem: '
     .filter((d) => !taban || dosyaOzeti(kok, d.yol) !== (taban[d.yol] ?? null));
   // Son commit'teki haliyle ayni dosya (git restore ile geri alinan; Asama 67) yeni is degildir, kanit istemez.
   const headleAyni = headleAyniDosyalar(kok, adayDegisen.map((d) => d.yol));
-  const degisen = adayDegisen.filter((d) => !headleAyni.has(d.yol));
-  const sonDegisiklik = degisen[0]?.ms ?? 0;
-  const sonrakiKapanis = isler.some((i) => i.durum !== 'acik' && i.bitis !== null && Date.parse(i.bitis) >= sonDegisiklik);
+  let degisen = adayDegisen.filter((d) => !headleAyni.has(d.yol));
+  const kapanistanSonra = (dd: typeof degisen) => isler.some((i) => i.durum !== 'acik' && i.bitis !== null && Date.parse(i.bitis) >= (dd[0]?.ms ?? 0));
+  // Icerigi ayni kalan yeniden yazim (Asama 79; izlek #37/#38): kod, son "gecti" kapanisindaki haliyle ayniysa izlenen dosyalarin
+  // tarihi yenilense de yeni is yoktur. Izlenmeyen yeni dosya ozete girmedigi icin yine kanit ister.
+  if (degisen.length > 0 && !kapanistanSonra(degisen)) {
+    const agac = sonKapanisAgaci(kok);
+    if (agac && agacOzeti(kok) === agac) {
+      const izlenen = izlenenDosyalar(kok, degisen.map((d) => d.yol));
+      degisen = degisen.filter((d) => !izlenen.has(d.yol));
+    }
+  }
+  const sonrakiKapanis = kapanistanSonra(degisen);
 
   const sorunlar: string[] = [];
   if (bilesik) {

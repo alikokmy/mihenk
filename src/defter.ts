@@ -547,7 +547,7 @@ export class Defter {
     }
     this.db.exec("UPDATE kararlar SET kisit_turu = 'gecici' WHERE kisit_ekler = 1 AND kisit_turu IS NULL");
     const sutunlar = this.db.prepare('PRAGMA table_info(isler)').all() as Array<{ name: string }>;
-    for (const [ad, tur] of [['etiket', 'TEXT'], ['testler_ozeti', 'TEXT'], ['baslangic_dogrulama', 'INTEGER'], ['supheler', 'TEXT'], ['zorluk', 'TEXT'], ['aile', 'TEXT'], ['bolme_plani', 'TEXT'], ['vites', 'TEXT'], ['bilgi_komutu', 'TEXT'], ['bilgi_notu', 'TEXT'], ['mihenk_surumu', 'TEXT'], ['hukum_yapisi', 'INTEGER'], ['ust_is', 'INTEGER']] as const) {
+    for (const [ad, tur] of [['etiket', 'TEXT'], ['testler_ozeti', 'TEXT'], ['baslangic_dogrulama', 'INTEGER'], ['supheler', 'TEXT'], ['zorluk', 'TEXT'], ['aile', 'TEXT'], ['bolme_plani', 'TEXT'], ['vites', 'TEXT'], ['bilgi_komutu', 'TEXT'], ['bilgi_notu', 'TEXT'], ['mihenk_surumu', 'TEXT'], ['hukum_yapisi', 'INTEGER'], ['ust_is', 'INTEGER'], ['agac', 'TEXT']] as const) {
       if (sutunlar.some((s) => s.name === ad)) continue;
       try {
         this.db.exec(`ALTER TABLE isler ADD COLUMN ${ad} ${tur}`);
@@ -849,6 +849,9 @@ ${ham}`;
         kapanisGerekcesi = 'kod kosu sirasinda degisti: arka plan dogrulamasi basladigindaki kodla bitisteki kod farkli; sonuc guvenilir degil. Yeniden kosun.';
       }
 
+      // Kapanistaki kodun ozeti (Asama 79): kapi, icerigi ayni kalan yeniden yazimi bununla taniyip yeni kanit istemez.
+      const kapanisAgaci = yeniDurum === 'gecti' ? agacOzeti(this.kok) : null;
+
       const simdi = new Date().toISOString();
       this.db.exec('BEGIN IMMEDIATE');
       try {
@@ -870,8 +873,8 @@ ${ham}`;
         this.db.prepare('UPDATE isler SET deneme_sayisi = deneme_sayisi + 1 WHERE id = ?').run(is.id);
         if (yeniDurum !== 'acik') {
           this.db
-            .prepare('UPDATE isler SET durum = ?, bitis = ?, gerekce = ?, supheler = ?, bilgi_notu = ? WHERE id = ?')
-            .run(yeniDurum, simdi, kapanisGerekcesi === '' ? null : kapanisGerekcesi, supheler.length > 0 ? JSON.stringify(supheler) : null, bilgiNotu, is.id);
+            .prepare('UPDATE isler SET durum = ?, bitis = ?, gerekce = ?, supheler = ?, bilgi_notu = ?, agac = ? WHERE id = ?')
+            .run(yeniDurum, simdi, kapanisGerekcesi === '' ? null : kapanisGerekcesi, supheler.length > 0 ? JSON.stringify(supheler) : null, bilgiNotu, kapanisAgaci, is.id);
         }
         this.db.exec('COMMIT');
       } catch (e) {

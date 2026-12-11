@@ -267,3 +267,24 @@ test('KABUL arka plan dogrulamasi suren acik kayit commit\'i durdurmaz', () => {
   writeFileSync(join(kok, '.mihenk', 'arka', `${uzun.id}.json`), JSON.stringify({ pid: process.pid, baslangic: new Date().toISOString() }));
   assert.equal(kapiDenetimi(kok, 'o1', 'claude', 'commit').izin, true);
 });
+
+// Asama 79 (izlek #37/#38): dogrulanmis haline bayt bayt geri yazilan dosya yeni kanit istemez; icerik degisirse ya da izlenmeyen
+// yeni dosya gelirse ister.
+test('KABUL kod son gecti kapanisindaki haliyle ayniysa yeniden yazim kanit istemez; icerik degisince ya da yeni dosyada ister', async () => {
+  const kok = proje();
+  oturumBaslat(kok, 'o1', 'claude', gecmis());
+  writeFileSync(join(kok, 'kalir.js'), 'process.exit(1); // A');
+  const d = new Defter(kok);
+  await d.hukumVer({ is_id: d.isAc(girdi('node gecer.js')).id });
+  d.kapat();
+  await new Promise((r) => setTimeout(r, 30));
+  writeFileSync(join(kok, 'kalir.js'), 'process.exit(1); // B');
+  writeFileSync(join(kok, 'kalir.js'), 'process.exit(1); // A'); // sahneleyip dogrulanmis haline geri kopyalama
+  const k = kapiDenetimi(kok, 'o1', 'claude', 'commit');
+  assert.equal(k.izin, true, k.neden);
+  writeFileSync(join(kok, 'kalir.js'), 'process.exit(1); // B');
+  assert.equal(kapiDenetimi(kok, 'o1', 'claude', 'commit').izin, false, 'icerik degisti');
+  writeFileSync(join(kok, 'kalir.js'), 'process.exit(1); // A');
+  writeFileSync(join(kok, 'yeni.js'), 'module.exports = 1;');
+  assert.equal(kapiDenetimi(kok, 'o1', 'claude', 'commit').izin, false, 'izlenmeyen yeni dosya');
+});
