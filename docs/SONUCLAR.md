@@ -1945,3 +1945,9 @@ ile uyumlu. Uçtan uca: komutlu ve komutsuz (önce test) iş 2/2 geçti, 123 sn;
   Değişiklik denemesi: denetim kapatılınca test kırmızı. `npm test` 353/353.
 - **Olumsuz not:** özet yalnız "gecti" kapanışında yazılır; eski kayıtlarda yoktur. Git deposu olmayan projede bu kolaylık
   çalışmaz. Her kapanışta iki git komutu daha koşar (`stash create`, `rev-parse`).
+
+## Sürüm 0.13.0 (2026-12-11)
+
+- Aşama 72-79 (izlek'ten ikinci tur) ile yayımlandı. Paketler `mihenk-0.13.0-win32-x64.zip` ve
+  `mihenk-opencode-0.13.0-win32-x64.zip`; OpenCode 2.5.1 (SHA-256 doğrulandı). `npm test` 353/353.
+- Önceki sürümün (v0.12.0) zip'leri yayın kuralı gereği silindi; notunun başına "indirme dosyaları kaldırıldı" satırı eklendi.

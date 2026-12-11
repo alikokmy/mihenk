@@ -90,7 +90,7 @@ a job list without you watching, and measures which agent to give which kind of 
 to test gold. The project tests two things: whether the work is actually correct, and how good each agent is at each kind of job
 (correctness, time, cost).
 
-**Status: version 0.12.** History and open items are in [docs/IS_PLANI.md](docs/IS_PLANI.md) and [docs/SONUCLAR.md](docs/SONUCLAR.md)
+**Status: version 0.13.** History and open items are in [docs/IS_PLANI.md](docs/IS_PLANI.md) and [docs/SONUCLAR.md](docs/SONUCLAR.md)
 (Turkish).
 
 Messages are in Turkish by default. From the command line: `mihenk ayar dil en` (or `sistem` to follow the computer's language).
