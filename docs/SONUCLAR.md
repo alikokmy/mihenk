@@ -1951,3 +1951,16 @@ ile uyumlu. Uçtan uca: komutlu ve komutsuz (önce test) iş 2/2 geçti, 123 sn;
 - Aşama 72-79 (izlek'ten ikinci tur) ile yayımlandı. Paketler `mihenk-0.13.0-win32-x64.zip` ve
   `mihenk-opencode-0.13.0-win32-x64.zip`; OpenCode 2.5.1 (SHA-256 doğrulandı). `npm test` 353/353.
 - Önceki sürümün (v0.12.0) zip'leri yayın kuralı gereği silindi; notunun başına "indirme dosyaları kaldırıldı" satırı eklendi.
+
+## Aşama 80 sonucu: kısaltılan JSON dönüşü geçerli kalır (2026-12-11)
+
+- Bulgu (izlek oturumu): `DONUS_SINIRI` (4000) aşılınca ham metin ortadan kesiliyor, sona `[mihenk: donus N karakterdi, kisaltildi. ...]`
+  ekleniyordu; izlek'in istemcisi (`json.loads`) simülasyonun 10. koşusunda düştü.
+- Değişiklik: `src/sinir.ts` `jsonKisalt`. Nesne dönüşünde uzun yazılar ve diziler kademe kademe kısalır (diziden son öğeler kalır),
+  yapı ve alan türleri korunur, başa `mihenk_kisaltma: { kisaltildi, tam_uzunluk, tam_metin, not }` eklenir. Tam JSON yine
+  `.mihenk/ciktilar/donus-<arac>-...txt` dosyasında. Düz metin dönüşü (RET/HATA) eski işaretle kalır.
+- Kanıt: yeni `test/mcp.test.ts` testi eski kodda `SyntaxError: Bad control character in string literal in JSON` ile kaldı, yeni kodda
+  geçti. Eski test önce iki biçimi de okuyacak şekilde ayrı commit'te gevşetildi. `npm test` 354/354.
+- Karşı görüş / yapılmayan: izlek'in (b) önerisi (kısaltmayı kapatan `tam: true`) eklenmedi; JSON geçerli kaldığı ve tam metin
+  dosyada olduğu için gerek görülmedi, araç yüzeyi büyümesin. Diziden düşen öğelerin sayısı dönüşte yazmıyor; `tam_uzunluk` ve dosya var.
+  izlek'in sondaki işarete dayanan regex'i nesne dönüşlerinde artık eşleşmez; JSON doğrudan okunur.

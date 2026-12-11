@@ -177,6 +177,29 @@ test('sinirli cikti (MCP): uzun donus kesilir, tam metin dosyaya yazilir, yol do
   }
 });
 
+// Asama 80 (izlek, 2026-12-11): rapor 6333 karakterdi, ortadan kesilip sona isaret eklenince istemcinin json.loads'u dustu.
+test('KABUL uzun JSON donusu kisaltilinca da gecerli JSON kalir; kisaltma bilgisi mihenk_kisaltma alaninda', async () => {
+  const kok = kokKur();
+  const a = await baglan('arac', kok);
+  try {
+    const is = JSON.parse((await cagir(a, 'is_ac', kayit())).metin);
+    for (let i = 0; i < 40; i++) await cagir(a, 'kanit_ekle', { is_id: is.is_id, icerik: `not ${i} ` + 'y'.repeat(300) });
+    const r = await cagir(a, 'rapor', { is_id: is.is_id });
+    assert.ok(r.metin.length <= 4000, 'donus uzunlugu: ' + r.metin.length);
+    const d = JSON.parse(r.metin) as { is: { id: number }; kanitlar: unknown[]; mihenk_kisaltma: { kisaltildi: boolean; tam_uzunluk: number; tam_metin: string } };
+    assert.equal(d.mihenk_kisaltma.kisaltildi, true);
+    assert.ok(d.mihenk_kisaltma.tam_uzunluk > 4000);
+    assert.equal(d.is.id, is.is_id, 'yapi korunur');
+    assert.ok(Array.isArray(d.kanitlar) && d.kanitlar.length < 40, 'dizi kisaltildi');
+    assert.equal(JSON.parse(readFileSync(join(kok, d.mihenk_kisaltma.tam_metin), 'utf8')).kanitlar.length, 40);
+    // Duz metin (RET) donusu eski bicimi korur.
+    const ret = await cagir(a, 'kanit_ekle', { is_id: 999999, icerik: 'z'.repeat(5000) });
+    assert.ok(ret.metin.length <= 4000);
+  } finally {
+    await a.close();
+  }
+});
+
 // Asama 60 (izlek, 2026-12-11): projenin kendi betiklerinin baslattigi yardimci ajanlar defteri kendiliginden kullanmasin.
 test('KABUL MIHENK_DEFTER=kapali oturumda is acilmaz (DEFTER_KAPALI); rapor okunur', async () => {
   const kok = kokKur();

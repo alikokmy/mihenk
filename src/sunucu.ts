@@ -6,7 +6,7 @@ import { CLIENT_INFO_META_KEY, McpServer, type CallToolResult, type ServerContex
 import { z } from 'zod';
 import type { Defter } from './defter.js';
 import { Ret } from './hata.js';
-import { kisalt } from './sinir.js';
+import { jsonKisalt, kisalt } from './sinir.js';
 import { kuyrukBekleyenler } from './kapi.js';
 import { arkaPlanKosusu, arkaPlandaBaslat } from './arka-plan.js';
 
@@ -43,13 +43,24 @@ export function sunucuKur(defter: Defter, kodDizini = dirname(fileURLToPath(impo
     let metin = typeof veri === 'string' ? veri : JSON.stringify(veri, null, 1);
     if (metin.length > DONUS_SINIRI) {
       const goreli = `.mihenk/ciktilar/donus-${arac}-${Date.now()}-${process.pid}.txt`;
-      let not = `[mihenk: donus ${metin.length} karakterdi, kisaltildi. Tam metin: ${goreli}]`;
+      let yazildi = true;
       try {
         writeFileSync(join(defter.kok, goreli), metin);
       } catch {
-        not = `[mihenk: donus ${metin.length} karakterdi, kisaltildi; tam metin dosyaya yazilamadi]`;
+        yazildi = false;
       }
-      metin = `${kisalt(metin, DONUS_SINIRI - not.length - 1).metin}\n${not}`;
+      if (veri && typeof veri === 'object' && !Array.isArray(veri)) {
+        // JSON donusu JSON kalir (Asama 80; izlek): programla okuyan istemci json.loads ile okur.
+        metin = jsonKisalt(veri as Record<string, unknown>, DONUS_SINIRI, {
+          kisaltildi: true, tam_uzunluk: metin.length, tam_metin: yazildi ? goreli : null,
+          not: 'Donus siniri asildi: uzun yazilar ve diziler (son ogeler kalir) kisaltildi. Tam JSON tam_metin dosyasinda.',
+        });
+      } else {
+        const not = yazildi
+          ? `[mihenk: donus ${metin.length} karakterdi, kisaltildi. Tam metin: ${goreli}]`
+          : `[mihenk: donus ${metin.length} karakterdi, kisaltildi; tam metin dosyaya yazilamadi]`;
+        metin = `${kisalt(metin, DONUS_SINIRI - not.length - 1).metin}\n${not}`;
+      }
     }
     return { content: [{ type: 'text', text: metin }], ...(hata ? { isError: true } : {}) };
   };
