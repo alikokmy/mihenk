@@ -1828,3 +1828,11 @@ ile uyumlu. Uçtan uca: komutlu ve komutsuz (önce test) iş 2/2 geçti, 123 sn;
 - Aşama 57-71 (izlek'te görülen eksikler) ile yayımlandı. Paketler `mihenk-0.12.0-win32-x64.zip` ve
   `mihenk-opencode-0.12.0-win32-x64.zip`; OpenCode 2.5.1 (SHA-256 doğrulandı). `npm test` 343/343.
 - Önceki sürümün (v0.11.0) zip'leri yayın kuralı gereği silindi; notunun başına "indirme dosyaları kaldırıldı" satırı eklendi.
+
+## Aşama 76 sonucu: kuyruk işini yalnız "geçti" kapatır (2026-12-11)
+
+- **Kaynak:** izlek #28; izlek'in kendi kapısında görüldü, mihenk'te de aynısı doğrulandı (Aşama 57'den beri, 0.12.0'da var).
+- **Değişiklik:** `kapaliKimlikler` artık `durum = 'gecti'` arıyor; gerekçeyle bırakılan ("kaldi"/"belirsiz") iş listede bekler.
+- **Kanıt:** `test/kuyruk.test.ts` yeni test ("kaldi" ve "belirsiz" kayıtlı iki iş bekleyende kalır). `npm test` 344/344.
+- **Olumsuz not:** gerçekten vazgeçilen iş artık durmayı engeller (üç engelden sonra bırakır); kalıcı vazgeçiş için iş listeden
+  çıkarılır ya da `"insan": true` yapılır.

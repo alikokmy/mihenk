@@ -422,7 +422,7 @@ export interface KuyrukKarari {
 
 interface KuyrukIsi { kimlik?: string; soru: string; dogrulama_komutu?: string; insan?: boolean }
 
-/** Kuyruktaki isin defterde kapanmis kaydi var mi: etiketi isin kimligi olan ya da sorusu "[kimlik]" ile baslayan kayit. */
+/** Kuyruktaki isin defterde "gecti" kaydi var mi (Asama 76: "kaldi"/"belirsiz" kapatmaz): etiketi isin kimligi olan ya da sorusu "[kimlik]" ile baslayan kayit. */
 function kapaliKimlikler(kok: string, kimlikler: string[]): Set<string> {
   const yol = join(kok, '.mihenk', 'defter.db');
   const kapali = new Set<string>();
@@ -430,7 +430,7 @@ function kapaliKimlikler(kok: string, kimlikler: string[]): Set<string> {
   const db = new DatabaseSync(yol, { readOnly: true });
   try {
     db.exec('PRAGMA busy_timeout = 3000');
-    const sorgu = db.prepare("SELECT 1 FROM isler WHERE durum != 'acik' AND (etiket = ? OR substr(soru, 1, ?) = ?) LIMIT 1");
+    const sorgu = db.prepare("SELECT 1 FROM isler WHERE durum = 'gecti' AND (etiket = ? OR substr(soru, 1, ?) = ?) LIMIT 1");
     for (const k of kimlikler) if (sorgu.get(k, k.length + 2, `[${k}]`)) kapali.add(k);
   } finally {
     db.close();

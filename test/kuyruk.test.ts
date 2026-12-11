@@ -73,3 +73,16 @@ test('KABUL Stop kancasi: kanit tamamsa kuyruk engeli Claude bicimiyle doner', (
   assert.equal(y.decision, 'block');
   assert.match(y.reason, /mihenk kuyrugu/);
 });
+
+// Asama 76 (izlek #28): gerekceyle birakilan ("kaldi"/"belirsiz") kayit kuyruk isini kapatmaz; is bekleyende kalir.
+test('KABUL "kaldi" ya da "belirsiz" kaydi kuyruk isini kapatmaz; yalniz "gecti" kapatir', async () => {
+  const kok = proje([is('a1'), is('a2')]);
+  const d = new Defter(kok);
+  const k1 = d.isAc({ tur: 'ozellik', soru: 's', beklenti: 'b', yanlissa: 'y', dogrulama_komutu: 'node kalir.js', ajan: 'claude', model: 'm', etiket: 'a1' });
+  writeFileSync(join(kok, 'kalir.js'), 'process.exit(1);');
+  await d.hukumVer({ is_id: k1.id, hukum: 'kaldi', gerekce: 'vazgectim' });
+  const k2 = d.isAc({ tur: 'ozellik', soru: '[a2] s', beklenti: 'b', yanlissa: 'y', dogrulama_komutu: 'node gecer.js', ajan: 'claude', model: 'm' });
+  await d.hukumVer({ is_id: k2.id, hukum: 'belirsiz', gerekce: 'olculemedi' });
+  d.kapat();
+  assert.deepEqual(kuyrukDenetimi(kok, 'o1', 'claude').bekleyen, ['a1', 'a2']);
+});
