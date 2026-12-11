@@ -1964,3 +1964,9 @@ ile uyumlu. Uçtan uca: komutlu ve komutsuz (önce test) iş 2/2 geçti, 123 sn;
 - Karşı görüş / yapılmayan: izlek'in (b) önerisi (kısaltmayı kapatan `tam: true`) eklenmedi; JSON geçerli kaldığı ve tam metin
   dosyada olduğu için gerek görülmedi, araç yüzeyi büyümesin. Diziden düşen öğelerin sayısı dönüşte yazmıyor; `tam_uzunluk` ve dosya var.
   izlek'in sondaki işarete dayanan regex'i nesne dönüşlerinde artık eşleşmez; JSON doğrudan okunur.
+
+## Sürüm 0.13.1 (2026-12-11)
+
+- Aşama 80 (kısaltılan JSON dönüşü geçerli kalır; izlek) ile yayımlandı. Paketler `mihenk-0.13.1-win32-x64.zip` ve
+  `mihenk-opencode-0.13.1-win32-x64.zip`. `npm test` 354/354.
+- Önceki sürümün (v0.13.0) zip'leri yayın kuralı gereği silindi; notunun başına "indirme dosyaları kaldırıldı" satırı eklendi.
