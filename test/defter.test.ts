@@ -508,3 +508,22 @@ test('KABUL agac ozeti icerige bakar (izlenmeyen dosya degistirmez); kosu sirasi
   assert.match(defter.rapor({ is_id: b.id }).is?.gerekce ?? '', /kod kosu sirasinda degisti/);
   defter.kapat();
 });
+
+// Asama 83 (izlek #88): arka plan kosusu sirasinda ajan dosya tasidi, kosu TypeError ile kaldi ve "kaldi" kaniti gibi duruyordu.
+test('KABUL arka plan kosusu kalirken kod degistiyse kanit "kod kosu sirasinda degisti" suphesini tasir; degismediyse tasimaz', async () => {
+  const { defter, kok } = ortam();
+  writeFileSync(join(kok, 'kod.js'), 'module.exports = 1;');
+  writeFileSync(join(kok, '.gitignore'), '.mihenk/\n');
+  for (const a of [['init', '-q'], ['config', 'user.email', 'k@ornek.test'], ['config', 'user.name', 'k'], ['add', '-A'], ['commit', '-q', '-m', 'ilk']]) {
+    spawnSync('git', a, { cwd: kok, windowsHide: true });
+  }
+  const once = agacOzeti(kok)!;
+  const a = defter.isAc(girdi({ dogrulama_komutu: 'node kalir.js' }));
+  await defter.hukumVer({ is_id: a.id, agacOzeti: once });
+  assert.doesNotMatch(defter.rapor({ is_id: a.id }).kanitlar!.at(-1)!.cikti_ozeti ?? '', /kosu sirasinda degisti/);
+  writeFileSync(join(kok, 'kod.js'), 'module.exports = 2;');
+  const h = await defter.hukumVer({ is_id: a.id, agacOzeti: once });
+  assert.equal(h.durum, 'acik');
+  assert.match(defter.rapor({ is_id: a.id }).kanitlar!.at(-1)!.cikti_ozeti ?? '', /^\[supheli: kod kosu sirasinda degisti/);
+  defter.kapat();
+});

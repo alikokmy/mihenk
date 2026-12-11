@@ -2001,3 +2001,18 @@ ile uyumlu. Uçtan uca: komutlu ve komutsuz (önce test) iş 2/2 geçti, 123 sn;
   `mihenk-0.13.2-win32-x64.zip` ve `mihenk-opencode-0.13.2-win32-x64.zip`. `npm test` 356/356.
 - Önceki sürümün (v0.13.1) zip'leri yayın kuralı gereği silindi; notunun başına "indirme dosyaları kaldırıldı" satırı eklendi.
 
+## Aşama 83 sonucu: kod değişirken kalan arka plan koşusu şüpheli işaretlenir (2026-12-11)
+
+- Bulgu (izlek #88): arka plan doğrulaması canlı çalışma klasöründe koşuyor. Ajan koşu sürerken dosya taşıyınca koşu kendi hatası
+  olmayan bir TypeError ile kaldı ve kayıtta gerçek kalış gibi durdu. Aşama 75 yalnız "gecti" sonucunu "belirsiz" yapıyordu.
+- Değişiklik: `hukumVer` başlangıç ağaç özeti verilmişse (arka plan koşusu) ve koşu kaldıysa, bitişteki özet farklıysa kanıt özetinin
+  başına `AGAC_DEGISTI_NOTU` yazılır. İş zaten açık kalır; ajan ve öneri ölçümü kalışın şüpheli olduğunu görür.
+- Kanıt: yeni `test/defter.test.ts` testi eski kodda kaldı (35/36), yeni kodda geçti. `npm test` 357/357.
+- Yapılmayan, karşı görüşüyle:
+  - Koşuyu ağacın git worktree ya da geçici kopyasında koşmak seçilmedi. Kopyada git'in izlemediği bağımlılıklar
+    (`node_modules`, `.venv`, yerel ayar) yok; doğrulama kopyada başka nedenle kalır, büyük depoda kopya pahalı. Karşı görüş:
+    yalıtım kirlenmeyi baştan önler. Şüphe notu yetmezse yeniden bakılır.
+  - izlek'in git sertleştirme önerisi (mihenk'in git çağrılarında `core.hooksPath`/`core.fsmonitor` kapatma,
+    `GIT_CONFIG_NOSYSTEM`) eklenmedi. AGENTS.md: amaçlanmayan yerde güvenlik önlemi eklenmez, kullanıcı kendi programını kendisi
+    için yazıyor. Karşı görüş: fsmonitor kancası mihenk'in kapısını yavaşlatabilir; ölçülürse doğruluk sorunu olarak ayrı iş açılır.
+

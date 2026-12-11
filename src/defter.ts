@@ -20,6 +20,8 @@ import { agacOzeti } from './arka-plan.js';
 
 /** Dogrulama komutunun varsayilan ve en buyuk zaman asimi (saniye; mihenk.json ve is ezer, en buyugu asamaz). */
 export const DOGRULAMA_ZAMAN_ASIMI_SN = 120;
+/** Arka plan kosusu kalirken kod degistiyse kanitin basina yazilan not (Asama 83). */
+export const AGAC_DEGISTI_NOTU = '[supheli: kod kosu sirasinda degisti; bu kalis kosu sirasindaki degisiklikten olabilir, kodun kendisine ait olmayabilir. Kod duragan iken yeniden kosun.]';
 export const EN_FAZLA_ZAMAN_ASIMI_SN = 3600;
 
 export type Durum = 'acik' | 'gecti' | 'kaldi' | 'belirsiz';
@@ -802,6 +804,11 @@ ${ham}`;
       if (!gecti) {
         const ilk = ilkHataSatiri(ham);
         if (ilk) ham = `ilk hata: ${ilk}\n${ham}`;
+      }
+      // Arka plan kosusu kalirken kod degistiyse (Asama 83; izlek #88): kalis ajanin kosu sirasindaki degisikliginden olabilir; kanit
+      // bunu ilk satirda soyler. ("gecti" icin ayni denetim asagida hukmu "belirsiz" yapar, Asama 75.)
+      if (!gecti && g.agacOzeti !== undefined && agacOzeti(this.kok) !== g.agacOzeti) {
+        ham = `${AGAC_DEGISTI_NOTU}\n${ham}`;
       }
       const ozet = kisalt(ham.trim(), this.ayarlar.ozet_siniri).metin;
 
