@@ -1993,3 +1993,9 @@ ile uyumlu. Uçtan uca: komutlu ve komutsuz (önce test) iş 2/2 geçti, 123 sn;
   açılırken uygulanıyor, o anda koşunun arka planda mı olacağı bilinmiyor; eşzamanlı çağrının istemci tarafında kesilmesini
   Aşama 81'in ilerleme bildirimi önlüyor.
 
+## Sürüm 0.13.2 (2026-12-11)
+
+- Aşama 81 (uzun doğrulamada ilerleme bildirimi) ve 82 (zaman aşımı tavanı 3600 sn) ile yayımlandı; ikisi de izlek'ten. Paketler
+  `mihenk-0.13.2-win32-x64.zip` ve `mihenk-opencode-0.13.2-win32-x64.zip`. `npm test` 356/356.
+- Önceki sürümün (v0.13.1) zip'leri yayın kuralı gereği silindi; notunun başına "indirme dosyaları kaldırıldı" satırı eklendi.
+
