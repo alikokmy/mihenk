@@ -1836,3 +1836,24 @@ ile uyumlu. Uçtan uca: komutlu ve komutsuz (önce test) iş 2/2 geçti, 123 sn;
 - **Kanıt:** `test/kuyruk.test.ts` yeni test ("kaldi" ve "belirsiz" kayıtlı iki iş bekleyende kalır). `npm test` 344/344.
 - **Olumsuz not:** gerçekten vazgeçilen iş artık durmayı engeller (üç engelden sonra bırakır); kalıcı vazgeçiş için iş listeden
   çıkarılır ya da `"insan": true` yapılır.
+
+## Aşama 74 sonucu: vazgeçiş için doğrulama yeniden koşmaz (2026-12-11)
+
+- **Kaynak:** izlek #26; 14 dakikalık simülasyon yalnızca kaydı "kaldı" kapatmak için yeniden koştu.
+- **Değişiklik:**
+  - `hukum_ver` `kos: false` alır. "kaldi" ve "belirsiz" hükmü komutu yeniden koşmadan, gerekçeyle kapanır.
+  - Kayıt gerekçesi `[dogrulama kosulmadi]` ile başlar.
+  - "gecti" koşusuz verilmez.
+- **Tasarım notu:** plan satırı "belirsiz hiç koşmasın" diyordu; uygulanmadı. İki kural korunur, ikisi de kanıtsız kapanışı önler:
+  - **Veritabanı kuralı:** `kapanis_dogrulama_ister` tetiği sunucu kanıtı olmadan kapanışı reddeder. `kos: false` bu yüzden
+    ancak en az bir sunucu koşusundan sonra kullanılabilir; önce koşu yoksa `KOSU_YOK` döner.
+  - **Çelişki kuralı:** son koşu geçtiyse "kaldi" yine `HUKUM_CELISKILI` olur.
+
+  Varsayılan davranış (koşarak hüküm) ve sürücü değişmedi.
+- **Kanıt:** `test/defter.test.ts` yeni test:
+  - koşu yokken ret;
+  - "gecti" ile ret;
+  - koşu sayacı "kaldi" ve "belirsiz" kapanışında artmıyor;
+  - gerekçe öneki yazılıyor.
+
+  `npm test` 345/345.

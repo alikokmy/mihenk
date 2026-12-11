@@ -421,6 +421,7 @@ bitti satırı), `surucu.jsonl` (sürücünün olay kaydı), `ciktilar/` (doğru
 değiştirilir. Bu bir kum havuzu değildir: komut sizin kullanıcı haklarınızla koşar. Projede `.venv` (ya da `venv`) varsa komut o
 sanal ortamda koşar; Python çıktısı UTF-8'e zorlanır. Bir doğrulama en çok 30 dakika sürebilir; daha uzun koşular için tavan
 `mihenk.json` içinde `en_fazla_zaman_asimi_sn` ile (pencerede Gelişmiş) yükseltilir. Saatler süren doğrulamada ajan `hukum_ver`'i
-`arka_plan: true` ile çağırır: komut ayrı süreçte koşar, sonuç bitince deftere yazılır, iş o zamana kadar açık kalır.
+`arka_plan: true` ile çağırır: komut ayrı süreçte koşar, sonuç bitince deftere yazılır, iş o zamana kadar açık kalır. Vazgeçmek için uzun komutu yeniden koşturmadan
+`hukum: "kaldi"` (ya da `"belirsiz"`), `gerekce` ve `kos: false` verilir; bu, en az bir koşudan sonra olur.
 
 Yöntemin kaynağı metamorfik projesinde uygulanan çalışma biçimidir; buraya yalın hali taşınır.

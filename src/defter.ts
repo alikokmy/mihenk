@@ -727,7 +727,7 @@ export class Defter {
   }
 
   /** Dogrulama komutunu kosar ve hukmu sonuca gore yazar. Ajanin beyani burada hicbir sey degistirmez. */
-  hukumVer(g: { is_id: number; hukum?: Hukum; gerekce?: string; surucu?: boolean; sonZamanMs?: number }): Promise<HukumSonucu> {
+  hukumVer(g: { is_id: number; hukum?: Hukum; gerekce?: string; kos?: boolean; surucu?: boolean; sonZamanMs?: number }): Promise<HukumSonucu> {
     return this.log.sarAsenk('hukum_ver', g, async () => {
       const istenen: Hukum = g.hukum ?? 'gecti';
       if (!HUKUMLER.includes(istenen)) {
@@ -746,19 +746,33 @@ export class Defter {
       if (gerekce.length > SINIRLAR.kayit) throw new Ret('COK_UZUN', `gerekce en fazla ${SINIRLAR.kayit} karakter olabilir.`);
 
       // Komutsuz kesif (Asama 34): hukum iddiasi yok. "gecti" reddedilir; "kaldi" / "belirsiz" gerekceyle, komut kosulmadan kapanir.
-      if (is.dogrulama_komutu === '') {
+      // Kosusuz vazgecis (Asama 74; izlek #26): "kaldi" / "belirsiz" kos: false ile de komut kosulmadan kapanir; uzun dogrulama
+      // yalniz kaydi kapatmak icin yeniden kosmaz. Kayit "dogrulama kosulmadi" der. "gecti" her zaman kosar.
+      const kosusuz = is.dogrulama_komutu !== '' && istenen !== 'gecti' && g.kos === false;
+      if (g.kos === false && istenen === 'gecti') {
+        throw new Ret('GECERSIZ_DEGER', '"gecti" hukmu dogrulama kosmadan verilmez: kos: false yalniz "kaldi" ve "belirsiz" icindir.');
+      }
+      if (kosusuz) {
+        // Veritabani kurali (kapanis_dogrulama_ister) gevsetilmez: kosusuz kapanis ancak daha once sunucunun kostugu bir dogrulama
+        // varsa olur; son kosu gectiyse "kaldi" yine celiskidir.
+        const onceki = this.db.prepare("SELECT gecti FROM kanitlar WHERE is_id = ? AND kaynak = 'sunucu' ORDER BY id DESC LIMIT 1").get(is.id) as { gecti: number } | undefined;
+        if (!onceki) throw new Ret('KOSU_YOK', `is ${is.id} icin hic sunucu dogrulamasi kosulmadi: kos: false ancak en az bir kosudan sonra kullanilir. Bir kez kosun (uzunsa arka_plan: true) ya da hukmu kos olmadan isteyin.`);
+        if (onceki.gecti === 1 && istenen === 'kaldi') throw new Ret('HUKUM_CELISKILI', `is ${is.id}: son dogrulama gecti; "kaldi" diye kapatilamaz. Gerekcesiyle "belirsiz" ya da "gecti" isteyin.`);
+      }
+      if (is.dogrulama_komutu === '' || kosusuz) {
         if (istenen === 'gecti') {
           throw new Ret('KESIF_HUKUM', `is ${is.id} komutsuz bir kesif isidir: hukum iddiasi tasimaz, "gecti" diye kapanamaz. Sonucu kanit_ekle ile yazin ve "belirsiz" (gerekceyle) kapatin; dogrulanacak bir sonuc icin dogrulama komutlu yeni kayit acin.`);
         }
         const simdi = new Date().toISOString();
-        this.db.prepare('UPDATE isler SET durum = ?, bitis = ?, gerekce = ?, deneme_sayisi = deneme_sayisi + 1 WHERE id = ? AND durum = \'acik\'').run(istenen, simdi, gerekce, is.id);
+        this.db.prepare('UPDATE isler SET durum = ?, bitis = ?, gerekce = ?, deneme_sayisi = deneme_sayisi + 1 WHERE id = ? AND durum = \'acik\'').run(istenen, simdi, kosusuz ? `[dogrulama kosulmadi] ${gerekce}` : gerekce, is.id);
         this.fotograf(is.id, 'son');
         this.dokumYaz();
         const son = this.isGetir(is.id);
         return {
           is_id: is.id, durum: son.durum, kapandi: son.durum !== 'acik', istenen, deneme_sayisi: son.deneme_sayisi,
-          dogrulama: { komut: '', gecti: false, cikis_kodu: null, zaman_asimi: false, sure_ms: 0, cikti_ozeti: '', cikti_dosyasi: '' },
-          supheler: [], mesaj: `Kesif isi ${is.id} "${istenen}" diye kapandi (hukum iddiasi yok).`,
+          dogrulama: { komut: is.dogrulama_komutu, gecti: false, cikis_kodu: null, zaman_asimi: false, sure_ms: 0, cikti_ozeti: '', cikti_dosyasi: '' },
+          supheler: [],
+          mesaj: kosusuz ? `Is ${is.id} "${istenen}" diye kapandi; dogrulama kosulmadi (kos: false).` : `Kesif isi ${is.id} "${istenen}" diye kapandi (hukum iddiasi yok).`,
         };
       }
 

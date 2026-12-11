@@ -462,3 +462,24 @@ test('ayarlar: mihenk.json izin listesini degistirir', () => {
   assert.equal(defter.isAc(girdi({ dogrulama_komutu: 'pytest -q' })).durum, 'acik');
   defter.kapat();
 });
+
+// Asama 74 (izlek #26): uzun dogrulamada vazgecis kosmadan; ancak bir kosudan sonra; "gecti" kosusuz verilmez.
+test('KABUL kos: false ile "kaldi"/"belirsiz" yeniden kosmadan kapanir ve kayit bunu soyler; kosu yoksa ya da "gecti" ise reddedilir', async () => {
+  const { defter, kok } = ortam();
+  writeFileSync(join(kok, 'iz.js'), "require('fs').appendFileSync('kostu.txt', 'x'); process.exit(1);");
+  const kosu = () => (existsSync(join(kok, 'kostu.txt')) ? readFileSync(join(kok, 'kostu.txt'), 'utf8').length : 0);
+  const a = defter.isAc(girdi({ dogrulama_komutu: 'node iz.js' }));
+  await retBekleAsenk(() => defter.hukumVer({ is_id: a.id, hukum: 'kaldi', gerekce: 'g', kos: false }), 'KOSU_YOK');
+  await retBekleAsenk(() => defter.hukumVer({ is_id: a.id, kos: false }), 'GECERSIZ_DEGER');
+  assert.equal((await defter.hukumVer({ is_id: a.id })).durum, 'acik');
+  assert.equal(kosu(), 1);
+  const h = await defter.hukumVer({ is_id: a.id, hukum: 'kaldi', gerekce: 'vazgectim', kos: false });
+  assert.equal(h.durum, 'kaldi');
+  assert.equal(kosu(), 1, 'kaldi kos: false yeniden kosmamali');
+  assert.match(defter.rapor({ is_id: a.id }).is?.gerekce ?? '', /^\[dogrulama kosulmadi\] vazgectim/);
+  const b = defter.isAc(girdi({ dogrulama_komutu: 'node iz.js' }));
+  await defter.hukumVer({ is_id: b.id });
+  assert.equal((await defter.hukumVer({ is_id: b.id, hukum: 'belirsiz', gerekce: 'olculemedi', kos: false })).durum, 'belirsiz');
+  assert.equal(kosu(), 2);
+  defter.kapat();
+});

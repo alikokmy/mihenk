@@ -202,6 +202,7 @@ export function sunucuKur(defter: Defter, kodDizini = dirname(fileURLToPath(impo
         is_id: z.number().int().describe('is_ac\'in dondurdugu numara'),
         hukum: z.string().optional().describe('gecti (varsayilan), kaldi ya da belirsiz'),
         gerekce: z.string().optional().describe('kaldi ve belirsiz icin zorunlu: neden'),
+        kos: z.boolean().optional().describe('false: kaldi/belirsiz dogrulama kosmadan, yalniz gerekceyle kapanir (uzun dogrulamada vazgecis)'),
         arka_plan: z.boolean().optional().describe('Uzun dogrulama icin: true ise komut ayri bir surecte kosar, cagri hemen doner; is sonuc yazilana kadar acik kalir. Sonuca rapor(is_id) ile bakin.'),
       }),
     },
@@ -219,6 +220,7 @@ export function sunucuKur(defter: Defter, kodDizini = dirname(fileURLToPath(impo
           is_id: g.is_id,
           ...(g.hukum === undefined ? {} : { hukum: g.hukum as never }),
           ...(g.gerekce === undefined ? {} : { gerekce: g.gerekce }),
+          ...(g.kos === undefined ? {} : { kos: g.kos }),
         });
         // mesaj basta: donus kesilirse bile ajan once sonucu okur.
         const { mesaj, ...gerisi } = h;
