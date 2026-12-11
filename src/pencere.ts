@@ -54,7 +54,7 @@ function isEkleri(x: Record<string, unknown>): Record<string, unknown> {
   if (typeof x.ajan === 'string' && x.ajan.trim()) e.ajan = x.ajan.trim();
   if (Number.isInteger(x.zaman_asimi_sn)) e.zaman_asimi_sn = x.zaman_asimi_sn;
   if (typeof x.zorluk === 'string' && ['kolay', 'orta', 'zor'].includes(x.zorluk)) e.zorluk = x.zorluk;
-  for (const a of ['aile', 'bolme_plani', 'bilgi_komutu'] as const) if (typeof x[a] === 'string' && x[a].trim()) e[a] = x[a].trim();
+  for (const a of ['aile', 'bolme_plani', 'bilgi_komutu', 'bekler'] as const) if (typeof x[a] === 'string' && x[a].trim()) e[a] = x[a].trim();
   if (x.kusur === true) e.kusur = true;
   if (x.insan === true) e.insan = true;
   return e;
@@ -86,6 +86,7 @@ export const PENCERE_ESLEME: Record<string, { sekme: string; api: string } | { y
   sur: { sekme: 'liste', api: 'POST /api/sur' },
   ayar: { sekme: 'ayarlar', api: 'POST /api/ayar' },
   rapor: { sekme: 'defter', api: 'GET /rapor' },
+  kuyruk: { yok: 'dogrulama komutu olarak kullanilir (mihenk kuyruk --denetle); pencere is listesini kendisi gosterir' },
   hukum: { yok: 'ic kullanim: defter sunucusunun arka plan dogrulama sureci (hukum_ver arka_plan, Asama 71)' },
   'geri-al': { sekme: 'defter', api: 'POST /api/geri-al' },
   oneri: { sekme: 'oneri', api: 'GET /api/oneri' },
@@ -119,6 +120,7 @@ export const SECENEK_ESLEME: Record<string, SecenekKarsiligi[]> = {
   '--defter-dahil': [{ yer: 'defter-dahil' }],
   '--cmd-den': [{ yok: 'ic kullanim: mihenk-kaldir.cmd kendini en son siler' }],
   '--is': [{ yok: 'ic kullanim: arka plan dogrulama sureci (mihenk hukum)' }],
+  '--denetle': [{ yok: 'kuyruk komutunun dogrulama kipi; pencere is listesini kendisi gosterir' }],
   '--agac': [{ yok: 'ic kullanim: arka plan dogrulama sureci, kosu basindaki kod ozeti (Asama 75)' }],
   '--liste': [{ yok: 'pencere projenin kendi listesini (mihenk-isler.json) duzenler' }],
   '--saklama': [{ ayar: 'saklama' }, { liste: 'saklama' }],
@@ -131,7 +133,7 @@ export const SECENEK_ESLEME: Record<string, SecenekKarsiligi[]> = {
   '--opencode': [{ yok: 'paketle: gelistirici araci (OpenCode ile paket)' }],
 };
 /** Isin formundaki alanlar (data-alan); kimlik ic kullanimdir: listedeki isin kalici adi, pencere korur ama gostermez. */
-export const IS_ALANLARI = ['tur', 'soru', 'beklenti', 'yanlissa', 'dogrulama_komutu', 'zorluk', 'ajan', 'zaman_asimi_sn', 'aile', 'bolme_plani', 'kusur', 'insan', 'bilgi_komutu'] as const;
+export const IS_ALANLARI = ['tur', 'soru', 'beklenti', 'yanlissa', 'dogrulama_komutu', 'zorluk', 'ajan', 'zaman_asimi_sn', 'aile', 'bolme_plani', 'kusur', 'insan', 'bilgi_komutu', 'bekler'] as const;
 
 function dilKur(kok: string): void {
   if (!kok) { dilAyarla('tr'); return; } // baslangic ekrani: proje yok, varsayilan dil

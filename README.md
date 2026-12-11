@@ -355,7 +355,9 @@ içeriğinden anlaşılır: tarihi yenilenip içeriği aynı kalan dosya (`git c
 - **İş listesi bitmeden oturum durmaz** (varsayılan açık; Claude Code, Codex, Antigravity): projede `mihenk-isler.json` varsa ve
   orada kapanmamış iş kalmışsa ajan turu bitiremez, sıradaki iş ona söylenir. Ajan işi `is_ac`'a listedeki kimliği (`etiket`)
   vererek açar; iş "geçti" kapanınca bir sonrakine geçer ("kaldı" ya da "belirsiz" bırakılan iş listede bekler). Sizi gerektiren işi (gönderim, yayımlama, ödeme) listede `"insan": true` yapın:
-  ne oturum ne sürücü onu bekler. Üst üste üç engelde hiç iş kapanmazsa oturum durabilir. Kapatmak: `mihenk.json` içinde
+  ne oturum ne sürücü onu bekler. Başka bir işin bitmesini bekleyen işe `"bekler": "<kimlik>"` yazın: o iş bitmeden (insan işi
+  için: listeden çıkarılana ya da "geçti" kaydı olana kadar) sıraya girmez. Kuyruğu görmek için `mihenk kuyruk`; doğrulama
+  komutu olarak `mihenk kuyruk --denetle` sırada iş varsa 1 ile çıkar. Üst üste üç engelde hiç iş kapanmazsa oturum durabilir. Kapatmak: `mihenk.json` içinde
   `"kuyruk_durmaz": false` ya da pencerede Ayarlar.
 - **Yardımcı ajanlarda defteri kapatmak:** projedeki defter bağlantısı, o projede açılan her OpenCode / Kilo oturumuna verilir.
   Projenizin kendi betiği yardımcı bir ajan başlatıyorsa (belge yazan, simülasyon) ona `MIHENK_DEFTER=kapali` ortam değişkenini

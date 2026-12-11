@@ -86,3 +86,26 @@ test('KABUL "kaldi" ya da "belirsiz" kaydi kuyruk isini kapatmaz; yalniz "gecti"
   d.kapat();
   assert.deepEqual(kuyrukDenetimi(kok, 'o1', 'claude').bekleyen, ['a1', 'a2']);
 });
+
+// Asama 77 (izlek): bagimlilik. "bekler" alanli is, beklenen is "gecti" kapanmadan siraya girmez; beklenen is listede yoksa bekleme biter.
+test('KABUL "bekler": beklenen is acikken bekleyen is durmayi engellemez, kapaninca siraya girer', async () => {
+  const kok = proje([is('hesap', { insan: true }), is('sim', { bekler: 'hesap' }), is('hiz', { bekler: 'sim' })]);
+  assert.equal(kuyrukDenetimi(kok, 'o1', 'claude').izin, true, 'hepsi insan isini bekliyor');
+  await kapat(kok, { etiket: 'hesap' });
+  assert.deepEqual(kuyrukDenetimi(kok, 'o1', 'claude').bekleyen, ['sim'], 'hiz hala sim\'i bekler');
+  const cikarilmis = proje([is('sim', { bekler: 'hesap' })]);
+  assert.deepEqual(kuyrukDenetimi(cikarilmis, 'o1', 'claude').bekleyen, ['sim'], 'beklenen listede yoksa bekleme biter');
+});
+
+test('KABUL mihenk kuyruk --denetle: sirada is varsa 1, yoksa 0 ile cikar', async () => {
+  const CLI = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'cli.js');
+  const kok = proje([is('a1'), is('b1', { bekler: 'a1' })]);
+  const kos = () => spawnSync(process.execPath, ['--disable-warning=ExperimentalWarning', CLI, 'kuyruk', '--hedef', kok, '--denetle'], { encoding: 'utf8' });
+  const r = kos();
+  assert.equal(r.status, 1, r.stderr);
+  assert.match(r.stdout, /\[a1\]/);
+  assert.match(r.stdout, /\[b1\] \(a1/);
+  await kapat(kok, { etiket: 'a1' });
+  await kapat(kok, { etiket: 'b1' });
+  assert.equal(kos().status, 0);
+});

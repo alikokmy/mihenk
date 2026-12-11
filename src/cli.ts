@@ -29,6 +29,7 @@ import { spawnSync } from 'node:child_process';
 import { isabetSatiri } from './sonradan.js';
 import { ayarKomutu } from './ayar-cli.js';
 import { arkaPlanBitti } from './arka-plan.js';
+import { kuyrukBekleyenler } from './kapi.js';
 import { ayarlariOku } from './ayar.js';
 import { dilAyarla, sistemDili, t } from './dil.js';
 import { oneriHesapla, oneriMetni, projeOneriAyarlari, uyumRaporuYolu, VARSAYILAN_ONERI_AYARLARI, type OneriAyarlari } from './oneri.js';
@@ -153,6 +154,23 @@ async function hukumKomutu(): Promise<number> {
     defter.kapat();
     arkaPlanBitti(kok, isId);
   }
+}
+
+/**
+ * Kuyrugun durumu (Asama 77; izlek'in durma_kapisi.py --denetle'si): siradaki, baska isi bekleyen isler. --denetle ile siradaki
+ * (insan olmayan, beklemeyen, "gecti" kapanmamis) is varsa 1 ile cikar: dogrulama komutu olarak "liste bitti mi" sorusunu olcer.
+ */
+function kuyrukKomutu(): number {
+  const kok = resolve(secenek('--hedef') ?? process.cwd());
+  const k = kuyrukBekleyenler(kok);
+  if (!k) {
+    console.log(t('kuyruk_liste_yok', { kok }));
+    return 0;
+  }
+  for (const b of k.bekleyen) console.log(t('kuyruk_sirada', { kimlik: b.kimlik, soru: b.soru.replace(/\s+/g, ' ').slice(0, 100) }));
+  for (const b of k.bagimli) console.log(t('kuyruk_bagimli', { kimlik: b.kimlik, bekler: b.bekler }));
+  console.log(t('kuyruk_ozet', { sirada: k.bekleyen.length, bagimli: k.bagimli.length, kapali: k.kapali.size }));
+  return gerisi.includes('--denetle') && k.bekleyen.length > 0 ? 1 : 0;
 }
 
 function raporKomutu(): number {
@@ -288,6 +306,7 @@ try {
   else if (komut === 'geri-al') process.exitCode = geriAlKomutu();
   else if (komut === 'rapor') process.exitCode = raporKomutu();
   else if (komut === 'hukum') process.exitCode = await hukumKomutu();
+  else if (komut === 'kuyruk') process.exitCode = kuyrukKomutu();
   else if (komut === 'doktor') {
     const satirlar = doktor(resolve(secenek('--hedef') ?? process.cwd()));
     console.log(doktorMetni(satirlar));

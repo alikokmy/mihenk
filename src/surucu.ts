@@ -31,7 +31,7 @@ import { doktor } from './doktor.js';
 import { kur } from './kur.js';
 import { kisalt } from './sinir.js';
 import { sinirliEkle } from './sinirli-gunluk.js';
-import { isKimligi } from './liste-kimlik.js';
+import { beklenenAcik, isKimligi } from './liste-kimlik.js';
 
 export interface ListeIsi {
   /** Listedeki kalici kimlik; verilmezse soru ve dogrulama komutundan turetilir. */
@@ -55,6 +55,8 @@ export interface ListeIsi {
   bolme_plani?: string;
   /** Kullanicinin varligini isteyen adim (push, yayimlama, odeme; Asama 57): surucu baslatmaz, kuyruk kurali beklemez. */
   insan?: boolean;
+  /** Bu is, kimligi verilen is "gecti" kapanmadan siraya girmez (Asama 77). */
+  bekler?: string;
 }
 
 export interface IsListesi {
@@ -572,6 +574,7 @@ async function kilitliListeyiYurut(s: SurucuSecenekleri, kok: string): Promise<S
           ? `liste dolar tavani (${s.liste.butce_usd} USD) doldu (harcanan ${round6(maliyet(listeIsleri))} USD)` : '';
     // Once kusur (Asama 34): "kusur" isaretli isler once, kendi aralarinda ve otekiler kendi aralarinda liste sirasiyla.
     const sirali = [...s.liste.isler.filter((x) => x.kusur === true), ...s.liste.isler.filter((x) => x.kusur !== true)];
+    const listedekiler = new Set(s.liste.isler.map((x) => isKimligi(x)));
     for (const [sira, listeIsi] of sirali.entries()) {
       if (!durdu) durdu = listeTavaniNe(); // tavan dolduysa yeni is acilmaz
       if (!durdu) {
@@ -596,6 +599,13 @@ async function kilitliListeyiYurut(s: SurucuSecenekleri, kok: string): Promise<S
       if (is && is.durum !== 'acik') {
         yaz(t('is_kapali', { baslik, durum: is.durum, soru: tekSatir(listeIsi.soru, 70) }));
         sonuclar.push({ kimlik, is_id: is.id, durum: is.durum, atlandi: true, deneme: 0, devir: 0, gecersiz: false, not: 'onceki kosuda kapanmis' });
+        continue;
+      }
+      // Bagimlilik (Asama 77): beklenen is bitmeden bu is ajana verilmez; liste surer.
+      const beklenen = beklenenAcik(listeIsi.bekler, listedekiler, (k) => defter.etiketleBul(k)?.durum === 'gecti');
+      if (beklenen) {
+        yaz(t('is_bekliyor', { baslik, bekler: beklenen, soru: tekSatir(listeIsi.soru, 70) }));
+        sonuclar.push({ kimlik, is_id: is?.id ?? 0, durum: 'acik', atlandi: true, deneme: 0, devir: 0, gecersiz: false, not: `${beklenen} bekleniyor` });
         continue;
       }
       if (listeIsi.insan === true) {

@@ -15,7 +15,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { ayarlariOku } from './ayar.js';
 import { gitKokuMu } from './bekci.js';
 import { sinirliEkle } from './sinirli-gunluk.js';
-import { isKimligi } from './liste-kimlik.js';
+import { beklenenAcik, isKimligi } from './liste-kimlik.js';
 
 /** Ust uste bu kadar engelden sonra kapi gecit verir ve bunu kaydeder (sonsuz donguyu onler). */
 export const ENGEL_SINIRI = 3;
@@ -425,7 +425,7 @@ export interface KuyrukKarari {
   bekleyen: string[];
 }
 
-interface KuyrukIsi { kimlik?: string; soru: string; dogrulama_komutu?: string; insan?: boolean }
+interface KuyrukIsi { kimlik?: string; soru: string; dogrulama_komutu?: string; insan?: boolean; bekler?: string }
 
 /** Kuyruktaki isin defterde "gecti" kaydi var mi (Asama 76: "kaldi"/"belirsiz" kapatmaz): etiketi isin kimligi olan ya da sorusu "[kimlik]" ile baslayan kayit. */
 function kapaliKimlikler(kok: string, kimlikler: string[]): Set<string> {
@@ -443,8 +443,13 @@ function kapaliKimlikler(kok: string, kimlikler: string[]): Set<string> {
   return kapali;
 }
 
-/** Is listesinde kapanmamis ve "insan" olmayan isler (liste yoksa ya da okunamazsa null). */
-export function kuyrukBekleyenler(kok: string): { bekleyen: Array<{ kimlik: string; soru: string }>; kapali: Set<string> } | null {
+/**
+ * Is listesinde kapanmamis, "insan" olmayan ve baska bir acik isi beklemeyen isler (liste yoksa ya da okunamazsa null). bagimli:
+ * beklenen is bitmedigi icin siraya girmeyenler (Asama 77).
+ */
+export function kuyrukBekleyenler(kok: string): {
+  bekleyen: Array<{ kimlik: string; soru: string }>; bagimli: Array<{ kimlik: string; bekler: string }>; kapali: Set<string>;
+} | null {
   let isler: KuyrukIsi[];
   try {
     const ham = JSON.parse(readFileSync(join(kok, 'mihenk-isler.json'), 'utf8').replace(/^﻿/, '')) as unknown;
@@ -454,9 +459,18 @@ export function kuyrukBekleyenler(kok: string): { bekleyen: Array<{ kimlik: stri
   } catch {
     return null;
   }
-  const adaylar = isler.filter((x) => x.insan !== true).map((x) => ({ kimlik: isKimligi(x), soru: x.soru }));
-  const kapali = kapaliKimlikler(kok, adaylar.map((x) => x.kimlik));
-  return { bekleyen: adaylar.filter((x) => !kapali.has(x.kimlik)), kapali };
+  const listede = new Set(isler.map((x) => isKimligi(x)));
+  const kapali = kapaliKimlikler(kok, [...listede]);
+  const bekleyen: Array<{ kimlik: string; soru: string }> = [];
+  const bagimli: Array<{ kimlik: string; bekler: string }> = [];
+  for (const x of isler) {
+    const kimlik = isKimligi(x);
+    if (x.insan === true || kapali.has(kimlik)) continue;
+    const beklenen = beklenenAcik(x.bekler, listede, (k) => kapali.has(k));
+    if (beklenen) bagimli.push({ kimlik, bekler: beklenen });
+    else bekleyen.push({ kimlik, soru: x.soru });
+  }
+  return { bekleyen, bagimli, kapali };
 }
 
 /**

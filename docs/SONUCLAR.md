@@ -1890,3 +1890,23 @@ ile uyumlu. Uçtan uca: komutlu ve komutsuz (önce test) iş 2/2 geçti, 123 sn;
   `npm test` 348/348.
 - **Olumsuz not:** `.mihenk/` git'te izleniyorsa (kurulum onu `.gitignore`'a yazar), defterin kendi yazması özeti değiştirir ve
   her arka plan koşusu "belirsiz" çıkar. Test bunu ilk denemede gösterdi.
+
+## Aşama 77 sonucu: kuyrukta bağımlılık ve kuyruk komutu (2026-12-11)
+
+- **Kaynak:** izlek'te iki iş, kullanıcının açacağı hesabı (`"insan": true`) bekliyordu. Kapıyı geçmenin tek yolu o işleri de
+  "insan" yapmaktı.
+- **Değişiklik:**
+  - **`"bekler": "<kimlik>"` alanı:** beklenen iş "gecti" kapanmadan bekleyen iş sıraya girmez. Kapı onu beklemez, sürücü onu
+    ajana vermez. Beklenen iş listede yoksa bekleme biter; insan işi bitince listeden çıkarılır. Pencerede, işin özel
+    alanlarında "Bekler" kutusu var.
+  - **`mihenk kuyruk [--denetle]`:** sıradaki ve başka işi bekleyen işleri yazar. `--denetle` ile sırada iş varsa 1 ile çıkar.
+- **Kanıt:**
+  - `test/kuyruk.test.ts`:
+    - zincir (hesap → sim → hiz);
+    - beklenen iş listede yok;
+    - CLI çıkış kodları.
+  - `test/surucu.test.ts`: bekleyen iş ajana verilmiyor; beklenen iş aynı koşuda geçince bekleyen sırasını alıyor.
+
+  `npm test` 351/351.
+- **Olumsuz not:** bağımlılık zinciri döngü denetimi yapmaz. `a` `b`'yi, `b` `a`'yı beklerse ikisi de hiç sıraya girmez
+  ve kapı onları beklemez. `mihenk kuyruk` ikisini "bekliyor" diye gösterir.

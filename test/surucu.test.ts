@@ -330,3 +330,16 @@ test('KABUL (Asama 57): "insan": true is ajana verilmez, acik kalir; liste surer
   assert.equal(existsSync(join(kok, 'insan.txt')), false, 'ajan insan isini yapmamali');
   assert.equal(r.isler[1]!.durum, 'gecti');
 });
+
+test('KABUL (Asama 77): "bekler" alanli is, beklenen is bitmeden ajana verilmez; beklenen once gecerse sirasi gelir', async () => {
+  const kok = proje();
+  const r = await listeyiYurut({ kok, liste: { ajan: 'yapan', isler: [
+    is('bagimli.txt', { kimlik: 'b', bekler: 'hesap' }), is('hesap.txt', { kimlik: 'hesap', insan: true }),
+    is('ilk.txt', { kimlik: 'ilk' }), is('sonra.txt', { kimlik: 's', bekler: 'ilk' }),
+  ] }, saklama: 'yok', ...sessiz });
+  assert.equal(r.isler[0]!.durum, 'acik');
+  assert.equal(r.isler[0]!.not, 'hesap bekleniyor');
+  assert.equal(existsSync(join(kok, 'bagimli.txt')), false, 'bekleyen is ajana verilmemeli');
+  assert.equal(r.isler[2]!.durum, 'gecti');
+  assert.equal(r.isler[3]!.durum, 'gecti', 'beklenen is ayni kosuda gectiyse bekleyen sirasini alir');
+});
