@@ -271,3 +271,18 @@ test('KABUL ilk hata satiri: pytest, Python istisnasi ve node:test ciktisindan b
   d.kapat();
   assert.match(h.dogrulama.cikti_ozeti, /^ilk hata: Error: beklenen 2, gelen 1/);
 });
+
+// Asama 84 (metamorfik OK-668): dogrulama ciktisindaki atlanan test sayisi okunur.
+test('atlanan test sayisi: yaygin test araclarinin ozet bicimleri', async () => {
+  const { atlananTestSayisi } = await import('../src/dogrulama.js');
+  assert.equal(atlananTestSayisi('===== 5 passed, 3 skipped in 1.20s ====='), 3);
+  assert.equal(atlananTestSayisi('ℹ tests 10\nℹ pass 8\nℹ skipped 2\nℹ fail 0'), 2);
+  assert.equal(atlananTestSayisi('Ran 4 tests in 0.1s\n\nOK (skipped=1)'), 1);
+  assert.equal(atlananTestSayisi('# tests 6\n# pass 5\n# skip 1'), 1);
+  assert.equal(atlananTestSayisi('  7 passing (20ms)\n  2 pending'), 2);
+  assert.equal(atlananTestSayisi('test result: ok. 5 passed; 0 failed; 4 ignored; 0 measured'), 4);
+  assert.equal(atlananTestSayisi('=== RUN   TestA\n--- SKIP: TestA (0.00s)\n--- SKIP: TestB (0.00s)\nok'), 2);
+  assert.equal(atlananTestSayisi('Tests:       1 skipped, 9 passed, 10 total'), 1);
+  assert.equal(atlananTestSayisi('5 passed in 0.3s'), null);
+  assert.equal(atlananTestSayisi('ℹ skipped 0'), 0);
+});

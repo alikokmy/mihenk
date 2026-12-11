@@ -94,6 +94,22 @@ export interface KosuSonucu {
 const ILK_HATA_UZUNLUGU = 200;
 
 /**
+ * Dogrulama ciktisindaki atlanan test sayisi (Asama 84; metamorfik OK-668): "gecti" ama testlerin bir kismi atlandiysa kanit eksiktir.
+ * Taninan bicimler: pytest / jest / vitest "N skipped", node:test "skipped N", unittest "skipped=N", TAP "# skip N",
+ * mocha "N pending", cargo "N ignored", Go "--- SKIP:" satirlari. Birden cok eslesmede en buyugu alinir; hic yoksa null.
+ */
+export function atlananTestSayisi(metin: string): number | null {
+  let enFazla: number | null = null;
+  const al = (n: number): void => { enFazla = Math.max(enFazla ?? 0, n); };
+  for (const d of [/(\d+)\s+skipped\b/gi, /\bskipped[ \t:=]+(\d+)/gi, /^#\s*skip\s+(\d+)/gim, /(\d+)\s+(?:pending|ignored)\b/gi]) {
+    for (const e of metin.matchAll(d)) al(Number(e[1]));
+  }
+  const go = metin.match(/^\s*--- SKIP:/gm);
+  if (go) al(go.length);
+  return enFazla;
+}
+
+/**
  * Ciktidaki ilk hata satiri (Asama 70): istisna satiri (XError: ...), pytest "E " / FAILED, node:test "not ok" / isaret, Go / Rust
  * FAIL / panicked. "Traceback (most recent call last)" basligi atlanir, asil istisna satiri alinir. Bulunamazsa null.
  */

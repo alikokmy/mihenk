@@ -2,7 +2,7 @@
 // Kabul olcutu 1: kayitsiz baslatma ve kanitsiz kapatma reddediliyor. Kabul olcutu 2: dogrulamasi kalan is kapanmiyor.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, readFileSync, existsSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -525,5 +525,25 @@ test('KABUL arka plan kosusu kalirken kod degistiyse kanit "kod kosu sirasinda d
   const h = await defter.hukumVer({ is_id: a.id, agacOzeti: once });
   assert.equal(h.durum, 'acik');
   assert.match(defter.rapor({ is_id: a.id }).kanitlar!.at(-1)!.cikti_ozeti ?? '', /^\[supheli: kod kosu sirasinda degisti/);
+  defter.kapat();
+});
+
+// Asama 84 (metamorfik OK-668): "gecti" ama testler atlandiysa kanit eksik. Taban: ayni komutla son gecen isin atlanan sayisi.
+test('KABUL atlanan test: sayi kanitta gorunur; tabandan fazlaysa (ya da taban yoksa) "gecti" supheli, ayniysa degil', async () => {
+  const { defter, kok } = ortam();
+  writeFileSync(join(kok, 'atlar.js'), 'const n = require("fs").readFileSync("n.txt", "utf8").trim(); console.log("ℹ pass 5"); console.log("ℹ skipped " + n);');
+  writeFileSync(join(kok, 'n.txt'), '1');
+  const ver = async () => defter.hukumVer({ is_id: defter.isAc(girdi({ dogrulama_komutu: 'node atlar.js' })).id });
+  const h1 = await ver();
+  assert.equal(h1.durum, 'gecti');
+  assert.ok(h1.supheler.some((x) => /1 test atlandi/.test(x)), 'taban yok: ilk kez supheli');
+  assert.match(defter.rapor({ is_id: h1.is_id }).kanitlar![0]!.cikti_ozeti ?? '', /^\[atlanan test: 1\]/);
+  const h2 = await ver();
+  assert.deepEqual(h2.supheler, [], 'onceki gecen iste de 1 atlaniyordu');
+  writeFileSync(join(kok, 'n.txt'), '4');
+  const h3 = await ver();
+  assert.ok(h3.supheler.some((x) => /4 test atlandi.*gecerken 1/.test(x)), JSON.stringify(h3.supheler));
+  writeFileSync(join(kok, 'n.txt'), '0');
+  assert.deepEqual((await ver()).supheler, []);
   defter.kapat();
 });

@@ -2,11 +2,11 @@
 //   - kayit acilmadan is baslamaz: kaydi olmayan ise kanit, karar, hukum yazilmaz;
 //   - kaniti ajan beyan etmez: hukum_ver dogrulama komutunu burada kosar, sonucu kendisi yazar;
 //   - dogrulama gecmeden is "gecti" diye kapanmaz; kapanan is degismez.
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
-import { gectiMi, ilkHataSatiri, komutuCalistir, komutuCoz, utf8Mi, VARSAYILAN_IZINLI } from './dogrulama.js';
+import { atlananTestSayisi, gectiMi, ilkHataSatiri, komutuCalistir, komutuCoz, utf8Mi, VARSAYILAN_IZINLI } from './dogrulama.js';
 import type { SampiyonDegisimi, SampiyonKaydi } from './sampiyon.js';
 import { kurcalamaFarki, testOzeti, type TestDosyasi } from './bekci.js';
 import { fotografCek, fotograflariBuda, geriAlinanIsler, nesneOku } from './geri.js';
@@ -713,6 +713,26 @@ export class Defter {
   }
 
   /**
+   * Atlanan test tabani (Asama 84): is baslarkenki kosu (bos kanit bekcisi aciksa) ya da ayni komutla son gecen baska isin kaniti.
+   * Hicbiri yoksa null. Kalici atlanan testi olan projede supheli notu yalniz ilk kez ya da sayi artinca duser.
+   */
+  private atlananTabani(is: IsKaydi): { sayi: number; kaynak: string } | null {
+    try {
+      const dizin = join(this.kok, '.mihenk', 'ciktilar');
+      const ad = readdirSync(dizin).find((d) => d.startsWith(`is-${is.id}-baslangic-`) && d.endsWith('.txt'));
+      if (ad !== undefined) return { sayi: atlananTestSayisi(readFileSync(join(dizin, ad), 'utf8')) ?? 0, kaynak: 'is baslarken' };
+    } catch {
+      // cikti klasoru yok
+    }
+    const k = this.db
+      .prepare(`SELECT is_id, cikti_ozeti FROM kanitlar WHERE kaynak = 'sunucu' AND gecti = 1 AND komut = ? AND is_id <> ? AND cikti_ozeti NOT LIKE '[tekrar kosusu]%' ORDER BY id DESC LIMIT 1`)
+      .get(is.dogrulama_komutu, is.id) as { is_id: number; cikti_ozeti: string | null } | undefined;
+    if (!k) return null;
+    const e = /^\[atlanan test: (\d+)\]/.exec(k.cikti_ozeti ?? '');
+    return { sayi: e ? Number(e[1]) : 0, kaynak: `is ${k.is_id} gecerken` };
+  }
+
+  /**
    * Bos kanit bekcisi (Asama 10): is acilinca, ajan dosyaya dokunmadan once dogrulama bir kez kosulur ve sonucu kayda gecer.
    * Is baslamadan zaten gecen bir dogrulama, "gecti" hukmunun neyi kanitladigini belirsizlestirir. Kapaliysa (ayar) hicbir sey yapmaz.
    */
@@ -810,6 +830,9 @@ ${ham}`;
       if (!gecti && g.agacOzeti !== undefined && agacOzeti(this.kok) !== g.agacOzeti) {
         ham = `${AGAC_DEGISTI_NOTU}\n${ham}`;
       }
+      // Atlanan testler (Asama 84; metamorfik OK-668): sayi kanitin basinda gorunur.
+      const atlanan = atlananTestSayisi(ham);
+      if (atlanan !== null && atlanan > 0) ham = `[atlanan test: ${atlanan}]\n${ham}`;
       const ozet = kisalt(ham.trim(), this.ayarlar.ozet_siniri).metin;
 
       // Is kapanacak mi? Tek olcut sunucunun kostugu dogrulamanin sonucu.
@@ -838,6 +861,13 @@ ${ham}`;
             eski: (ozet) => nesneOku(this.kok, ozet)?.toString('utf8') ?? null,
             yeni: (yol) => { try { return readFileSync(projeYolu(this.kok, yol, 'dosya'), 'utf8'); } catch { return null; } },
           }));
+        }
+        // Atlanan test (Asama 84): tabandan (is baslarkenki kosu ya da ayni komutla son gecen is) fazla test atlandiysa, taban yoksa hic atlanan varsa supheli.
+        if (yeniDurum === 'gecti' && oz.bekci_test_kurcalama !== false && atlanan !== null && atlanan > 0) {
+          const taban = this.atlananTabani(is);
+          if (taban === null || atlanan > taban.sayi) {
+            supheler.push(`dogrulama ciktisinda ${atlanan} test atlandi (skipped)` + (taban === null ? '' : `; ${taban.kaynak} ${taban.sayi}`) + ': atlanan test kanitlanmadi');
+          }
         }
         if (yeniDurum === 'gecti' && oz.bekci_bos_kanit !== false && is.baslangic_dogrulama === 1) {
           supheler.push('dogrulama is baslamadan da geciyordu: bu kanit yapilan isi gostermeyebilir');

@@ -2022,3 +2022,16 @@ ile uyumlu. Uçtan uca: komutlu ve komutsuz (önce test) iş 2/2 geçti, 123 sn;
   Paketler `mihenk-0.13.3-win32-x64.zip` ve `mihenk-opencode-0.13.3-win32-x64.zip`. `npm test` 357/357.
 - Önceki sürümün (v0.13.2) zip'leri yayın kuralı gereği silindi; notunun başına "indirme dosyaları kaldırıldı" satırı eklendi.
 
+## Aşama 84 sonucu: atlanan test sayısı kanıtta ve şüphede (2026-12-11)
+
+- Kaynak: metamorfik OK-668 (G44): atlanan testi olan kayıt kabul edilmiyor. mihenk yalnız işaret ekleme taramasını yapıyordu (Aşama 64),
+  koşu çıktısındaki atlanan sayısını okumuyordu.
+- Değişiklik: `src/dogrulama.ts` `atlananTestSayisi` (pytest / jest / vitest "N skipped", node:test "skipped N", unittest
+  "skipped=N", TAP "# skip N", mocha "N pending", cargo "N ignored", Go "--- SKIP:"). `hukumVer`: sayı > 0 ise kanıtın ilk satırı
+  `[atlanan test: N]`; "gecti"de taban aşılırsa şüphe notu. Taban: iş başlarkenki koşu (boş kanıt bekçisi açıksa), yoksa aynı komutla
+  son geçen başka işin kanıtı. Taban yoksa atlanan > 0 şüphelidir. Test kurcalama bekçisi ayarına bağlı.
+- Kanıt: `test/dogrulama.test.ts` (10 biçim) ve `test/defter.test.ts` (taban yok → şüpheli; aynı sayı → değil; artış → şüpheli;
+  0 → değil). `npm test` 359/359.
+- Bilerek: kalıcı atlanan testi olan projede ilk "gecti" bir kez şüpheli olur, sonra taban oluşur (kullanıcı pencereden kabul eder).
+  metamorfik gibi reddetmek yerine not: şüpheli iş "geçti + not" kararına uyar. Bicim tanınmazsa sayı yok, not da yok.
+
