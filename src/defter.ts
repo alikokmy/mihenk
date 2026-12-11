@@ -20,7 +20,7 @@ import { agacOzeti } from './arka-plan.js';
 
 /** Dogrulama komutunun varsayilan ve en buyuk zaman asimi (saniye; mihenk.json ve is ezer, en buyugu asamaz). */
 export const DOGRULAMA_ZAMAN_ASIMI_SN = 120;
-export const EN_FAZLA_ZAMAN_ASIMI_SN = 1800;
+export const EN_FAZLA_ZAMAN_ASIMI_SN = 3600;
 
 export type Durum = 'acik' | 'gecti' | 'kaldi' | 'belirsiz';
 export type Hukum = 'gecti' | 'kaldi' | 'belirsiz';

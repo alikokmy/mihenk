@@ -247,6 +247,15 @@ test('KABUL zaman asimi tavani: hata mihenk.json ayarini soyler; ayarla yukselti
   d2.kapat();
 });
 
+// Asama 82 (izlek, 2026-12-11): olculen mesru uzun dogrulama (2301 sn) varsayilan tavanla kabul edilir.
+test('KABUL varsayilan zaman asimi tavani olculen uzun dogrulamayi (2400 sn) kabul eder', async () => {
+  const { Defter } = await import('../src/defter.js');
+  const d = new Defter(gecici());
+  const g = { tur: 'test', soru: 's', beklenti: 'b', yanlissa: 'y', dogrulama_komutu: 'node -v', ajan: 'a', model: 'm', zaman_asimi_sn: 2400 };
+  assert.equal(d.isAc(g).zaman_asimi_sn, 2400);
+  d.kapat();
+});
+
 // Asama 70 (izlek geri bildirimi f): kalan dogrulamada ozetin ilk satiri "ilk hata:"; gecen dogrulamada eklenmez.
 test('KABUL ilk hata satiri: pytest, Python istisnasi ve node:test ciktisindan bulunur; kalan hukmun ozetine konur', async () => {
   assert.equal(ilkHataSatiri('collected 3 items\n\ntests/test_a.py F\nE   assert 1 == 2\nFAILED tests/test_a.py::test_x'), 'E   assert 1 == 2');

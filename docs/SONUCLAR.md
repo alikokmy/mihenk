@@ -1981,3 +1981,15 @@ ile uyumlu. Uçtan uca: komutlu ve komutsuz (önce test) iş 2/2 geçti, 123 sn;
 - Olumsuz not: istemci `progressToken` göndermezse bildirim gidemez (protokol gereği). Claude Code'un hata metni ilerlemeyle sayacı
   sıfırladığını söylüyor; gerçek oturumda 1800 sn'yi aşan çağrıyla doğrulanmadı.
 
+## Aşama 82 sonucu: zaman aşımı tavanı 3600 sn (2026-12-11)
+
+- Tetik tuttu: `EN_FAZLA_ZAMAN_ASIMI_SN` kaydının tetiği "meşru uzun doğrulama sıkça görülürse artırılır". izlek'in tam işyeri
+  simülasyonu (7 rol, ~20 adım) iki başarılı koşuda 2301 ve 2089 sn sürdü; izlek hükmü 1800'e sığmadığı için elle (`--rapor`, kod
+  özeti) veriyordu.
+- Değişiklik: varsayılan tavan 1800 → 3600 (ölçülen en uzunun ~1,5 katı); kayıttaki bağlam ölçümle güncellendi. `mihenk.json`
+  `en_fazla_zaman_asimi_sn` ile yükseltme yolu aynı.
+- Kanıt: yeni test 2400 sn'lik kaydı varsayılan tavanla kabul eder; eski test 5000 sn'yi ayrı commit'te ister (tavan aşımı hatası). `npm test` 356/356.
+- Karşı görüş / yapılmayan: izlek'in alternatifi (yalnız `arka_plan: true` koşularda daha yüksek tavan) seçilmedi. Tavan kayıt
+  açılırken uygulanıyor, o anda koşunun arka planda mı olacağı bilinmiyor; eşzamanlı çağrının istemci tarafında kesilmesini
+  Aşama 81'in ilerleme bildirimi önlüyor.
+
