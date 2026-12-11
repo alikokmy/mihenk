@@ -1910,3 +1910,12 @@ ile uyumlu. Uçtan uca: komutlu ve komutsuz (önce test) iş 2/2 geçti, 123 sn;
   `npm test` 351/351.
 - **Olumsuz not:** bağımlılık zinciri döngü denetimi yapmaz. `a` `b`'yi, `b` `a`'yı beklerse ikisi de hiç sıraya girmez
   ve kapı onları beklemez. `mihenk kuyruk` ikisini "bekliyor" diye gösterir.
+
+## Aşama 72 sonucu: tek dosya koşusunda geçici klasör kilidi (2026-12-11)
+
+- **Kök neden:** `test/dogrulama.test.ts` içindeki "arkada borusu açık süreç" testi, 12 saniye yaşayan bağımsız bir süreç
+  bırakıyordu. Bu sürecin çalışma klasörü test klasörüydü. Koşucu silmeyi yaklaşık 3 saniye deniyor; tek dosya koşusu bu sürede
+  bitince klasör kilitli kalıyor ve koşucu 1 ile çıkıyordu. Tam takım daha uzun sürdüğü için etkilenmiyordu.
+- **Değişiklik:** yalnız testte. Arka süreç kimliğini dosyaya yazar, test sonunda öldürülür. Ürün kodu değişmedi.
+- **Kanıt:** `npm run test:dosya -- dogrulama` arka arkaya iki kez 0 ile çıktı (önce v0.11.0 ve 0.12.0'da 1 ile çıkıyordu);
+  `.gecici/` temiz. `npm test` 351/351.

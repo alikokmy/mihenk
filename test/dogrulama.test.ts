@@ -115,7 +115,9 @@ test('calistirma: komut 0 ile cikip arkada borusu acik surec biraksa da sonuc he
   const kok = gecici();
   writeFileSync(join(kok, 'arkada-birak.js'), [
     "import { spawn } from 'node:child_process';",
+    "import { writeFileSync } from 'node:fs';",
     "const arka = spawn(process.execPath, ['-e', 'setTimeout(function () {}, 12000)'], { stdio: ['ignore', 1, 2], detached: true });",
+    "writeFileSync('arka.pid', String(arka.pid));",
     'arka.unref();',
     'console.log("on surec bitti");',
     'process.exit(0);',
@@ -129,6 +131,8 @@ test('calistirma: komut 0 ile cikip arkada borusu acik surec biraksa da sonuc he
   assert.equal(s.cikis_kodu, 0);
   assert.ok(sure < 3_000, `kosucu arka sureci bekledi: ${sure} ms`);
   assert.match(readFileSync(join(kok, 'cikti.txt'), 'utf8'), /on surec bitti/, 'on surecin ciktisi kaybolmamali');
+  // Arka sureci birakmayiz (Asama 72): 12 sn boyunca test klasorunu (cwd) kilitli tutuyor, kosucu klasoru silemiyordu.
+  try { process.kill(Number(readFileSync(join(kok, 'arka.pid'), 'utf8')), 'SIGKILL'); } catch { /* zaten bitti */ }
 });
 
 test('calistirma: kalan "node --test" komutu, cagiran surec bir test kosucusu icinde olsa da kalir', async () => {
