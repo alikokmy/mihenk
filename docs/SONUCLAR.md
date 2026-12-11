@@ -2067,3 +2067,9 @@ ile uyumlu. Uçtan uca: komutlu ve komutsuz (önce test) iş 2/2 geçti, 123 sn;
   kanıttır (metamorfik'teki derin hafıza eşitliği yok). Süzgeç tanımadığı değişken alanı (rastgele kimlik, bellek adresi) fark sayar;
   o zaman iş "belirsiz" kapanır, ajan çıktıyı kararlı hale getirip yeni kayıt açar.
 
+## Sürüm 0.14.0 (2026-12-11)
+
+- Aşama 84-86 (metamorfik'ten üç yöntem: atlanan test sayısı, yeni testin eski kodda denenmesi, eşdeğerlik kipi) ile yayımlandı.
+  Paketler `mihenk-0.14.0-win32-x64.zip` ve `mihenk-opencode-0.14.0-win32-x64.zip`. `npm test` 362/362.
+- Önceki sürümün (v0.13.3) zip'leri yayın kuralı gereği silindi; notunun başına "indirme dosyaları kaldırıldı" satırı eklendi.
+
