@@ -2,6 +2,7 @@
 // Kabul olcutu 3: iki farkli istemci ayni deftere baglanip is acabiliyor.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -282,4 +283,11 @@ test('KABUL arka plan dogrulamasi: hemen doner, surerken ikinci hukum reddedilir
   } finally {
     await istemci.close();
   }
+});
+
+// Asama 78 (izlek): sunucu dosyasina verilen alt komut sessizce 0 ile cikmaz.
+test('KABUL bin.js --kok disinda arguman alirsa cli.js\'e yonlendirir ve 2 ile cikar', () => {
+  const r = spawnSync(process.execPath, [BIN, 'kuyruk', '--denetle'], { encoding: 'utf8', timeout: 20_000 });
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /cli\.js/);
 });

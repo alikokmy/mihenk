@@ -1919,3 +1919,11 @@ ile uyumlu. Uçtan uca: komutlu ve komutsuz (önce test) iş 2/2 geçti, 123 sn;
 - **Değişiklik:** yalnız testte. Arka süreç kimliğini dosyaya yazar, test sonunda öldürülür. Ürün kodu değişmedi.
 - **Kanıt:** `npm run test:dosya -- dogrulama` arka arkaya iki kez 0 ile çıktı (önce v0.11.0 ve 0.12.0'da 1 ile çıkıyordu);
   `.gecici/` temiz. `npm test` 351/351.
+
+## Aşama 78 sonucu: sunucu dosyası alt komut almaz (2026-12-11)
+
+- **Kaynak:** izlek oturumu. `node dist/src/bin.js kuyruk --denetle` defter sunucusunu açıp 0 ile çıkıyordu. Liste doluyken
+  bunu denetim diye koşan biri "bitti" görürdü.
+- **Değişiklik:** `bin.js` `--kok` dışında argüman alırsa komutun anlaşılmadığını söyler, `cli.js`'i önerir ve 2 ile çıkar.
+  Kurulumun yazdığı kayıtlar yalnız `--kok` verir.
+- **Kanıt:** `test/mcp.test.ts` yeni test (`bin.js kuyruk --denetle` 2 ile çıkar ve `cli.js`'i önerir). `npm test` 352/352.

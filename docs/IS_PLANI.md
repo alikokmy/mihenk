@@ -2,8 +2,8 @@
 
 ## Şimdi (2026-12-06; en çok 15 satır; tarihçe [SONUCLAR.md](SONUCLAR.md))
 
-- **Sürüm:** 0.12.0 (v0.12.0): izlek'te görülen eksikler (57-71): kuyruk kuralı, kapsül yanlış alarmı, .venv, defter anahtarı, ücretsiz kota, kuyruk eşleşmesi, UTF-8, koşullu atlama, sürüm uyarısı, HEAD'e dönen dosya, üst iş, ilk hata satırı, arka plan doğrulaması.
-- **Sıradaki üç iş:** 0.12 aşamaları (57-71) bitti; adaylar: Antigravity canlı denemesi, bekçi
+- **Sürüm:** 0.13.0 (v0.13.0): izlek'ten ikinci tur (72-77): kaldı kaydı kuyruğu kapatmaz, kuyrukta bekler ve mihenk kuyruk --denetle, koşusuz vazgeçiş (kos: false), açık uzun kayıt ilgisiz commit'i durdurmaz, arka plan koşusunda kod özeti, test klasörü kilidi.
+- **Sıradaki üç iş:** 0.13 aşamaları (72-77) bitti; adaylar: Antigravity canlı denemesi, bekçi
   başına ret / gerçek yakalama sayısı, karar 4, eşli kıyas kipi.
 - **Açık hatlar:** yok (sürücü sırayla yürütür).
 - **Kullanıcıda bekleyen kararlar:** karar 4 (net katkı) beklemede, öneri: süre birimi; eşli kıyas kipi (aynı işi iki ajana yaptırmanın maliyeti);
@@ -407,6 +407,8 @@ Kaynak: izlek projesinde (mihenk'le kurulu ilk büyük proje) ajanın yazdığı
 | 75 | **tamam, bir notla** (2026-12-11; bkz. [SONUCLAR.md](SONUCLAR.md) "Aşama 75 sonucu"). Arka plan doğrulamasında kod özeti (izlek'in geçici çözümünün genellemesi): Aşama 71 koşusu başladığı andaki git ağacı özetini (`git stash create` / `git write-tree`) saklar; sonuç gelince ağaç değiştiyse hüküm "gecti" yerine "belirsiz (kod koşu sırasında değişti)" olur | Test: koşu sürerken izlenen dosya değişince hüküm belirsiz; değişmezse gecti |
 | 76 | **tamam** (2026-12-11; bkz. [SONUCLAR.md](SONUCLAR.md) "Aşama 76 sonucu"). "kaldi" kaydı kuyruk işini kapatıyor (izlek oturumu, 2026-12-11; izlek #28). mihenk'te de aynı: `kapaliKimlikler` (`src/kapi.ts`) `durum != 'acik'` arıyor, yani "kaldi" ve "belirsiz" de işi kapatıyor; gerekçeyle bırakılan iş kuyruktan sessizce düşüyor (0.12.0'da var) | Kuyruk işini yalnız "gecti" kaydı kapatır. Bırakılan iş açık kalır; Stop engeli yine `KUYRUK_ENGEL_SINIRI` sonra bırakır. Test: "kaldi" kaydıyla iş bekleyende kalır |
 | 77 | **tamam** (2026-12-11; bkz. [SONUCLAR.md](SONUCLAR.md) "Aşama 77 sonucu"). Kuyrukta bağımlılık yok (izlek oturumu, 2026-12-11): kullanıcının açacağı hesabı (`"insan": true`) bekleyen iki iş de `insan` yapılmak zorunda kaldı. Öneri: `"bekler": "<kimlik>"`; beklenen iş kapanmadan bekleyen iş durmayı engellemez, kapanınca sıraya girer. Ek öneri: `mihenk kuyruk --denetle` (insan olmayan açık iş varsa 1 ile çıkar) | Kapı ve sürücü `bekler` alanını tanır; pencere formunda alan. Test: beklenen iş açıkken bekleyen iş Stop'u engellemez, kapanınca engeller |
+| 78 | **tamam** (2026-12-11; bkz. [SONUCLAR.md](SONUCLAR.md) "Aşama 78 sonucu"). `bin.js kuyruk --denetle` sessizce sunucuyu açıp 0 ile çıkıyordu (izlek oturumu) | `bin.js` `--kok` dışında argüman alırsa `cli.js`'e yönlendirir ve 2 ile çıkar. Test |
+| 79 | **aday.** İçeriği aynı kalan yeniden yazım kanıt istiyor (izlek #37/#38): dosya doğrulanmış haline bayt bayt geri kopyalanınca commit engellendi, 80 sn'lik yeni kayıt gerekti | Kapanan "gecti" kaydı git ağacı özetini (Aşama 75 `agacOzeti`) saklar; kapı, şimdiki özet son kapanışınkiyle aynıysa izlenen dosyalardaki yeniden yazımı değişiklik saymaz. Test |
 
 ## Öneri nasıl hesaplanacak (ilk tasarım)
 

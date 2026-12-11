@@ -19,6 +19,14 @@ const { sunucuKur } = await import('./sunucu.js');
 
 const argumanlar = process.argv.slice(2);
 const kokSirasi = argumanlar.indexOf('--kok');
+// Bu dosya yalniz defter sunucusudur (Asama 78; izlek): "bin.js kuyruk --denetle" gibi bir alt komut sessizce sunucuyu acip 0 ile
+// cikmasin (liste doluyken "bitti" gibi gorunurdu). --kok disinda arguman varsa komut satirina yonlendirip 2 ile cikar.
+const fazla = argumanlar.filter((a, i) => !(i === kokSirasi || (kokSirasi >= 0 && i === kokSirasi + 1)));
+if (fazla.length > 0) {
+  console.error(`mihenk-defter: bu dosya yalniz defter sunucusudur ve yalniz --kok alir; "${fazla.join(' ')}" anlasilmadi. ` +
+    'Komutlar icin cli.js (mihenk) kullanin: ornegin "node dist/src/cli.js kuyruk --denetle".');
+  process.exit(2);
+}
 const kok = resolve((kokSirasi >= 0 ? argumanlar[kokSirasi + 1] : undefined) ?? process.env.MIHENK_KOK ?? process.cwd());
 
 const defter = new Defter(kok);
