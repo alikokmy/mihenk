@@ -1979,7 +1979,9 @@ ile uyumlu. Uçtan uca: komutlu ve komutsuz (önce test) iş 2/2 geçti, 123 sn;
   `src/sabitler.ts`'te kayıtlı) bir `notifications/progress` gider ("is N dogrulamasi suruyor: S sn").
 - Kanıt: yeni `test/mcp.test.ts` testi (istemci `onprogress` ile çağırır) eski kodda kaldı (13/14), yeni kodda geçti. `npm test` 355/355.
 - Olumsuz not: istemci `progressToken` göndermezse bildirim gidemez (protokol gereği). Claude Code'un hata metni ilerlemeyle sayacı
-  sıfırladığını söylüyor; gerçek oturumda 1800 sn'yi aşan çağrıyla doğrulanmadı.
+  sıfırladığını söylüyor.
+- Gerçek oturumda doğrulandı (izlek, 0.13.2): tek `hukum_ver` çağrısı 2568 sn sürdü (`zaman_asimi_sn` 3000, izlek iş 65, deneme 2);
+  1800 sn'yi aşmasına rağmen kesilmedi, "gecti" ile kapandı. Aşama 82'nin 3600 sn tavanı da bu koşuyu kabul etti.
 
 ## Aşama 82 sonucu: zaman aşımı tavanı 3600 sn (2026-12-11)
 
