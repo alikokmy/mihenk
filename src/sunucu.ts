@@ -238,7 +238,7 @@ export function sunucuKur(defter: Defter, kodDizini = dirname(fileURLToPath(impo
         is_id: z.number().int().describe('is_ac\'in dondurdugu numara'),
         hukum: z.string().optional().describe('gecti (varsayilan), kaldi ya da belirsiz'),
         gerekce: z.string().optional().describe('kaldi ve belirsiz icin zorunlu: neden'),
-        kos: z.boolean().optional().describe('false: kaldi/belirsiz dogrulama kosmadan, yalniz gerekceyle kapanir (uzun dogrulamada vazgecis)'),
+        kos: z.boolean().optional().describe('false: kaldi/belirsiz dogrulama kosmadan, yalniz gerekceyle kapanir (uzun dogrulamada vazgecis). Once en az bir sunucu kosusu gerekir; hic kosu yoksa KOSU_YOK ile reddedilir'),
         arka_plan: z.boolean().optional().describe('Uzun dogrulama icin: true ise komut ayri bir surecte kosar, cagri hemen doner; is sonuc yazilana kadar acik kalir. Sonuca rapor(is_id) ile bakin.'),
       }),
     },
