@@ -237,13 +237,13 @@ test('KABUL UTF-8 olmayan dogrulama ciktisi hukum ozetinde uyari tasir', async (
 test('KABUL zaman asimi tavani: hata mihenk.json ayarini soyler; ayarla yukseltilen tavan kabul edilir', async () => {
   const { Defter } = await import('../src/defter.js');
   const kok = gecici();
-  const g = { tur: 'test', soru: 's', beklenti: 'b', yanlissa: 'y', dogrulama_komutu: 'node -v', ajan: 'a', model: 'm', zaman_asimi_sn: 3600 };
+  const g = { tur: 'test', soru: 's', beklenti: 'b', yanlissa: 'y', dogrulama_komutu: 'node -v', ajan: 'a', model: 'm', zaman_asimi_sn: 5000 };
   const d = new Defter(kok);
   assert.throws(() => d.isAc(g), (e: unknown) => e instanceof Ret && /en_fazla_zaman_asimi_sn/.test(e.message) && /mihenk\.json/.test(e.message));
   d.kapat();
   writeFileSync(join(kok, 'mihenk.json'), JSON.stringify({ en_fazla_zaman_asimi_sn: 7200 }));
   const d2 = new Defter(kok);
-  assert.equal(d2.isAc(g).zaman_asimi_sn, 3600);
+  assert.equal(d2.isAc(g).zaman_asimi_sn, 5000);
   d2.kapat();
 });
 
