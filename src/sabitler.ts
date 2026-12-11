@@ -123,6 +123,12 @@ export const SABITLER: readonly Sabit[] = [
     tetik: 'Dogrulama ciktisinin kesik geldigi durum olculur; gorulurse pay uzatilir.',
   },
   {
+    ad: 'ILERLEME_ARALIGI_MS', dosya: 'sunucu.ts', deger: '30_000', tur: 'varsayim',
+    sebep: 'hukum_ver dogrulamasi surerken istemciye ilerleme bildirimi araligi; istemcinin bosta zaman asimi cagriyi kesmez.',
+    baglam: 'Claude Code MCP cagrisini 1800 sn yanit ya da ilerleme yoksa keser (izlek, 2026-12-11); 30 sn bunun cok altinda, gurultu az.',
+    tetik: 'Istemci tarafinda bosta zaman asimiyla kesilen hukum_ver cagrisi olculur; gorulurse aralik kisaltilir.',
+  },
+  {
     ad: 'DONUS_SINIRI', dosya: 'sunucu.ts', deger: '4000', tur: 'varsayim',
     sebep: 'Defter aracinin her donusunun ust siniri (karakter); fazlasi dosyaya yazilir, ajanin baglami sismez (Ilke 2).',
     baglam: 'Ajan ozeti ve dosya yolunu gorunce gerekirse dosyayi kendisi okur.',

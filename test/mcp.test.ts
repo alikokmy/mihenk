@@ -320,3 +320,19 @@ test('KABUL bin.js --kok disinda arguman alirsa cli.js\'e yonlendirir ve 2 ile c
   assert.equal(r.status, 2);
   assert.match(r.stderr, /cli\.js/);
 });
+
+// Asama 81 (izlek, 2026-12-11): uzun hukum_ver istemcinin "yanit ya da ilerleme yok" zaman asimina (Claude Code 1800 sn) dusuyordu.
+test('KABUL hukum_ver dogrulama surerken istemci isterse ilerleme bildirimi gonderir', async () => {
+  const kok = kokKur();
+  const a = await baglan('arac', kok);
+  try {
+    const is = JSON.parse((await cagir(a, 'is_ac', kayit())).metin);
+    const ilerlemeler: Array<{ progress: number; message?: string }> = [];
+    const r = await a.callTool({ name: 'hukum_ver', arguments: { is_id: is.is_id } }, { onprogress: (p) => ilerlemeler.push(p) });
+    assert.notEqual(r.isError, true);
+    assert.ok(ilerlemeler.length >= 1, 'en az bir ilerleme bildirimi');
+    assert.match(ilerlemeler[0]!.message ?? '', /dogrulamasi suruyor/);
+  } finally {
+    await a.close();
+  }
+});

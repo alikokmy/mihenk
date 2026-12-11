@@ -1970,3 +1970,14 @@ ile uyumlu. Uçtan uca: komutlu ve komutsuz (önce test) iş 2/2 geçti, 123 sn;
 - Aşama 80 (kısaltılan JSON dönüşü geçerli kalır; izlek) ile yayımlandı. Paketler `mihenk-0.13.1-win32-x64.zip` ve
   `mihenk-opencode-0.13.1-win32-x64.zip`. `npm test` 354/354.
 - Önceki sürümün (v0.13.0) zip'leri yayın kuralı gereği silindi; notunun başına "indirme dosyaları kaldırıldı" satırı eklendi.
+
+## Aşama 81 sonucu: uzun doğrulamada ilerleme bildirimi (2026-12-11)
+
+- Bulgu (izlek oturumu): eski sunucuda `hukum_ver(hukum="kaldi")` 1800 sn'lik doğrulamayı koştu; Claude Code çağrıyı "no response or
+  progress for 1800s" ile kesti (kayıt yine kapandı). İstemcinin boşta zaman aşımı sunucunun zaman aşımıyla yarışıyordu.
+- Değişiklik: `src/sunucu.ts` `ilerlemeyle`. İstemci `progressToken` verirse doğrulama başlarken ve her `ILERLEME_ARALIGI_MS` (30 sn,
+  `src/sabitler.ts`'te kayıtlı) bir `notifications/progress` gider ("is N dogrulamasi suruyor: S sn").
+- Kanıt: yeni `test/mcp.test.ts` testi (istemci `onprogress` ile çağırır) eski kodda kaldı (13/14), yeni kodda geçti. `npm test` 355/355.
+- Olumsuz not: istemci `progressToken` göndermezse bildirim gidemez (protokol gereği). Claude Code'un hata metni ilerlemeyle sayacı
+  sıfırladığını söylüyor; gerçek oturumda 1800 sn'yi aşan çağrıyla doğrulanmadı.
+

@@ -13,6 +13,31 @@ import { arkaPlanKosusu, arkaPlandaBaslat } from './arka-plan.js';
 export const SURUM = '0.1.0';
 /** Her arac donusunun ust siniri (karakter). Fazlasi dosyaya yazilir, donuste ozet ve yol kalir (Ilke 2). */
 export const DONUS_SINIRI = 4000;
+/** Uzun dogrulamada ilerleme bildirimi araligi (Asama 81; izlek). Istemcinin bosta zaman asimi (Claude Code: 1800 sn) bundan cok uzun. */
+export const ILERLEME_ARALIGI_MS = 30_000;
+
+/**
+ * Dogrulama surerken istemciye ilerleme bildirimi gonderir (Asama 81; izlek): istemci ilerleme isterse (progressToken) baslangicta ve
+ * her ILERLEME_ARALIGI_MS'de bir bildirim gider; istemcinin "yanit ya da ilerleme yok" zaman asimi sunucunun zaman asimiyla yarismaz.
+ */
+async function ilerlemeyle<T>(ctx: ServerContext, is: Promise<T>, ileti: string): Promise<T> {
+  const belirtec = ctx.mcpReq._meta?.progressToken;
+  if (belirtec === undefined) return is;
+  const bas = Date.now();
+  let sira = 0;
+  const gonder = (): void => {
+    sira += 1;
+    const sn = Math.round((Date.now() - bas) / 1000);
+    ctx.mcpReq.notify({ method: 'notifications/progress', params: { progressToken: belirtec, progress: sira, message: `${ileti}: ${sn} sn` } }).catch(() => undefined);
+  };
+  gonder();
+  const zamanlayici = setInterval(gonder, ILERLEME_ARALIGI_MS);
+  try {
+    return await is;
+  } finally {
+    clearInterval(zamanlayici);
+  }
+}
 
 const KULLANIM = [
   'mihenk defteri: yapilan isin kaydi ve kaniti burada tutulur.',
@@ -227,12 +252,12 @@ export function sunucuKur(defter: Defter, kodDizini = dirname(fileURLToPath(impo
           const k = arkaPlandaBaslat(defter.kok, g.is_id);
           return { mesaj: `Dogrulama arka planda basladi (surec ${k.pid}). Is sonuc yazilana kadar acik; rapor(is_id=${g.is_id}) ile bakin.`, is_id: g.is_id, durum: 'acik', arka_plan: k };
         }
-        const h = await defter.hukumVer({
+        const h = await ilerlemeyle(ctx, defter.hukumVer({
           is_id: g.is_id,
           ...(g.hukum === undefined ? {} : { hukum: g.hukum as never }),
           ...(g.gerekce === undefined ? {} : { gerekce: g.gerekce }),
           ...(g.kos === undefined ? {} : { kos: g.kos }),
-        });
+        }), `is ${g.is_id} dogrulamasi suruyor`);
         // mesaj basta: donus kesilirse bile ajan once sonucu okur.
         const { mesaj, ...gerisi } = h;
         return { mesaj, ...gerisi };
