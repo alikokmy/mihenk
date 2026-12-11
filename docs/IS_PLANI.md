@@ -3,7 +3,7 @@
 ## Şimdi (2026-12-06; en çok 15 satır; tarihçe [SONUCLAR.md](SONUCLAR.md))
 
 - **Sürüm:** 0.13.3 (v0.13.3): kod değişirken kalan arka plan koşusu şüpheli işaretlenir (83); 0.13.2: uzun doğrulamada ilerleme bildirimi (81), zaman aşımı tavanı 3600 sn (82); 0.13.1: kısaltılan JSON dönüşü geçerli kalır (80). Önceki 0.13.0: izlek'ten ikinci tur (72-79): kaldı kaydı kuyruğu kapatmaz, kuyrukta bekler ve mihenk kuyruk --denetle, koşusuz vazgeçiş (kos: false), açık uzun kayıt ilgisiz commit'i durdurmaz, arka plan koşusunda kod özeti, test klasörü kilidi, sunucu dosyası alt komut almaz, içeriği aynı yeniden yazım kanıt istemez.
-- **Sıradaki üç iş:** 0.13 aşamaları (72-83) bitti; adaylar: Antigravity canlı denemesi, bekçi
+- **Sıradaki üç iş:** 0.13 aşamaları (72-83) ve metamorfik'ten üç yöntem (84-86) bitti; adaylar: Antigravity canlı denemesi, bekçi
   başına ret / gerçek yakalama sayısı, karar 4, eşli kıyas kipi.
 - **Açık hatlar:** yok (sürücü sırayla yürütür).
 - **Kullanıcıda bekleyen kararlar:** karar 4 (net katkı) beklemede, öneri: süre birimi; eşli kıyas kipi (aynı işi iki ajana yaptırmanın maliyeti);
@@ -415,7 +415,7 @@ Kaynak: izlek projesinde (mihenk'le kurulu ilk büyük proje) ajanın yazdığı
 | 83 | **tamam, bir notla** (2026-12-11; bkz. [SONUCLAR.md](SONUCLAR.md) "Aşama 83 sonucu"). Arka plan koşusu canlı klasörde koşuyor (izlek #88): ~40 dk'lık simülasyon sürerken ajan bir dosyayı taşıdı, koşu 18. dakikada TypeError ile kaldı ve gerçek hata gibi "kaldı" kanıtı oldu. Aşama 75 yalnız "gecti"yi "belirsiz" yapıyordu | Kalan arka plan koşusunda ağaç özeti değiştiyse kanıtın ilk satırı `[supheli: kod kosu sirasinda degisti ...]`. Test |
 | 84 | **tamam, bir notla** (2026-12-11; bkz. [SONUCLAR.md](SONUCLAR.md) "Aşama 84 sonucu"). Atlanan test görünmüyor (metamorfik OK-668: atlanan testi olan kayıt kabul edilmiyor): "gecti" kanıtı 120 testin atlandığını söylemiyor | Doğrulama çıktısından atlanan sayısı okunur (pytest, node:test, unittest, TAP, mocha, cargo, Go), kanıtın ilk satırına yazılır; taban (iş başlarkenki koşu ya da aynı komutla son geçen iş) aşılırsa "gecti" şüpheli. Test |
 | 85 | **tamam, bir notla** (2026-12-11; bkz. [SONUCLAR.md](SONUCLAR.md) "Aşama 85 sonucu"). Komutlu işte testin işi ölçtüğü gösterilmiyor (metamorfik mutant sayıları; ARASTIRMA "büyük boşluk"): `test-once` yalnız komutsuz işte | İş yeni ya da değişen test getirdiyse "gecti"de doğrulama, iş açılırkenki commit'in geçici git kopyasında (yeni testlerle) bir kez koşar; orada da geçiyorsa şüpheli. Ana klasöre dokunulmaz; bağımlılık klasörleri bağlanır. Ayar `bekci_ters_denetim` (açık), 300 sn sınırı. Test |
-| 86 | **sırada** (metamorfik OK-689 "aynı iş" sınaması). Yeniden düzenleme / hızlandırma işinde kanıt yalnız "testler geçti"; davranışın aynı kaldığı gösterilmiyor | İş `esdeger: true` ile açılırsa hüküm doğrulamayı HEAD'de ve çalışma ağacında koşar; süre ve yol satırları süzülmüş çıktılar eşit değilse "gecti" olmaz (belirsiz, fark kanıtta). Test |
+| 86 | **tamam, bir notla** (2026-12-11; bkz. [SONUCLAR.md](SONUCLAR.md) "Aşama 86 sonucu"). Yeniden düzenleme / hızlandırma işinde davranışın aynı kaldığı gösterilmiyor (metamorfik OK-689 "aynı iş" sınaması) | `is_ac` `esdeger: true`: "gecti"de doğrulama iş açılırkenki commit'in geçici kopyasında da koşar; süre, yol ve zaman damgası süzülmüş çıktılar aynı değilse ya da eski kod kalıyorsa hüküm "belirsiz", ilk farklı satır gerekçede. Git ve komut yoksa kayıt reddedilir. Test |
 
 ## Öneri nasıl hesaplanacak (ilk tasarım)
 

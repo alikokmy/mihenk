@@ -9,7 +9,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { atlananTestSayisi, gectiMi, ilkHataSatiri, komutuCalistir, komutuCoz, utf8Mi, VARSAYILAN_IZINLI } from './dogrulama.js';
 import type { SampiyonDegisimi, SampiyonKaydi } from './sampiyon.js';
 import { kurcalamaFarki, TEST_DOSYASI, testOzeti, type TestDosyasi } from './bekci.js';
-import { degisenDosyalar, eskiKoddaKos, suAnkiCommit } from './ters.js';
+import { degisenDosyalar, esdegerlikFarki, eskiKoddaKos, suAnkiCommit } from './ters.js';
 import { fotografCek, fotograflariBuda, geriAlinanIsler, nesneOku } from './geri.js';
 import { ayarlariOku as ozellikleriOku } from './ayar.js';
 import { projeYolu } from './proje-yolu.js';
@@ -145,6 +145,11 @@ export interface IsGirdisi {
   bolme_plani?: string;
   /** Bu kaydi doguran ust is (Asama 69): ana ajanin verdigi isten acilan alt ajan kaydi. */
   ust_is?: number;
+  /**
+   * Esdegerlik kipi (Asama 86; metamorfik OK-689): yeniden duzenleme / hizlandirma isi davranisi degistirmemeli. true ise hukum
+   * dogrulamayi is acilirkenki kodda da kosar; suzulmus (sure, yol, zaman damgasi) ciktilar ayni degilse is "gecti" olmaz.
+   */
+  esdeger?: boolean;
 }
 
 export type Zorluk = 'kolay' | 'orta' | 'zor';
@@ -179,6 +184,8 @@ export interface IsKaydi {
   testler_ozeti?: string | null;
   /** Is acilirkenki commit (Asama 85): eski kodda kosunun tabani. */
   baslangic_head?: string | null;
+  /** Esdegerlik kipi (Asama 86): 1 ise hukum eski kodla ciktiyi karsilastirir. */
+  esdeger?: number | null;
   /** Acilista dogrulama kosuldu mu: 1 gecti, 0 kaldi, null kosulmadi. */
   baslangic_dogrulama?: number | null;
   /** Bekcilerin "gecti" kapanisina dustugu notlar (JSON dizi) ya da null. */
@@ -554,7 +561,7 @@ export class Defter {
     }
     this.db.exec("UPDATE kararlar SET kisit_turu = 'gecici' WHERE kisit_ekler = 1 AND kisit_turu IS NULL");
     const sutunlar = this.db.prepare('PRAGMA table_info(isler)').all() as Array<{ name: string }>;
-    for (const [ad, tur] of [['etiket', 'TEXT'], ['testler_ozeti', 'TEXT'], ['baslangic_dogrulama', 'INTEGER'], ['supheler', 'TEXT'], ['zorluk', 'TEXT'], ['aile', 'TEXT'], ['bolme_plani', 'TEXT'], ['vites', 'TEXT'], ['bilgi_komutu', 'TEXT'], ['bilgi_notu', 'TEXT'], ['mihenk_surumu', 'TEXT'], ['hukum_yapisi', 'INTEGER'], ['ust_is', 'INTEGER'], ['agac', 'TEXT'], ['baslangic_head', 'TEXT']] as const) {
+    for (const [ad, tur] of [['etiket', 'TEXT'], ['testler_ozeti', 'TEXT'], ['baslangic_dogrulama', 'INTEGER'], ['supheler', 'TEXT'], ['zorluk', 'TEXT'], ['aile', 'TEXT'], ['bolme_plani', 'TEXT'], ['vites', 'TEXT'], ['bilgi_komutu', 'TEXT'], ['bilgi_notu', 'TEXT'], ['mihenk_surumu', 'TEXT'], ['hukum_yapisi', 'INTEGER'], ['ust_is', 'INTEGER'], ['agac', 'TEXT'], ['baslangic_head', 'TEXT'], ['esdeger', 'INTEGER']] as const) {
       if (sutunlar.some((s) => s.name === ad)) continue;
       try {
         this.db.exec(`ALTER TABLE isler ADD COLUMN ${ad} ${tur}`);
@@ -630,6 +637,10 @@ export class Defter {
         throw new Ret('GECERSIZ_DEGER', `zaman_asimi_sn 1 ile ${this.ayarlar.en_fazla_zaman_asimi_sn} arasinda tam sayi olmalidir. ` +
           'Daha uzun dogrulama gerekiyorsa tavan proje kokundeki mihenk.json dosyasinda "en_fazla_zaman_asimi_sn" ile (ya da pencerede Gelismis bolumunde) yukseltilir; bunu kullanici yapar.');
       }
+      const basCommit = suAnkiCommit(this.kok);
+      if (g.esdeger === true && (basCommit === null || komut === '')) {
+        throw new Ret('GECERSIZ_DEGER', 'esdeger: true icin dogrulama komutu ve en az bir commit iceren git deposu gerekir (eski kodun ciktisi is acilirkenki committen alinir).');
+      }
       const sonuc = this.db
         .prepare(
           `INSERT INTO isler (tur, soru, beklenti, yanlissa, dogrulama_komutu, zaman_asimi_sn, ajan, model, istemci, etiket, zorluk, aile, bolme_plani, vites, bilgi_komutu, baslangic, testler_ozeti, mihenk_surumu, hukum_yapisi, ust_is)
@@ -638,7 +649,7 @@ export class Defter {
         .run(tur, soru, beklenti, yanlissa, komut, zamanAsimi, ajan, model, g.istemci ?? null, etiket, zorluk, aile, bolmePlani, vites, bilgiKomutu, new Date().toISOString(),
           this.ozellikler.bekci_test_kurcalama === false ? null : JSON.stringify(testOzeti(this.kok)), MIHENK_SURUMU, HUKUM_YAPISI, ustIs);
       // Eski kodda kosunun tabani (Asama 85): is acilirkenki commit; ajan sonradan commit'lese de degisiklik bununla ayrilir.
-      this.db.prepare('UPDATE isler SET baslangic_head = ? WHERE id = ?').run(suAnkiCommit(this.kok), Number(sonuc.lastInsertRowid));
+      this.db.prepare('UPDATE isler SET baslangic_head = ?, esdeger = ? WHERE id = ?').run(basCommit, g.esdeger === true ? 1 : null, Number(sonuc.lastInsertRowid));
       const is = this.isGetir(Number(sonuc.lastInsertRowid));
       this.fotograf(is.id, 'bas');
       this.dokumYaz();
@@ -912,6 +923,19 @@ ${ham}`;
         kapanisGerekcesi = 'kod kosu sirasinda degisti: arka plan dogrulamasi basladigindaki kodla bitisteki kod farkli; sonuc guvenilir degil. Yeniden kosun.';
       }
 
+      // Esdegerlik (Asama 86): eski kod ayni dogrulamada ayni (suzulmus) ciktiyi vermeli; vermiyorsa davranis degisti, "gecti" olmaz.
+      if (yeniDurum === 'gecti' && is.esdeger === 1 && is.baslangic_head) {
+        const e = await eskiKoddaKos({
+          kok: this.kok, taban: is.baslangic_head, komut: is.dogrulama_komutu, izinli: this.ayarlar.izinli_programlar,
+          zamanAsimiMs: is.zaman_asimi_sn * 1000, ...(g.sonZamanMs === undefined ? {} : { sonZamanMs: g.sonZamanMs }), tasinan: [], ad: `is-${is.id}-esdeger`,
+        });
+        const fark = e === null ? 'eski kod kopyasi kurulamadi' : esdegerlikFarki(this.kok, kosu.cikti_dosyasi, e.sonuc.cikti_dosyasi, gectiMi(e.sonuc));
+        if (fark !== null) {
+          yeniDurum = 'belirsiz';
+          kapanisGerekcesi = `esdegerlik saglanmadi: ${fark}.` + (e ? ` Eski kodun ciktisi: ${e.goreliDosya}` : '');
+        }
+      }
+
       // Kapanistaki kodun ozeti (Asama 79): kapi, icerigi ayni kalan yeniden yazimi bununla taniyip yeni kanit istemez.
       const kapanisAgaci = yeniDurum === 'gecti' ? agacOzeti(this.kok) : null;
 
@@ -963,7 +987,8 @@ ${ham}`;
           : yeniDurum === 'acik'
             ? `DOGRULAMA KALDI; is ${is.id} kapanmadi, acik duruyor (deneme ${son.deneme_sayisi}). Isi duzeltip hukum_ver'i yeniden cagirin; ` +
               'vazgeciyorsaniz hukum "kaldi" ve gerekce ile kapatin.'
-            : `Is ${is.id} "${yeniDurum}" diye kapandi (dogrulama ${gecti ? 'gecti' : 'kaldi'}).`;
+            : `Is ${is.id} "${yeniDurum}" diye kapandi (dogrulama ${gecti ? 'gecti' : 'kaldi'})` +
+              (yeniDurum === 'belirsiz' && istenen === 'gecti' && kapanisGerekcesi ? `: ${kapanisGerekcesi}` : '.');
       return {
         is_id: is.id,
         durum: son.durum,

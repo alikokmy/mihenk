@@ -4,7 +4,7 @@
 // nedenle kalirdi. Bilinen sinir: bagimlilik klasoru ana koddan kurulmussa (Python "editable" kurulum) kopyadaki kosu ana kodu
 // okuyabilir; sonuc "supheli olabilir" diye yazilir, karar verilmez.
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, lstatSync, mkdirSync, rmSync, symlinkSync, unlinkSync } from 'node:fs';
+import { copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, rmSync, symlinkSync, unlinkSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { komutuCalistir, komutuCoz, type KosuSonucu } from './dogrulama.js';
 import { projeYolu } from './proje-yolu.js';
@@ -82,4 +82,41 @@ export async function eskiKoddaKos(g: {
     rmSync(kopya, { recursive: true, force: true });
     git(g.kok, ['worktree', 'prune']);
   }
+}
+
+/**
+ * Esdegerlik icin cikti suzgeci (Asama 86; metamorfik G54: sure, yol ve zaman farki "farkli" sayilmaz): proje kokunun ve gecici
+ * kopyanin yolu, sureler (12ms, 1.5 s), ISO zaman damgalari ve satir sonu farki silinir.
+ */
+export function ciktiSuz(metin: string, kok: string): string {
+  const kokler = [kok, kok.replace(/\\/g, '/'), kok.replace(/\//g, '\\')];
+  let m = metin.replace(/\r\n?/g, '\n');
+  for (const k of kokler) m = m.split(k).join('<KOK>');
+  return m
+    .replace(/<KOK>[\\/]\.mihenk[\\/]eski[\\/][^\\/\s'"]+/g, '<KOK>')
+    .replace(/<KOK>[^\s'"]*/g, (y) => y.replace(/\\/g, '/'))
+    .replace(/\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:?\d{2})?/g, '<ZAMAN>')
+    .replace(/\b\d+(\.\d+)?\s*(ms|s|sn|sec|secs|seconds|saniye)\b/gi, '<SURE>')
+    .replace(/\b(duration_ms|duration|time|sure_ms)\b([ :=]+)[\d.]+/gi, '$1$2<SURE>')
+    .split('\n').map((s) => s.trimEnd()).join('\n').trim();
+}
+
+/** Yeni ve eski kodun ciktisi suzgecten sonra ayni mi? Ayniysa null; degilse kisa aciklama. */
+export function esdegerlikFarki(kok: string, yeniDosya: string, eskiDosya: string, eskiGecti: boolean): string | null {
+  if (!eskiGecti) return 'dogrulama eski kodda kaldi, yeni kodda gecti (davranis degisti)';
+  let yeni: string;
+  let eski: string;
+  try {
+    yeni = ciktiSuz(readFileSync(yeniDosya, 'utf8'), kok);
+    eski = ciktiSuz(readFileSync(eskiDosya, 'utf8'), kok);
+  } catch {
+    return 'cikti dosyasi okunamadi';
+  }
+  if (yeni === eski) return null;
+  const y = yeni.split('\n');
+  const e = eski.split('\n');
+  let i = 0;
+  while (i < Math.min(y.length, e.length) && y[i] === e[i]) i += 1;
+  const kes = (s: string | undefined): string => (s === undefined ? '(yok)' : JSON.stringify(s.slice(0, 120)));
+  return `ciktinin ${i + 1}. satiri farkli: eski ${kes(e[i])}, yeni ${kes(y[i])}`;
 }

@@ -582,3 +582,37 @@ test('KABUL eski kodda kosu: yeni test eski kodda kaliyorsa supheli yok; eski ko
   defter.kapat();
 });
 
+// Asama 86 (metamorfik OK-689 "ayni is" sinamasi): esdeger isinde eski ve yeni kodun suzulmus ciktisi ayni olmali.
+test('KABUL esdegerlik: davranisi koruyan degisiklik gecer (sure ve yol farki sayilmaz); ciktiyi degistiren belirsiz; git yoksa reddedilir', async () => {
+  const { defter, kok } = ortam();
+  assert.throws(() => defter.isAc(girdi({ esdeger: true })), (e: unknown) => e instanceof Ret && /esdeger/.test(e.message));
+  writeFileSync(join(kok, 'kod.js'), 'module.exports = (xs) => { let t = 0; for (const x of xs) t += x; return t; };');
+  writeFileSync(join(kok, 'olc.js'), 'const t0 = Date.now(); const f = require("./kod.js"); console.log("toplam", f([1, 2, 3]), f([])); console.log("yer", __dirname); console.log("sure " + (Date.now() - t0 + Math.floor(Math.random() * 50)) + "ms");');
+  writeFileSync(join(kok, '.gitignore'), '.mihenk/\n');
+  for (const a of [['init', '-q'], ['config', 'user.email', 'k@ornek.test'], ['config', 'user.name', 'k'], ['add', '-A'], ['commit', '-q', '-m', 'ilk']]) {
+    spawnSync('git', a, { cwd: kok, windowsHide: true });
+  }
+  const a = defter.isAc(girdi({ dogrulama_komutu: 'node olc.js', esdeger: true, tur: 'yeniden_duzenleme' }));
+  writeFileSync(join(kok, 'kod.js'), 'module.exports = (xs) => xs.reduce((t, x) => t + x, 0);');
+  const h1 = await defter.hukumVer({ is_id: a.id });
+  assert.equal(h1.durum, 'gecti', h1.mesaj);
+  spawnSync('git', ['commit', '-qam', 'reduce'], { cwd: kok, windowsHide: true });
+  const b = defter.isAc(girdi({ dogrulama_komutu: 'node olc.js', esdeger: true, tur: 'yeniden_duzenleme' }));
+  writeFileSync(join(kok, 'kod.js'), 'module.exports = (xs) => xs.length ? xs.reduce((t, x) => t + x) : null;');
+  const h2 = await defter.hukumVer({ is_id: b.id });
+  assert.equal(h2.durum, 'belirsiz');
+  assert.match(h2.mesaj, /esdegerlik saglanmadi: ciktinin 1\. satiri farkli/);
+  assert.match(defter.rapor({ is_id: b.id }).is?.gerekce ?? '', /eski "toplam 6 0", yeni "toplam 6 null"/);
+  defter.kapat();
+});
+
+test('cikti suzgeci: sure, zaman damgasi, kok ve gecici kopya yolu silinir', async () => {
+  const { ciktiSuz } = await import('../src/ters.js');
+  const kok = 'C:\\p\\proje';
+  assert.equal(
+    ciktiSuz('ok 1 (12.5ms)\r\nat C:\\p\\proje\\.mihenk\\eski\\is-3-esdeger-9-1\\a.js\n2026-12-11T10:00:00.123Z bitti 3 s\nduration_ms: 4521', kok),
+    ciktiSuz('ok 1 (40ms)\nat C:/p/proje/a.js\n2026-12-12T11:11:11Z bitti 1.2 s\nduration_ms: 77', kok),
+  );
+  assert.notEqual(ciktiSuz('toplam 6', kok), ciktiSuz('toplam 7', kok));
+});
+

@@ -2051,3 +2051,19 @@ ile uyumlu. Uçtan uca: komutlu ve komutsuz (önce test) iş 2/2 geçti, 123 sn;
   Python `.venv` için. (2) Python "editable" kurulumda kopyadaki koşu ana kodu okuyabilir; o zaman yanlış şüphe düşer (kullanıcı
   pencereden kabul eder). (3) 300 sn'den uzun doğrulamada denetim yok (izlek'in 40 dk'lık simülasyonu).
 
+## Aşama 86 sonucu: eşdeğerlik kipi (2026-12-11)
+
+- Kaynak: metamorfik OK-689 "aynı iş" sınaması (hızlandırma, davranış izi bayt eşitliği ve derin yapısal eşitlik geçmeden ürüne
+  girmiyor; `experiments/results/hiz_esitlik/betik/derin_esit.py`) ve G54 (karşılaştırıcı süre, yol, kol adı farkını "farklı" saymıyor).
+- Değişiklik: `is_ac` `esdeger: true` (kayıtta `esdeger`). "gecti"de doğrulama iş açılırkenki commit'in geçici kopyasında da koşar
+  (Aşama 85'in `eskiKoddaKos`'u, test taşınmaz). `ciktiSuz` kök ve kopya yolunu, süreleri, ISO zaman damgalarını, satır sonunu
+  siler; `esdegerlikFarki` ilk farklı satırı verir. Fark varsa ya da eski kod kalıyorsa hüküm "belirsiz", gerekçe ve eski kodun
+  çıktı dosyası kayıtta. Git deposu (commit) ya da komut yoksa kayıt `GECERSIZ_DEGER` ile reddedilir. Belirsiz kapanış mesajı
+  artık gerekçeyi de söylüyor (Aşama 75'in "kod değişti" belirsizine de yarar).
+- Kanıt: `test/defter.test.ts`: döngüyü `reduce`'a çeviren değişiklik (çıktıda rastgele süre ve klasör yolu var) "gecti"; boş
+  dizi için 0 yerine null döndüren değişiklik "belirsiz" ve gerekçe `eski "toplam 6 0", yeni "toplam 6 null"`; git yokken ret;
+  süzgeç birim testi. Mutasyon: kip kapatılınca test kalıyor (39/40). `npm test` 362/362.
+- Sınırlar: karşılaştırma doğrulamanın konsol çıktısına bakar; çıktı davranışı göstermiyorsa (yalnız "5 passed") eşitlik zayıf
+  kanıttır (metamorfik'teki derin hafıza eşitliği yok). Süzgeç tanımadığı değişken alanı (rastgele kimlik, bellek adresi) fark sayar;
+  o zaman iş "belirsiz" kapanır, ajan çıktıyı kararlı hale getirip yeni kayıt açar.
+
