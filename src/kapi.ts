@@ -6,6 +6,7 @@
 // proje dosyalarinin ozeti alinir; tarihi yenilenip icerigi ayni kalan ya da eski haline donen dosya degisiklik sayilmaz. Gecit
 // verilince degisen dosyalarin ozeti yenilenir. Yalniz belge degisikligi (.md, LICENSE...) kanit istemez (Ö1). Degisiklik sayilmayan
 // yerler: .git, .mihenk, node_modules ve git'in yok saydiklari. Silinen dosya degisiklik sayilmaz (onceki davranis).
+import { arkaPlanKosusu } from './arka-plan.js';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
@@ -213,7 +214,11 @@ export function kapiDenetimi(kok: string, oturum: string, arac: string, eylem: '
     sorunlar.push('git commit, dosya degistirebilecek baska komutlarla ayni satirda calistirilamaz (kapi ayni satirdaki degisikligi goremez). ' +
       'Once degisikligi yapin, defter kaydini hukum_ver ile kapatin, sonra commit\'i ayri komutla calistirin (yanina yalniz git add konabilir).');
   }
-  if (acik.length > 0) {
+  // Commit'te acik kayit (Asama 73; izlek #26/#27): arka plan dogrulamasi suren kayit ya da degisikliklerin hepsi sonradan kapanmis
+  // bir kayitla kanitliysa acik kayit ilgisiz commit'i durdurmaz. Bitis (Stop) acik kaydi yine ister.
+  const committeSerbest = eylem === 'commit' && acik.length > 0 &&
+    (sonrakiKapanis || acik.every((id) => arkaPlanKosusu(kok, id) !== null));
+  if (acik.length > 0 && !committeSerbest) {
     sorunlar.push(`Defterde bu oturumda acilip kapanmamis is var (${acik.map((i) => `is ${i}`).join(', ')}). ` +
       'hukum_ver ile kapatin: dogrulama gecerse "gecti" olur; gecmiyorsa gerekcesiyle "kaldi" ya da "belirsiz" deyin.');
   }

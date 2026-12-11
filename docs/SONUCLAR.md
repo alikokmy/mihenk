@@ -1857,3 +1857,18 @@ ile uyumlu. Uçtan uca: komutlu ve komutsuz (önce test) iş 2/2 geçti, 123 sn;
   - gerekçe öneki yazılıyor.
 
   `npm test` 345/345.
+
+## Aşama 73 sonucu: açık uzun kayıt ilgisiz commit'i durdurmaz (2026-12-11)
+
+- **Kaynak:** izlek #26 açıkken #27 ("gecti") ailesinin commit'i reddedildi.
+- **Değişiklik:** commit'te açık kayıt iki durumda engel değildir; oturumu bitirmek (Stop) açık kaydı yine ister.
+  - Oturumdaki değişikliklerin hepsi sonradan kapanmış bir kayıtla kanıtlıdır.
+  - Açık kayıtların hepsinin arka plan doğrulaması sürmektedir (Aşama 71).
+- **Kanıt:** `test/kapi.test.ts` iki yeni test:
+  - kanıtlı değişiklikle commit geçiyor, bitiş geçmiyor;
+  - sonradan gelen kanıtsız değişiklik açık kaydı adıyla durduruyor;
+  - arka plan kaydı commit'i serbest bırakıyor.
+
+  Değişiklik denemesi: gevşetme geri alınınca iki test kırmızı. `npm test` 347/347.
+- **Olumsuz not:** kanıt zamana bakar, commit'e alınan dosyalara bakmaz. Açık işin dosyası, başka bir kaydın kapanışından önce
+  değiştiyse o kapanışla örtülmüş sayılır. Kapının zaten kullandığı ölçüt budur; commit'e alınan dosyaya göre ayırmak ayrı bir iştir.

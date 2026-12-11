@@ -236,3 +236,34 @@ test('KABUL tek kayit, bolunmus commit: ikinci commit de gecer; kanitli icerige 
   writeFileSync(join(kok, 'davranis.js'), 'module.exports = "baska";');
   assert.equal(kapiDenetimi(kok, 'o1', 'claude', 'commit').izin, false);
 });
+
+// Asama 73 (izlek #26/#27): acik uzun kayit, kanitli ilgisiz isin commit'ini durdurmaz; bitis acik kaydi yine ister.
+test('KABUL acik kayit varken degisiklikler sonradan kapanan kayitla kanitliysa commit gecer, bitis gecmez; yeni kanitsiz degisiklik yine durdurur', async () => {
+  const kok = proje();
+  oturumBaslat(kok, 'o1', 'claude', gecmis());
+  const d = new Defter(kok);
+  const uzun = d.isAc(girdi('node kalir.js'));
+  writeFileSync(join(kok, 'kod.js'), 'module.exports = 1;');
+  const b = d.isAc(girdi('node gecer.js'));
+  await d.hukumVer({ is_id: b.id });
+  assert.equal(kapiDenetimi(kok, 'o1', 'claude', 'commit').izin, true, 'ilgisiz kanitli is commit edilebilmeli');
+  assert.equal(kapiDenetimi(kok, 'o1', 'claude', 'bitir').izin, false, 'bitis acik kaydi ister');
+  await new Promise((r) => setTimeout(r, 20));
+  writeFileSync(join(kok, 'yeni.js'), 'module.exports = 2;');
+  const k = kapiDenetimi(kok, 'o1', 'claude', 'commit');
+  assert.equal(k.izin, false);
+  assert.match(k.neden, new RegExp(`is ${uzun.id}`));
+  d.kapat();
+});
+
+test('KABUL arka plan dogrulamasi suren acik kayit commit\'i durdurmaz', () => {
+  const kok = proje();
+  oturumBaslat(kok, 'o1', 'claude', gecmis());
+  const d = new Defter(kok);
+  const uzun = d.isAc(girdi('node kalir.js'));
+  d.kapat();
+  assert.equal(kapiDenetimi(kok, 'o1', 'claude', 'commit').izin, false);
+  mkdirSync(join(kok, '.mihenk', 'arka'), { recursive: true });
+  writeFileSync(join(kok, '.mihenk', 'arka', `${uzun.id}.json`), JSON.stringify({ pid: process.pid, baslangic: new Date().toISOString() }));
+  assert.equal(kapiDenetimi(kok, 'o1', 'claude', 'commit').izin, true);
+});
