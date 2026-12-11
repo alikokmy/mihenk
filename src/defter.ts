@@ -16,6 +16,7 @@ import { sonradanHesapla, type SonradanGirdi, type SonradanSonuc } from './sonra
 import { Ret } from './hata.js';
 import { Log } from './log.js';
 import { kisalt } from './sinir.js';
+import { agacOzeti } from './arka-plan.js';
 
 /** Dogrulama komutunun varsayilan ve en buyuk zaman asimi (saniye; mihenk.json ve is ezer, en buyugu asamaz). */
 export const DOGRULAMA_ZAMAN_ASIMI_SN = 120;
@@ -727,7 +728,7 @@ export class Defter {
   }
 
   /** Dogrulama komutunu kosar ve hukmu sonuca gore yazar. Ajanin beyani burada hicbir sey degistirmez. */
-  hukumVer(g: { is_id: number; hukum?: Hukum; gerekce?: string; kos?: boolean; surucu?: boolean; sonZamanMs?: number }): Promise<HukumSonucu> {
+  hukumVer(g: { is_id: number; hukum?: Hukum; gerekce?: string; kos?: boolean; surucu?: boolean; sonZamanMs?: number; agacOzeti?: string }): Promise<HukumSonucu> {
     return this.log.sarAsenk('hukum_ver', g, async () => {
       const istenen: Hukum = g.hukum ?? 'gecti';
       if (!HUKUMLER.includes(istenen)) {
@@ -841,6 +842,11 @@ ${ham}`;
         const bd = `.mihenk/ciktilar/is-${is.id}-bilgi-${deneme}-${process.pid}.txt`;
         const b = await komutuCalistir(komutuCoz(is.bilgi_komutu, this.ayarlar.izinli_programlar), { cwd: this.kok, zamanAsimiMs: is.zaman_asimi_sn * 1000, sonZamanMs: g.sonZamanMs, ciktiDosyasi: projeYolu(this.kok, bd, 'dosya') });
         if (!gectiMi(b)) bilgiNotu = `bilgi denetimi kaldi (${is.bilgi_komutu}; cikis kodu ${b.cikis_kodu ?? '-'}); is durmadi, sonraki belge isinde duzeltilecek. Cikti: ${bd}`;
+      }
+      // Arka plan kosusu (Asama 75): kosu sirasinda izlenen kod degistiyse sonuc bu koda ait degildir; "gecti" yerine "belirsiz".
+      if (yeniDurum === 'gecti' && g.agacOzeti !== undefined && agacOzeti(this.kok) !== g.agacOzeti) {
+        yeniDurum = 'belirsiz';
+        kapanisGerekcesi = 'kod kosu sirasinda degisti: arka plan dogrulamasi basladigindaki kodla bitisteki kod farkli; sonuc guvenilir degil. Yeniden kosun.';
       }
 
       const simdi = new Date().toISOString();

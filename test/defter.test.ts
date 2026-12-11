@@ -8,6 +8,8 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { Defter, type IsGirdisi } from '../src/defter.js';
 import { Ret } from '../src/hata.js';
+import { agacOzeti } from '../src/arka-plan.js';
+import { spawnSync } from 'node:child_process';
 
 function ortam(): { kok: string; defter: Defter } {
   const kok = mkdtempSync(join(tmpdir(), 'mihenk-defter-'));
@@ -481,5 +483,28 @@ test('KABUL kos: false ile "kaldi"/"belirsiz" yeniden kosmadan kapanir ve kayit 
   await defter.hukumVer({ is_id: b.id });
   assert.equal((await defter.hukumVer({ is_id: b.id, hukum: 'belirsiz', gerekce: 'olculemedi', kos: false })).durum, 'belirsiz');
   assert.equal(kosu(), 2);
+  defter.kapat();
+});
+
+// Asama 75 (izlek'in kosu raporu ozeti): arka plan kosusunda kod degistiyse "gecti" yerine "belirsiz".
+test('KABUL agac ozeti icerige bakar (izlenmeyen dosya degistirmez); kosu sirasinda kod degistiyse hukum belirsiz', async () => {
+  const { defter, kok } = ortam();
+  writeFileSync(join(kok, 'kod.js'), 'module.exports = 1;');
+  writeFileSync(join(kok, '.gitignore'), '.mihenk/\n'); // kurulum boyle yazar: defterin kendi dosyalari izlenmez
+  for (const a of [['init', '-q'], ['config', 'user.email', 'k@ornek.test'], ['config', 'user.name', 'k'], ['add', '-A'], ['commit', '-q', '-m', 'ilk']]) {
+    spawnSync('git', a, { cwd: kok, windowsHide: true });
+  }
+  const once = agacOzeti(kok);
+  assert.ok(once);
+  writeFileSync(join(kok, 'rapor.txt'), 'dogrulamanin yazdigi izlenmeyen dosya');
+  assert.equal(agacOzeti(kok), once);
+  const a = defter.isAc(girdi());
+  assert.equal((await defter.hukumVer({ is_id: a.id, agacOzeti: once! })).durum, 'gecti');
+  writeFileSync(join(kok, 'kod.js'), 'module.exports = 2;');
+  assert.notEqual(agacOzeti(kok), once);
+  const b = defter.isAc(girdi());
+  const h = await defter.hukumVer({ is_id: b.id, agacOzeti: once! });
+  assert.equal(h.durum, 'belirsiz');
+  assert.match(defter.rapor({ is_id: b.id }).is?.gerekce ?? '', /kod kosu sirasinda degisti/);
   defter.kapat();
 });

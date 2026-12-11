@@ -145,7 +145,8 @@ async function hukumKomutu(): Promise<number> {
   if (!Number.isInteger(isId)) return 2;
   const defter = new Defter(kok);
   try {
-    const h = await defter.hukumVer({ is_id: isId });
+    const agac = secenek('--agac');
+    const h = await defter.hukumVer({ is_id: isId, ...(agac ? { agacOzeti: agac } : {}) });
     console.log(t('hukum_sonucu', { is: isId, durum: h.durum }));
     return 0;
   } finally {

@@ -1872,3 +1872,21 @@ ile uyumlu. Uçtan uca: komutlu ve komutsuz (önce test) iş 2/2 geçti, 123 sn;
   Değişiklik denemesi: gevşetme geri alınınca iki test kırmızı. `npm test` 347/347.
 - **Olumsuz not:** kanıt zamana bakar, commit'e alınan dosyalara bakmaz. Açık işin dosyası, başka bir kaydın kapanışından önce
   değiştiyse o kapanışla örtülmüş sayılır. Kapının zaten kullandığı ölçüt budur; commit'e alınan dosyaya göre ayırmak ayrı bir iştir.
+
+## Aşama 75 sonucu: arka plan doğrulamasında kod özeti (2026-12-11)
+
+- **Kaynak:** izlek'in geçici çözümü. Orada tam koşu raporu, koşan kodun özetini taşıyordu; bu, onun mihenk'teki genel hali.
+- **Değişiklik:**
+  - Arka plan koşusu başlamadan izlenen kodun içerik özetini alır: `git stash create` ile oluşan ağacın özeti, değişiklik
+    yoksa HEAD'in ağacı.
+  - Koşu süreci bu özeti `--agac` ile taşır. Doğrulama "gecti" çıkıp özet değişmişse hüküm "belirsiz (kod koşu sırasında
+    değişti)" olur.
+  - Doğrulamanın yazdığı izlenmeyen dosyalar (rapor, önbellek) özeti değiştirmez. Git deposu olmayan projede denetim yapılmaz.
+- **Kanıt:** `test/defter.test.ts` yeni test:
+  - izlenmeyen dosya özeti değiştirmiyor;
+  - aynı kodla "gecti";
+  - izlenen dosya değişince "belirsiz" ve gerekçe yazılıyor.
+
+  `npm test` 348/348.
+- **Olumsuz not:** `.mihenk/` git'te izleniyorsa (kurulum onu `.gitignore`'a yazar), defterin kendi yazması özeti değiştirir ve
+  her arka plan koşusu "belirsiz" çıkar. Test bunu ilk denemede gösterdi.

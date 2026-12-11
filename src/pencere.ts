@@ -119,6 +119,7 @@ export const SECENEK_ESLEME: Record<string, SecenekKarsiligi[]> = {
   '--defter-dahil': [{ yer: 'defter-dahil' }],
   '--cmd-den': [{ yok: 'ic kullanim: mihenk-kaldir.cmd kendini en son siler' }],
   '--is': [{ yok: 'ic kullanim: arka plan dogrulama sureci (mihenk hukum)' }],
+  '--agac': [{ yok: 'ic kullanim: arka plan dogrulama sureci, kosu basindaki kod ozeti (Asama 75)' }],
   '--liste': [{ yok: 'pencere projenin kendi listesini (mihenk-isler.json) duzenler' }],
   '--saklama': [{ ayar: 'saklama' }, { liste: 'saklama' }],
   '--ajan': [{ yer: 'ajan-sec' }, { is: 'ajan' }],
