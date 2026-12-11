@@ -2049,7 +2049,9 @@ ile uyumlu. Uçtan uca: komutlu ve komutsuz (önce test) iş 2/2 geçti, 123 sn;
   geçer → şüpheli; ana klasör, bağımlılık ve worktree listesi temiz. Mutasyon: koşul kapatılınca test kalıyor (37/38). `npm test` 360/360.
 - Olumsuz notlar: (1) Node kopyada bağ olmadan da üst klasördeki `node_modules`'u bulur, bu yüzden test bağı ayrıca sınamıyor; bağ
   Python `.venv` için. (2) Python "editable" kurulumda kopyadaki koşu ana kodu okuyabilir; o zaman yanlış şüphe düşer (kullanıcı
-  pencereden kabul eder). (3) 300 sn'den uzun doğrulamada denetim yok (izlek'in 40 dk'lık simülasyonu).
+  pencereden kabul eder). izlek gözlemi (2026-12-12): `python -m pytest` / `python -m <paket>` çalışma klasörünü
+  sys.path'in başına koyduğu için worktree'deki kod editable kurulumun gösterdiği ana koddan önce gelir; risk yalnız komut
+  `python -m` olmadan (ör. kurulu `pytest` betiği) çağrıldığında kalır. (3) 300 sn'den uzun doğrulamada denetim yok (izlek'in 40 dk'lık simülasyonu).
 
 ## Aşama 86 sonucu: eşdeğerlik kipi (2026-12-11)
 
