@@ -1,0 +1,85 @@
+// Eski kodda kosu (Asama 85-86; metamorfik mutant sayilari ve OK-689 "ayni is" sinamasi). Dogrulama komutu, isin basindaki commit'in
+// gecici git calisma agacinda (worktree) kosar; ana klasore dokunulmaz, ajan kosu sirasinda calismayi surdurebilir.
+// Git'in izlemedigi bagimlilik klasorleri (node_modules, .venv) kopyaya baglanir (Windows'ta junction); yoksa komut kopyada baska
+// nedenle kalirdi. Bilinen sinir: bagimlilik klasoru ana koddan kurulmussa (Python "editable" kurulum) kopyadaki kosu ana kodu
+// okuyabilir; sonuc "supheli olabilir" diye yazilir, karar verilmez.
+import { spawnSync } from 'node:child_process';
+import { copyFileSync, existsSync, lstatSync, mkdirSync, rmSync, symlinkSync, unlinkSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { komutuCalistir, komutuCoz, type KosuSonucu } from './dogrulama.js';
+import { projeYolu } from './proje-yolu.js';
+
+/** Kopyaya baglanan, git'in izlemedigi bagimlilik klasorleri. */
+export const BAGIMLILIK_KLASORLERI = ['node_modules', '.venv', 'venv', 'env', 'vendor', '.tox'] as const;
+
+function git(kok: string, args: string[]): { tamam: boolean; cikti: string } {
+  const r = spawnSync('git', args, { cwd: kok, encoding: 'utf8', windowsHide: true, maxBuffer: 64 * 1024 * 1024 });
+  return { tamam: r.status === 0, cikti: typeof r.stdout === 'string' ? r.stdout : '' };
+}
+
+/** Su anki commit; git deposu degilse ya da commit yoksa null. */
+export function suAnkiCommit(kok: string): string | null {
+  const r = git(kok, ['rev-parse', '--verify', '-q', 'HEAD']);
+  return r.tamam && r.cikti.trim() ? r.cikti.trim() : null;
+}
+
+/** Tabandan beri degisen dosyalar: izlenen degisiklikler ve git'in yok saymadigi yeni dosyalar. */
+export function degisenDosyalar(kok: string, taban: string): string[] | null {
+  const d = git(kok, ['diff', '--name-only', '-z', taban]);
+  const y = git(kok, ['ls-files', '-z', '-o', '--exclude-standard']);
+  if (!d.tamam || !y.tamam) return null;
+  return [...new Set([...d.cikti.split('\0'), ...y.cikti.split('\0')].filter(Boolean))];
+}
+
+export interface EskiKosu {
+  sonuc: KosuSonucu;
+  /** Proje kokune gore cikti dosyasi. */
+  goreliDosya: string;
+}
+
+/**
+ * Komutu `taban` commit'inin gecici kopyasinda kosar; `tasinan` dosyalar (proje kokune gore) ana klasordeki halleriyle kopyaya yazilir.
+ * Kopya kurulamazsa null (cagiran denetimi atlar). Kopya her durumda silinir; baglanan klasorlerin icine dokunulmaz.
+ */
+export async function eskiKoddaKos(g: {
+  kok: string; taban: string; komut: string; izinli: readonly string[]; zamanAsimiMs: number; sonZamanMs?: number;
+  tasinan: readonly string[]; ad: string;
+}): Promise<EskiKosu | null> {
+  const goreliKopya = `.mihenk/eski/${g.ad}-${process.pid}-${Date.now()}`;
+  const kopya = join(g.kok, goreliKopya);
+  mkdirSync(dirname(kopya), { recursive: true });
+  if (!git(g.kok, ['worktree', 'add', '--detach', '-q', kopya, g.taban]).tamam) return null;
+  const baglar: string[] = [];
+  try {
+    for (const ad of BAGIMLILIK_KLASORLERI) {
+      const kaynak = join(g.kok, ad);
+      const hedef = join(kopya, ad);
+      if (existsSync(kaynak) && !existsSync(hedef)) {
+        symlinkSync(kaynak, hedef, 'junction');
+        baglar.push(hedef);
+      }
+    }
+    for (const yol of g.tasinan) {
+      const hedef = projeYolu(kopya, yol, 'dosya');
+      mkdirSync(dirname(hedef), { recursive: true });
+      copyFileSync(projeYolu(g.kok, yol, 'dosya'), hedef);
+    }
+    const goreliDosya = `.mihenk/ciktilar/${g.ad}-${process.pid}.txt`;
+    const sonuc = await komutuCalistir(komutuCoz(g.komut, g.izinli), {
+      cwd: kopya, zamanAsimiMs: g.zamanAsimiMs, sonZamanMs: g.sonZamanMs, ciktiDosyasi: projeYolu(g.kok, goreliDosya, 'dosya'),
+    });
+    return { sonuc, goreliDosya };
+  } finally {
+    // Once baglar kopar (klasorun kendisi; hedefin icine inilmez), sonra kopya silinir.
+    for (const b of baglar) {
+      try {
+        if (lstatSync(b).isSymbolicLink()) unlinkSync(b);
+      } catch {
+        // bag zaten yok
+      }
+    }
+    git(g.kok, ['worktree', 'remove', '--force', kopya]);
+    rmSync(kopya, { recursive: true, force: true });
+    git(g.kok, ['worktree', 'prune']);
+  }
+}

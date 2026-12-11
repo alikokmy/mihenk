@@ -8,7 +8,8 @@ import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import { atlananTestSayisi, gectiMi, ilkHataSatiri, komutuCalistir, komutuCoz, utf8Mi, VARSAYILAN_IZINLI } from './dogrulama.js';
 import type { SampiyonDegisimi, SampiyonKaydi } from './sampiyon.js';
-import { kurcalamaFarki, testOzeti, type TestDosyasi } from './bekci.js';
+import { kurcalamaFarki, TEST_DOSYASI, testOzeti, type TestDosyasi } from './bekci.js';
+import { degisenDosyalar, eskiKoddaKos, suAnkiCommit } from './ters.js';
 import { fotografCek, fotograflariBuda, geriAlinanIsler, nesneOku } from './geri.js';
 import { ayarlariOku as ozellikleriOku } from './ayar.js';
 import { projeYolu } from './proje-yolu.js';
@@ -22,6 +23,8 @@ import { agacOzeti } from './arka-plan.js';
 export const DOGRULAMA_ZAMAN_ASIMI_SN = 120;
 /** Arka plan kosusu kalirken kod degistiyse kanitin basina yazilan not (Asama 83). */
 export const AGAC_DEGISTI_NOTU = '[supheli: kod kosu sirasinda degisti; bu kalis kosu sirasindaki degisiklikten olabilir, kodun kendisine ait olmayabilir. Kod duragan iken yeniden kosun.]';
+/** Eski kodda kosu (Asama 85) yalniz dogrulamasi bundan kisa surmus islerde yapilir: "gecti"nin maliyeti en fazla bu kadar artar. */
+export const TERS_DENETIM_SURE_SINIRI_SN = 300;
 export const EN_FAZLA_ZAMAN_ASIMI_SN = 3600;
 
 export type Durum = 'acik' | 'gecti' | 'kaldi' | 'belirsiz';
@@ -174,6 +177,8 @@ export interface IsKaydi {
   gerekce: string | null;
   /** Acilistaki test dosyalari ozeti (JSON; bekci kapaliysa null). Rapora girmez. */
   testler_ozeti?: string | null;
+  /** Is acilirkenki commit (Asama 85): eski kodda kosunun tabani. */
+  baslangic_head?: string | null;
   /** Acilista dogrulama kosuldu mu: 1 gecti, 0 kaldi, null kosulmadi. */
   baslangic_dogrulama?: number | null;
   /** Bekcilerin "gecti" kapanisina dustugu notlar (JSON dizi) ya da null. */
@@ -549,7 +554,7 @@ export class Defter {
     }
     this.db.exec("UPDATE kararlar SET kisit_turu = 'gecici' WHERE kisit_ekler = 1 AND kisit_turu IS NULL");
     const sutunlar = this.db.prepare('PRAGMA table_info(isler)').all() as Array<{ name: string }>;
-    for (const [ad, tur] of [['etiket', 'TEXT'], ['testler_ozeti', 'TEXT'], ['baslangic_dogrulama', 'INTEGER'], ['supheler', 'TEXT'], ['zorluk', 'TEXT'], ['aile', 'TEXT'], ['bolme_plani', 'TEXT'], ['vites', 'TEXT'], ['bilgi_komutu', 'TEXT'], ['bilgi_notu', 'TEXT'], ['mihenk_surumu', 'TEXT'], ['hukum_yapisi', 'INTEGER'], ['ust_is', 'INTEGER'], ['agac', 'TEXT']] as const) {
+    for (const [ad, tur] of [['etiket', 'TEXT'], ['testler_ozeti', 'TEXT'], ['baslangic_dogrulama', 'INTEGER'], ['supheler', 'TEXT'], ['zorluk', 'TEXT'], ['aile', 'TEXT'], ['bolme_plani', 'TEXT'], ['vites', 'TEXT'], ['bilgi_komutu', 'TEXT'], ['bilgi_notu', 'TEXT'], ['mihenk_surumu', 'TEXT'], ['hukum_yapisi', 'INTEGER'], ['ust_is', 'INTEGER'], ['agac', 'TEXT'], ['baslangic_head', 'TEXT']] as const) {
       if (sutunlar.some((s) => s.name === ad)) continue;
       try {
         this.db.exec(`ALTER TABLE isler ADD COLUMN ${ad} ${tur}`);
@@ -632,6 +637,8 @@ export class Defter {
         )
         .run(tur, soru, beklenti, yanlissa, komut, zamanAsimi, ajan, model, g.istemci ?? null, etiket, zorluk, aile, bolmePlani, vites, bilgiKomutu, new Date().toISOString(),
           this.ozellikler.bekci_test_kurcalama === false ? null : JSON.stringify(testOzeti(this.kok)), MIHENK_SURUMU, HUKUM_YAPISI, ustIs);
+      // Eski kodda kosunun tabani (Asama 85): is acilirkenki commit; ajan sonradan commit'lese de degisiklik bununla ayrilir.
+      this.db.prepare('UPDATE isler SET baslangic_head = ? WHERE id = ?').run(suAnkiCommit(this.kok), Number(sonuc.lastInsertRowid));
       const is = this.isGetir(Number(sonuc.lastInsertRowid));
       this.fotograf(is.id, 'bas');
       this.dokumYaz();
@@ -861,6 +868,25 @@ ${ham}`;
             eski: (ozet) => nesneOku(this.kok, ozet)?.toString('utf8') ?? null,
             yeni: (yol) => { try { return readFileSync(projeYolu(this.kok, yol, 'dosya'), 'utf8'); } catch { return null; } },
           }));
+        }
+        // Eski kodda kosu (Asama 85; metamorfik mutant sayilari): is yeni ya da degisen test getirdiyse, kaynak degisikligi geri alinmis
+        // kodda (is acilirkenki commit + yeni testler) dogrulama kalmalidir. Geciyorsa yeni testler isi olcmuyor olabilir.
+        if (yeniDurum === 'gecti' && oz.bekci_ters_denetim !== false && is.testler_ozeti && kosu.sure_ms <= TERS_DENETIM_SURE_SINIRI_SN * 1000) {
+          const once = JSON.parse(is.testler_ozeti) as Record<string, TestDosyasi>;
+          const simdi = testOzeti(this.kok);
+          const yeniTestler = Object.keys(simdi).filter((y) => once[y]?.ozet !== simdi[y]!.ozet);
+          const taban = is.baslangic_head ?? suAnkiCommit(this.kok);
+          const kaynak = taban === null ? [] : (degisenDosyalar(this.kok, taban) ?? []).filter((y) => !TEST_DOSYASI.test(y) && !y.startsWith('.mihenk/'));
+          if (taban !== null && yeniTestler.length > 0 && kaynak.length > 0) {
+            const e = await eskiKoddaKos({
+              kok: this.kok, taban, komut: is.dogrulama_komutu, izinli: this.ayarlar.izinli_programlar, zamanAsimiMs: is.zaman_asimi_sn * 1000,
+              ...(g.sonZamanMs === undefined ? {} : { sonZamanMs: g.sonZamanMs }), tasinan: yeniTestler, ad: `is-${is.id}-eski-kod`,
+            });
+            if (e && gectiMi(e.sonuc)) {
+              const k = yeniTestler.slice(0, 3).join(', ') + (yeniTestler.length > 3 ? ` ve ${yeniTestler.length - 3} dosya daha` : '');
+              supheler.push(`yeni ya da degisen testler (${k}) kaynak degisikligi geri alininca da geciyor: testler isi olcmuyor olabilir. Cikti: ${e.goreliDosya}`);
+            }
+          }
         }
         // Atlanan test (Asama 84): tabandan (is baslarkenki kosu ya da ayni komutla son gecen is) fazla test atlandiysa, taban yoksa hic atlanan varsa supheli.
         if (yeniDurum === 'gecti' && oz.bekci_test_kurcalama !== false && atlanan !== null && atlanan > 0) {

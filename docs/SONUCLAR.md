@@ -2035,3 +2035,19 @@ ile uyumlu. Uçtan uca: komutlu ve komutsuz (önce test) iş 2/2 geçti, 123 sn;
 - Bilerek: kalıcı atlanan testi olan projede ilk "gecti" bir kez şüpheli olur, sonra taban oluşur (kullanıcı pencereden kabul eder).
   metamorfik gibi reddetmek yerine not: şüpheli iş "geçti + not" kararına uyar. Bicim tanınmazsa sayı yok, not da yok.
 
+## Aşama 85 sonucu: yeni test eski kodda denenir (2026-12-11)
+
+- Kaynak: metamorfik her araç işinde mutant sonucunu yazıyor; mihenk'te "test işi ölçüyor mu" denetimi yalnız komutsuz işte vardı
+  (`src/test-once.ts`, Aşama 32), ARASTIRMA bunu büyük boşluk diye yazıyordu.
+- Değişiklik: `src/ters.ts` (`eskiKoddaKos`, `degisenDosyalar`, `suAnkiCommit`). İş açılırken commit kaydedilir (`baslangic_head`).
+  "gecti"de, iş yeni ya da değişen test dosyası getirdiyse ve test dışı kaynak da değiştiyse, doğrulama o commit'in geçici git
+  kopyasında (`.mihenk/eski/`, `git worktree`) yeni testler kopyalanarak bir kez koşar. Orada da geçiyorsa şüphe: "testler işi
+  ölçmüyor olabilir". Git'in izlemediği bağımlılık klasörleri (`node_modules`, `.venv` ...) kopyaya bağlanır (junction); kopya her
+  durumda silinir, bağın hedefine inilmez (Windows'ta önce denendi: bağ silinince hedef dosya duruyor). Ayar `bekci_ters_denetim`
+  (varsayılan açık), yalnız doğrulaması `TERS_DENETIM_SURE_SINIRI_SN` (300) altındaki işlerde.
+- Kanıt: `test/defter.test.ts` iki iş: düzeltmeyi ölçen test eski kodda kalır → şüphe yok; bağımlılığa bakan boş test eski kodda da
+  geçer → şüpheli; ana klasör, bağımlılık ve worktree listesi temiz. Mutasyon: koşul kapatılınca test kalıyor (37/38). `npm test` 360/360.
+- Olumsuz notlar: (1) Node kopyada bağ olmadan da üst klasördeki `node_modules`'u bulur, bu yüzden test bağı ayrıca sınamıyor; bağ
+  Python `.venv` için. (2) Python "editable" kurulumda kopyadaki koşu ana kodu okuyabilir; o zaman yanlış şüphe düşer (kullanıcı
+  pencereden kabul eder). (3) 300 sn'den uzun doğrulamada denetim yok (izlek'in 40 dk'lık simülasyonu).
+

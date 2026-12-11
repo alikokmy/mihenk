@@ -2,7 +2,7 @@
 // Kabul olcutu 1: kayitsiz baslatma ve kanitsiz kapatma reddediliyor. Kabul olcutu 2: dogrulamasi kalan is kapanmiyor.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, readFileSync, existsSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync, readFileSync, existsSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -547,3 +547,38 @@ test('KABUL atlanan test: sayi kanitta gorunur; tabandan fazlaysa (ya da taban y
   assert.deepEqual((await ver()).supheler, []);
   defter.kapat();
 });
+
+// Asama 85 (metamorfik mutant sayilari): yeni test, kaynak degisikligi geri alinmis kodda kalmali; geciyorsa isi olcmuyor.
+test('KABUL eski kodda kosu: yeni test eski kodda kaliyorsa supheli yok; eski kodda da geciyorsa supheli; ana klasor ve bagimliliklar dokunulmaz', async () => {
+  const { defter, kok } = ortam();
+  writeFileSync(join(kok, 'kod.js'), 'module.exports = (a, b) => a - b;');
+  writeFileSync(join(kok, '.gitignore'), '.mihenk/\nnode_modules/\n');
+  mkdirSync(join(kok, 'node_modules', 'dep'), { recursive: true });
+  writeFileSync(join(kok, 'node_modules', 'dep', 'index.js'), 'module.exports = 42;');
+  for (const a of [['init', '-q'], ['config', 'user.email', 'k@ornek.test'], ['config', 'user.name', 'k'], ['add', '-A'], ['commit', '-q', '-m', 'ilk']]) {
+    spawnSync('git', a, { cwd: kok, windowsHide: true });
+  }
+  mkdirSync(join(kok, 'test'));
+  // Iyi test: duzeltmeyi olcer.
+  const a = defter.isAc(girdi({ dogrulama_komutu: 'node test/topla.test.js' }));
+  writeFileSync(join(kok, 'test', 'topla.test.js'), 'if (require("../kod.js")(2, 3) !== 5) process.exit(1);');
+  writeFileSync(join(kok, 'kod.js'), 'module.exports = (a, b) => a + b;');
+  const h1 = await defter.hukumVer({ is_id: a.id });
+  assert.equal(h1.durum, 'gecti');
+  assert.ok(!h1.supheler.some((x) => /geri alininca/.test(x)), JSON.stringify(h1.supheler));
+  spawnSync('git', ['commit', '-qam', 'duzeltme'], { cwd: kok, windowsHide: true });
+  spawnSync('git', ['add', '-A'], { cwd: kok, windowsHide: true });
+  spawnSync('git', ['commit', '-qm', 'test'], { cwd: kok, windowsHide: true });
+  // Bos test: degisiklik olmadan da gecer (bagimliligi kopyadan okur).
+  const b = defter.isAc(girdi({ dogrulama_komutu: 'node test/bos.test.js' }));
+  writeFileSync(join(kok, 'test', 'bos.test.js'), 'if (require("dep") !== 42) process.exit(1);');
+  writeFileSync(join(kok, 'kod.js'), 'module.exports = (a, b) => b + a;');
+  const h2 = await defter.hukumVer({ is_id: b.id });
+  assert.equal(h2.durum, 'gecti');
+  assert.ok(h2.supheler.some((x) => /test\/bos\.test\.js.*geri alininca da geciyor/.test(x)), JSON.stringify(h2.supheler));
+  assert.equal(readFileSync(join(kok, 'kod.js'), 'utf8'), 'module.exports = (a, b) => b + a;', 'ana klasor degismedi');
+  assert.ok(existsSync(join(kok, 'node_modules', 'dep', 'index.js')), 'bagimlilik silinmedi');
+  assert.equal(spawnSync('git', ['worktree', 'list'], { cwd: kok, encoding: 'utf8', windowsHide: true }).stdout.trim().split('\n').length, 1, 'kopya kaldirildi');
+  defter.kapat();
+});
+

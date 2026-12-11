@@ -169,6 +169,13 @@ export const AYARLAR: readonly AyarTanimi[] = [
     varsayilan_aciklama: { tr: 'Supheli is engellenmez, yalniz isaretlenir.', en: 'Suspicious jobs are not blocked, only marked.' },
   },
   {
+    ad: 'bekci_ters_denetim', baslik: { tr: 'Testi eski kodda dene', en: 'Try tests on the old code' }, varsayilan: true, etki: 'calisma',
+    aciklama: { tr: 'Is yeni test getirdiyse, "gecti"den sonra testler degisiklik geri alinmis kodda bir kez kosar; orada da geciyorsa supheli notu duser.', en: 'If a job adds tests, after a pass they run once on the code without the change; if they pass there too, the pass is marked suspicious.' },
+    amac: { tr: 'Isi olcmeyen (degisiklik olmadan da gecen) yeni testi yakalamak icin.', en: 'To catch a new test that does not measure the work (it passes without the change).' },
+    sonuc: { tr: 'Yalniz yeni test getiren ve dogrulamasi 5 dakikadan kisa islerde, "gecti"de bir kosu daha. Ana klasore dokunmaz (gecici git kopyasi).', en: 'Only for jobs that add tests and whose check takes under 5 minutes: one more run on a pass. Leaves the project folder untouched (temporary git copy).' },
+    varsayilan_aciklama: { tr: 'Acik: yeni test getiren kisa islerde eski kodda bir kosu.', en: 'On: one run on the old code for short jobs that add tests.' },
+  },
+  {
     ad: 'bekci_bos_kanit', baslik: { tr: 'Zaten geçen denetimi işaretle', en: 'Flag a check that already passes' }, varsayilan: false, etki: 'calisma',
     aciklama: { tr: 'Is acilinca dogrulama bir kez kosulur; is baslamadan zaten geciyorsa "gecti" hukmune supheli notu duser.', en: 'The check runs once when a job opens; if it already passes before any work, a pass is marked suspicious.' },
     amac: { tr: 'Isi olcmeyen bir dogrulama komutunu (zaten gecen) yakalamak icin.', en: 'To catch a check that does not measure the work (it already passes).' },
