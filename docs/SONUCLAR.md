@@ -2016,3 +2016,9 @@ ile uyumlu. Uçtan uca: komutlu ve komutsuz (önce test) iş 2/2 geçti, 123 sn;
     `GIT_CONFIG_NOSYSTEM`) eklenmedi. AGENTS.md: amaçlanmayan yerde güvenlik önlemi eklenmez, kullanıcı kendi programını kendisi
     için yazıyor. Karşı görüş: fsmonitor kancası mihenk'in kapısını yavaşlatabilir; ölçülürse doğruluk sorunu olarak ayrı iş açılır.
 
+## Sürüm 0.13.3 (2026-12-11)
+
+- Aşama 83 (kod değişirken kalan arka plan koşusu şüpheli) ve `kos: false` araç tanımı notu ile yayımlandı; ikisi de izlek'ten.
+  Paketler `mihenk-0.13.3-win32-x64.zip` ve `mihenk-opencode-0.13.3-win32-x64.zip`. `npm test` 357/357.
+- Önceki sürümün (v0.13.2) zip'leri yayın kuralı gereği silindi; notunun başına "indirme dosyaları kaldırıldı" satırı eklendi.
+

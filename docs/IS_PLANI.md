@@ -2,8 +2,8 @@
 
 ## Şimdi (2026-12-06; en çok 15 satır; tarihçe [SONUCLAR.md](SONUCLAR.md))
 
-- **Sürüm:** 0.13.2 (v0.13.2): uzun doğrulamada ilerleme bildirimi (81), zaman aşımı tavanı 3600 sn (82); 0.13.1: kısaltılan JSON dönüşü geçerli kalır (80). Önceki 0.13.0: izlek'ten ikinci tur (72-79): kaldı kaydı kuyruğu kapatmaz, kuyrukta bekler ve mihenk kuyruk --denetle, koşusuz vazgeçiş (kos: false), açık uzun kayıt ilgisiz commit'i durdurmaz, arka plan koşusunda kod özeti, test klasörü kilidi, sunucu dosyası alt komut almaz, içeriği aynı yeniden yazım kanıt istemez.
-- **Sıradaki üç iş:** 0.13 aşamaları (72-82) bitti; adaylar: Antigravity canlı denemesi, bekçi
+- **Sürüm:** 0.13.3 (v0.13.3): kod değişirken kalan arka plan koşusu şüpheli işaretlenir (83); 0.13.2: uzun doğrulamada ilerleme bildirimi (81), zaman aşımı tavanı 3600 sn (82); 0.13.1: kısaltılan JSON dönüşü geçerli kalır (80). Önceki 0.13.0: izlek'ten ikinci tur (72-79): kaldı kaydı kuyruğu kapatmaz, kuyrukta bekler ve mihenk kuyruk --denetle, koşusuz vazgeçiş (kos: false), açık uzun kayıt ilgisiz commit'i durdurmaz, arka plan koşusunda kod özeti, test klasörü kilidi, sunucu dosyası alt komut almaz, içeriği aynı yeniden yazım kanıt istemez.
+- **Sıradaki üç iş:** 0.13 aşamaları (72-83) bitti; adaylar: Antigravity canlı denemesi, bekçi
   başına ret / gerçek yakalama sayısı, karar 4, eşli kıyas kipi.
 - **Açık hatlar:** yok (sürücü sırayla yürütür).
 - **Kullanıcıda bekleyen kararlar:** karar 4 (net katkı) beklemede, öneri: süre birimi; eşli kıyas kipi (aynı işi iki ajana yaptırmanın maliyeti);
