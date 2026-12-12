@@ -2075,3 +2075,14 @@ ile uyumlu. Uçtan uca: komutlu ve komutsuz (önce test) iş 2/2 geçti, 123 sn;
   Paketler `mihenk-0.14.0-win32-x64.zip` ve `mihenk-opencode-0.14.0-win32-x64.zip`. `npm test` 362/362.
 - Önceki sürümün (v0.13.3) zip'leri yayın kuralı gereği silindi; notunun başına "indirme dosyaları kaldırıldı" satırı eklendi.
 
+## Değerlendirme: kökteki sanal ortamın etkinleştirilmesi (izlek güvenlik bulgusu, 2026-12-12) — değişiklik yok
+
+- Bulgu: `src/dogrulama.ts` `sanalOrtam` kökte `.venv` / `venv` (pyvenv.cfg) varsa doğrulamayı o ortamla koşar; ajan sahte bir
+  `.venv/Scripts/python.exe` koyarsa "python ..." komutu ajanın programını mihenk'in kullanıcısıyla çalıştırır.
+- Karar: değişiklik yapılmadı. Doğrulama komutu zaten ajanın yazdığı kodu (testleri, `package.json` betiklerini, `conftest.py`'yi)
+  aynı kullanıcıyla çalıştırır; sahte python yeni bir yetki vermez. Ortamı süzmek ya da izin listesi istemek gerçek projelerde
+  testi sebebi görünmeden kırar (2026-12-06 kullanıcı kararı: amaçlanmayan yerde güvenlik önlemi yok; AGENTS.md).
+- Karşı görüş: ajanı güvenilmeyen kod sayan bir araç (izlek'in kapsül kipi) doğrulamayı yalıtılmış ortamda koşmalı; izlek bunu
+  kendi tarafında yapıyor (ajan sonrası kökteki `.venv` siliniyor, kapsül kipinde doğrulama kapsülde). Kanıta not yazmak her Python
+  projesinde gürültü olurdu. Yeniden bakma koşulu: mihenk'in kendisi güvenilmeyen ajanlar için yalıtım sunmaya karar verirse.
+
