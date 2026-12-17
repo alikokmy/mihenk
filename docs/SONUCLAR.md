@@ -2126,3 +2126,9 @@ ile uyumlu. Uçtan uca: komutlu ve komutsuz (önce test) iş 2/2 geçti, 123 sn;
   ajan mihenk'i hiç çağırmadı. Mesaj yetmiyor; daha güçlü seçenek ilk "gecti"yi soru yanıtlanana kadar bekletmek, ama her işe bir tur ekler.
   Uzun kıyasta yarar görülürse denenir.
 - Nemotron 3.5 lightning ile deneme yapılamadı: OpenCode'un ücretsiz kotası dolu.
+
+## Sürüm 0.14.1 (2026-12-17)
+
+- Aşama 88 (kıyasta görülen üç zayıflık) ile yayımlandı. Paketler `mihenk-0.14.1-win32-x64.zip` ve
+  `mihenk-opencode-0.14.1-win32-x64.zip`. `npm test` 364/364.
+- Önceki sürümün (v0.14.0) zip'leri yayın kuralı gereği silindi; notunun başına "indirme dosyaları kaldırıldı" satırı eklendi.
