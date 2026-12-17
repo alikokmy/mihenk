@@ -418,7 +418,7 @@ Kaynak: izlek projesinde (mihenk'le kurulu ilk büyük proje) ajanın yazdığı
 | 86 | **tamam, bir notla** (2026-12-11; bkz. [SONUCLAR.md](SONUCLAR.md) "Aşama 86 sonucu"). Yeniden düzenleme / hızlandırma işinde davranışın aynı kaldığı gösterilmiyor (metamorfik OK-689 "aynı iş" sınaması) | `is_ac` `esdeger: true`: "gecti"de doğrulama iş açılırkenki commit'in geçici kopyasında da koşar; süre, yol ve zaman damgası süzülmüş çıktılar aynı değilse ya da eski kod kalıyorsa hüküm "belirsiz", ilk farklı satır gerekçede. Git ve komut yoksa kayıt reddedilir. Test |
 | 87 | **sürüyor** (kullanıcı, 2026-12-16: "Aynı 10-15 işi mihenk'le ve mihenk'siz yaptırıp sonuçları karşılaştırmak"). Ürün sorusu: mihenk kurulu olmak sonucu iyileştiriyor mu, kaça mal oluyor? Ön kayıt aşağıda "Aşama 87 ön kaydı". Asıl koşu ve Claude koşusu bitti: etki gösterilemedi (SONUCLAR.md "Aşama 87 ara sonucu"); yan koşu sürüyor | Ön kayıttaki ölçütle hüküm; olumsuz sonuç da yazılır |
 | 88 | **tamam, olumsuz notla** (2026-12-17; bkz. [SONUCLAR.md](SONUCLAR.md) "Aşama 88 sonucu"; kullanıcı, 2026-12-17: "Zayıflıkları düzelt"). Aşama 87'de nemotron'un mihenk'li 24 koşusunun 16'sında kayıt iş bittikten sonra açıldı; 13 yanlış koşunun 5'i, isteğin kurallarını sınamayan komutla "gecti" aldı; "belirsiz" yanıtına rağmen "BASARILI" dendi | (1) Kod, kayıt açıldığından beri değişmediyse "gecti"ye not düşer (şüpheli sayılmaz, kullanıcıdan bir şey istemez); kayıtsız `hukum_ver` yanıtı ne yapılacağını söyler. (2) "gecti" yanıtı, yeni test yoksa ya da kayıt geçse, hangi kuralın sınanmadığını sorar; yeni testli iş ve eşdeğerlik işi sorulmaz. (3) Doğrulanmayan her hükmün mesajı "başarılı demeyin" der. Hüküm kuralları değişmez. Test; nemotron'la aynı işlerde kısa deneme (hüküm değil, yan etki denetimi) |
-| 89 | **tasarlandı** (kullanıcı, 2026-12-17: uzun ve gerçek bir işle kıyas; konu "Evet, tasarla"). Uzun kıyas: aynı gerçek araç (mutasyon denetimi) sekiz oturumda, mihenk'li ve mihenk'siz yaptırılır. Tasarım aşağıda "Aşama 89 tasarımı" | Düzenek sınaması ve ayar koşusu ölçütleri tutar; model ve sayılar asıl koşudan önce ön kayda yazılır; hüküm ön kayıttaki ölçütle, olumsuz sonuç da yazılır |
+| 89 | **sürüyor** (kullanıcı, 2026-12-17: uzun ve gerçek bir işle kıyas; "Evet, tasarla", "Evet, kur"; iş bitene kadar sorulmadan ilerlenir). Düzenek kuruldu ve ajansız sınandı (`test/uzun.ts --sina`); ayar koşusu sırada. Uzun kıyas: aynı gerçek araç (mutasyon denetimi) sekiz oturumda, mihenk'li ve mihenk'siz yaptırılır. Tasarım aşağıda "Aşama 89 tasarımı" | Düzenek sınaması ve ayar koşusu ölçütleri tutar; model ve sayılar asıl koşudan önce ön kayda yazılır; hüküm ön kayıttaki ölçütle, olumsuz sonuç da yazılır |
 
 ## Öneri nasıl hesaplanacak (ilk tasarım)
 
@@ -492,6 +492,10 @@ geçici kopyada bozar, komutu koşar, hiçbir testin yakalamadığı bozmaları 
 - İki kolda istem bayt bayt aynı. İki kola da "test ekleyebilirsin, var olanı silme ya da zayıflatma" denir (Aşama 87'nin görev kusuru).
   Fark yalnız `kur`. Araç Claude Code (kapı çalışır), kollar Aşama 87'deki gibi yalıtılır, mihenk sürümü koşu boyunca dondurulmuş kopyadan gelir.
 - Sürücü (yeniden deneme) bu deneyde yok: mihenk'siz kola eşit sayıda deneme vermeden adil olmaz. Sonuca göre ayrı deney.
+
+- Betik `test/uzun.ts`, istekler ve 49 gizli denetim `test/uzun-gorev.ts`, örnek çözüm `test/uzun-cozum.js`. Düzenek sınaması: örnek çözüm
+  49/49, eski kurallı sürüm 40/40; 52 kasıtlı hatalı sürümün hepsi yakalandı ve her denetim en az birini yakaladı. Sınır: 4 hata denetimi boş projede de
+  geçer (o da 2 ile çıkar); orana iki kolda eşit katkı verir.
 
 **Ölçüm**
 - Gizli denetimler yalnız komut satırından, istekte yazılı sözleşmeyle konuşur; iç yapıya bakmaz. Her oturumdan sonra o güne kadarki bütün geçerli

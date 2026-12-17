@@ -36,9 +36,11 @@ interface Kayit {
  * otomatik bellek, claude.ai baglayicilari ve ust klasordeki (mihenk deposunun) AGENTS.md'si yok. mihenk'li kolda yalniz projenin
  * .mcp.json'u ve kancalari eklenir.
  */
-function claudeTanimi(model: string): AjanTanimi {
-  const depo = DEPO.replace(/\\/g, '/');
-  const ayar = JSON.stringify({ claudeMdExcludes: ['CLAUDE.md', 'AGENTS.md'].map((d) => `${depo}/${d}`), autoMemoryEnabled: false });
+export function claudeTanimi(model: string): AjanTanimi {
+  // Depo, baska bir mihenk kopyasinin icindeyse (dondurulmus kopya) ustteki klasorlerin belgeleri de disarida kalir.
+  const ustler: string[] = [];
+  for (let d = DEPO; ; d = dirname(d)) { ustler.push(d.replace(/\\/g, '/').replace(/\/$/, '')); if (dirname(d) === d) break; }
+  const ayar = JSON.stringify({ claudeMdExcludes: ustler.flatMap((u) => ['CLAUDE.md', 'AGENTS.md'].map((b) => `${u}/${b}`)), autoMemoryEnabled: false });
   return {
     ...CLAUDE,
     argumanlar: (istem, kok = '.') => ['-p', istem, '--model', model, '--max-budget-usd', '10', '--output-format', 'stream-json', '--verbose',
