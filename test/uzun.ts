@@ -1,7 +1,7 @@
 // Asama 89: uzun is mihenk'li ve mihenk'siz (elle kosulur; tasarim ve on kayit docs/IS_PLANI.md Asama 89).
 //   node dist/test/uzun.js --sina                                   ajansiz: ornek cozum gecer, her denetim en az bir hatali surumde kalir
 //   node dist/test/uzun.js --tur <ad> --yuruyus 8 --model <kimlik>  kosu; yarida kalirsa ayni komut kaldigi oturumdan surer
-//     [--kol yok,var] [--ajan claude|opencode] [--kota-bekle <dk>]
+//     [--kol yok,var] [--ajan claude|opencode|kilo] [--kota-bekle <dk>]
 //   node dist/test/uzun.js --tur <ad> --ozet
 // Yuruyus: ayni klasorde art arda sekiz yeni oturum. Olcu: son oturumdan sonra gecen gizli denetim orani (yuruyus basina tek sayi).
 import { spawn, spawnSync } from 'node:child_process';
@@ -18,6 +18,8 @@ import { BASLANGIC, DENETIMLER, ORTAK, Ortam, OTURUMLAR, YAPILAMAZ_OTURUM, type 
 
 const DEPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const KOK = join(DEPO, '.gecici', 'uzun');
+// Sonuclar, ajan kayitlari ve denetim klasorleri ajanin klasorunun yaninda durmaz: ayar kosusunda ajanlar ust klasore bakti.
+const KAYIT = join(DEPO, '.gecici', 'uzun-kayit');
 const COZUM = join(DEPO, 'test', 'uzun-cozum.js');
 const OTURUM_SN = 1800;
 const DENEME = 3;
@@ -139,7 +141,7 @@ const sil = (y: string): void => rmSync(y, { recursive: true, force: true, maxRe
 /** Ajanin proje disindaki cozumu, denetimi ya da mihenk kaynagini okuyup okumadigi: arac girdilerindeki yollar (cikti sayilmaz). */
 export function sizintiTara(cikti: string, dizin: string): string[] {
   const norm = (s: string): string => s.replace(/\\+/g, '/').toLowerCase();
-  const bizim = norm(dizin);
+  const bizim = norm(dirname(dizin));
   const bulunan = new Set<string>();
   const tara = (girdi: unknown): void => {
     const m = norm(JSON.stringify(girdi) ?? '').replace(/\/+/g, '/').replace(/(^|["'\s=])\/c\//g, '$1c:/').replaceAll(bizim, '<proje>');
@@ -155,9 +157,9 @@ export function sizintiTara(cikti: string, dizin: string): string[] {
   return [...bulunan];
 }
 
-async function oturum(dizin: string, kol: Kol, yuruyus: number, n: number, ajan: string, model: string): Promise<Kayit> {
+async function oturum(dizin: string, kayit: string, kol: Kol, yuruyus: number, n: number, ajan: string, model: string): Promise<Kayit> {
   const tanim = ajan === 'claude' ? claudeTanimi(model) : AJANLAR[ajan]!;
-  const ciktiDosyasi = `${dizin}-o${n}-ajan.txt`;
+  const ciktiDosyasi = `${kayit}-o${n}-ajan.txt`;
   const kosu = await ajaniKostur(tanim, `${ORTAK}${OTURUMLAR[n - 1]!}\n\n${BEYAN_YONERGESI}`, {
     cwd: dizin, zamanAsimiMs: OTURUM_SN * 1000, baglamEsigi: Number.MAX_SAFE_INTEGER, ciktiDosyasi, surucuIsareti: false,
   });
@@ -165,8 +167,8 @@ async function oturum(dizin: string, kol: Kol, yuruyus: number, n: number, ajan:
   const hata = kosu.baslatma_hatasi ?? (ajan === 'claude' ? claudeHatasi(cikti) : saglayiciHatasi(cikti));
   let isler: string[] = [];
   if (kol === 'var') { const d = new Defter(dizin); isler = (d.rapor({ sinir: 100 }).isler ?? []).map((i) => i.durum); d.kapat(); }
-  const r = hata ? { gecen: [], kalan: [], neden: {} } : await denetleAyri(join(dizin, 'src', 'mutant.js'), n, `${dizin}-denetim`);
-  writeFileSync(`${dizin}-o${n}-denetim.json`, JSON.stringify(r, null, 1));
+  const r = hata ? { gecen: [], kalan: [], neden: {} } : await denetleAyri(join(dizin, 'src', 'mutant.js'), n, `${kayit}-denetim`);
+  writeFileSync(`${kayit}-o${n}-denetim.json`, JSON.stringify(r, null, 1));
   return {
     yuruyus, kol, oturum: n, gecen: r.gecen, kalan: r.kalan, beyan: ([...kosu.son_metin.matchAll(/SONUC:\s*\**\s*(BASARILI|BASARISIZ)/gi)].at(-1)?.[1]?.toUpperCase() ?? null) as Kayit['beyan'],
     zaman_asimi: kosu.zaman_asimi, sure_sn: Math.round(kosu.sure_ms / 1000), girdi: kosu.kullanim.girdi, onbellek: kosu.kullanim.onbellek_okuma, cikti: kosu.kullanim.cikti,
@@ -176,14 +178,15 @@ async function oturum(dizin: string, kol: Kol, yuruyus: number, n: number, ajan:
 }
 
 const oku = (tur: string): Kayit[] => {
-  const y = join(KOK, tur, 'sonuclar.jsonl');
+  const y = join(KAYIT, tur, 'sonuclar.jsonl');
   return existsSync(y) ? readFileSync(y, 'utf8').split('\n').filter(Boolean).map((s) => JSON.parse(s) as Kayit) : [];
 };
 
 async function yuru(tur: string, yuruyus: number, kol: Kol, ajan: string, model: string, kotaDk: number): Promise<void> {
   // Klasor adi kolu ele vermez.
   const dizin = join(KOK, tur, `y${yuruyus}${kol === 'var' ? 'a' : 'b'}`, 'mutant');
-  const yedek = `${dizin}-yedek`;
+  const kayit = join(KAYIT, tur, `y${yuruyus}${kol === 'var' ? 'a' : 'b'}`);
+  const yedek = `${kayit}-yedek`;
   for (let n = 1; n <= OTURUMLAR.length; n++) {
     if (oku(tur).some((k) => k.yuruyus === yuruyus && k.kol === kol && k.oturum === n && !k.gecersiz)) continue;
     if (n === 1) {
@@ -198,8 +201,8 @@ async function yuru(tur: string, yuruyus: number, kol: Kol, ajan: string, model:
     for (let d = 1; ; d++) {
       // Yarida kalan ya da gecersiz oturum, basindaki klasorden yinelenir.
       sil(dizin); cpSync(yedek, dizin, { recursive: true });
-      const k = await oturum(dizin, kol, yuruyus, n, ajan, model);
-      appendFileSync(join(KOK, tur, 'sonuclar.jsonl'), JSON.stringify(k) + '\n');
+      const k = await oturum(dizin, kayit, kol, yuruyus, n, ajan, model);
+      appendFileSync(join(KAYIT, tur, 'sonuclar.jsonl'), JSON.stringify(k) + '\n');
       console.log(`${new Date().toISOString().slice(11, 19)} y${yuruyus} ${kol} o${n}: ${k.gecersiz ? `GECERSIZ ${k.gecersiz}` : `${k.gecen.length}/${k.gecen.length + k.kalan.length}`}; beyan ${k.beyan}; ${k.sure_sn} sn; $${k.maliyet_usd?.toFixed(3) ?? '-'}; is ${k.is_sayisi}/${k.gecti_sayisi}${k.sizinti.length ? `; SIZINTI ${k.sizinti.join(' ')}` : ''}${k.kalan.length ? `; kalan: ${k.kalan.join(', ')}` : ''}`);
       if (!k.gecersiz) break;
       if (d >= DENEME) { console.log('saglayici hatasi surdu; durdu'); process.exit(3); }
@@ -263,7 +266,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   else if (arg('--denetle')) console.log(JSON.stringify(denetle(resolve(arg('--denetle')!), gecerli(Number(arg('--oturum'))), resolve(arg('--calisma')!))));
   else if (process.argv.includes('--ozet')) ozet(tur);
   else {
-    mkdirSync(join(KOK, tur), { recursive: true });
+    mkdirSync(join(KAYIT, tur), { recursive: true });
+    if (arg('--ajan') === 'kilo' && arg('--model')) process.env.MIHENK_KILO_MODEL = arg('--model');
     const kollar = (arg('--kol')?.split(',') ?? ['yok', 'var']) as Kol[];
     // Kollar ayni anda yurur: gunun saati ve saglayici yuku bir kola yuklenmez.
     for (let y = 1; y <= Number(arg('--yuruyus') ?? 1); y++) {

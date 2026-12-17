@@ -109,7 +109,7 @@ export class Ortam {
     const env: NodeJS.ProcessEnv = { ...process.env, TEMP: this.gecici, TMP: this.gecici, TMPDIR: this.gecici };
     delete env.NODE_TEST_CONTEXT;
     const t = Date.now();
-    const r = spawnSync(process.execPath, [this.mutantJs, ...a], { cwd: this.kok, env, encoding: 'utf8', timeout: 90_000, windowsHide: true });
+    const r = spawnSync(process.execPath, [this.mutantJs, ...a], { cwd: this.kok, env, encoding: 'utf8', timeout: 90_000, maxBuffer: 1 << 28, windowsHide: true });
     return { kod: r.status, out: r.stdout ?? '', err: r.stderr ?? '', sure_ms: Date.now() - t };
   }
   /** Tek dosyada uretim (oturum 1 arayuzu). */
