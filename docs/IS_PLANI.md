@@ -451,3 +451,16 @@ Yanlışlama: gerçek kullanımda öneriye uyulan işlerin doğrulanmış başar
   "gösterilemedi", "etki yok" demek değildir. Süre ve token ayrıca yazılır. Sağlayıcı hatası olan koşu geçersizdir, yinelenir.
 - **Bilinen sınırlar:** küçük yapay işler; bir araç; aynı işin iki tekrarı bağımsız değil (iş bazında tablo da yazılır). Duman
   koşusunda mihenk'li ajan çelişkili testleri "çağıran test hangisi" diye bakan kodla geçirdi ve "gecti" aldı; bu koşu sayılmaz.
+
+### Ek ön kayıt: Claude modelleri (2026-12-17, kullanıcı: "testi opus 5.5 sonnet 5.5 ve haiku 5.5 ile de yapalım")
+
+- **Yazıldığı an:** asıl koşu (nemotron) bitmiş ve görülmüştü: doğru sonuç mihenk'siz 13/24, mihenk'li 11/24, p = 0,625. Claude
+  modellerinden yalnız duman koşusu vardı (`aralik`, `celiski`; üç modelde de iki kol doğru); o koşular sonuca girmez.
+- **Düzenek:** aynı 12 iş, aynı istem, aynı gizli testler; araç Claude Code başsız kip (`--ajan claude --model claude-haiku-5-5`,
+  `claude-sonnet-5-5`, `claude-opus-5-5`; çaba düzeyi aracın varsayılanı). Model başına 12 iş x 2 tekrar = 24 çift, toplam 72 çift.
+  İki kolda da kabuk izinli; kullanıcı ayarı, otomatik bellek, claude.ai bağlayıcıları ve mihenk deposunun kendi AGENTS.md'si kapalı.
+- **Hüküm:** asıl ölçü doğru sonuç, ikinci ölçü yanlış başarı; üç model birlikte (72 çift), çiftli kesin işaret sınaması, p < 0,05 ise
+  "etki var" (yönüyle), değilse "bu deneyde etki gösterilemedi". Model başına tablo yalnız betimleyicidir, ayrı hüküm verilmez.
+  Süre, token ve liste fiyatı iki kol için yazılır.
+- **Beklenti:** güçlü modeller bu işlerde tavana yakın çıkabilir; o durumda deney yarar gösteremez, yalnız zarar ve maliyeti ölçer.
+- **İkiye bölme:** nemotron sonucuyla birleştirilmez (araç ve izinler farklı); iki deney ayrı yazılır.
