@@ -185,7 +185,8 @@ export function sunucuKur(defter: Defter, kodDizini = dirname(fileURLToPath(impo
           ...(b.kosuldu ? { baslangic_dogrulamasi: b.gecti ? 'GECTI (is baslamadan): bu komut yapacaginiz degisikligi olcmuyor olabilir; daha iyi bir dogrulama icin isi kaldi diye kapatip yeni kayit acin' : 'kaldi (beklenen)' } : {}),
           ...(etiket && !g.etiket ? { etiket } : {}),
           ...(kuyrukUyarisi ? { kuyruk_uyarisi: kuyrukUyarisi } : {}),
-          mesaj: `Kayit acildi. Is bitince hukum_ver(is_id=${is.id}) cagirin; dogrulamayi sunucu kosar.`,
+          mesaj: `Kayit acildi. Is bitince hukum_ver(is_id=${is.id}) cagirin; dogrulamayi sunucu kosar.` +
+            (is.baslangic_kod ? ' Kod bu kayittan once degismis: hukumden once istekteki her kurali sinayan bir test oldugunu denetleyin, eksigi ekleyin.' : ''),
         };
       }),
   );

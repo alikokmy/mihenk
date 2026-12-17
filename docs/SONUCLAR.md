@@ -2111,3 +2111,18 @@ ile uyumlu. Uçtan uca: komutlu ve komutsuz (önce test) iş 2/2 geçti, 123 sn;
 - **Betik düzeltmesi:** zaman aşımına uğrayan koşu ön kayda göre yanlış sayılmalıydı, betik saymıyordu (`csv` 1, mihenk'siz: 13 değil 12).
   Düzeltme özette bütün turlara uygulanır; Claude koşularında zaman aşımı yok.
 - **Sınırlar:** küçük, tek oturumluk yapay işler. mihenk'in hedefi olan uzun, çok oturumlu iş ve sürücüyle yeniden deneme ölçülmedi.
+
+## Aşama 88 sonucu: kıyasta görülen üç zayıflık (2026-12-17)
+
+- **Geç kayıt:** `is_ac` sırasında kod zaten değişmişse özeti saklanır (`baslangic_kod`); "gecti"de kod aynıysa `kayit_notu` düşer
+  (rapor: "kayıt, iş yapıldıktan sonra açılmış"). Şüpheli sayılmaz, pencerede onay beklemez. Kayıtsız `hukum_ver` yanıtı yolu söyler.
+- **Kapsam sorusu:** "gecti" yanıtı, kod değişmiş ama yeni test yoksa ya da kayıt geçse, istekteki hangi kuralın sınanmadığını sorar.
+  Test ekleyen iş, eşdeğerlik işi ve yalnız belge işi sorulmaz. Hüküm kuralı değişmedi: soru işi durdurmaz.
+- **Doğrulanmayan iş:** açık kalan, "kaldi" ve "belirsiz" yanıtları "son yanıtınızda BASARILI / bitti demeyin" der; skill de yazar.
+- Kanıt: `test/bekci.test.ts` (iki yeni test; notun ve sorunun çıktığı ve çıkmadığı haller). `npm test` 364/364.
+- **Kısa deneme (hüküm değil; yalnız mihenk'li kol, tek tekrar):** Haiku 6/6 doğru, ortalama 39 sn; soru 4 işte soruldu, birinde
+  (`arguman`) ajan test ekleyip yeni kayıtla doğruladı. Ücretsiz Kilo (nemotron-3-ultra / 3.5-super-vl) 5/7 doğru; `celiski`de ajan "BASARISIZ" dedi.
+- **Olumsuz not:** zayıf modelde soru üç işte soruldu, üçünde de yok sayıldı; biri (`onbellek`) yine yanlış "gecti" ile bitti. İki işte
+  ajan mihenk'i hiç çağırmadı. Mesaj yetmiyor; daha güçlü seçenek ilk "gecti"yi soru yanıtlanana kadar bekletmek, ama her işe bir tur ekler.
+  Uzun kıyasta yarar görülürse denenir.
+- Nemotron 3.5 lightning ile deneme yapılamadı: OpenCode'un ücretsiz kotası dolu.

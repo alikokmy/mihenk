@@ -244,6 +244,7 @@ export const METINLER = {
   r_kisit_satir: { tr: '[kısıt ekler] iş {id}: {konu} → {secilen}', en: '[adds constraint] job {id}: {konu} → {secilen}' },
   p_kalici_ek: { tr: ' (kalıcı; kalkar: {kosul})', en: ' (permanent; lifted when: {kosul})' },
   p_budama_ek: { tr: ' (30 günden eski: kalkma koşulu gerçekleşmiş olabilir, gözden geçirin)', en: ' (older than 30 days: its lift condition may have been met, review it)' },
+  r_kayit_notu: { tr: 'Not: kayıt, iş yapıldıktan sonra açılmış.', en: 'Note: the record was opened after the work was done.' },
   r_bilgi_notu: { tr: 'Bilgi denetimi: {not}', en: 'Information check: {not}' },
   d_mcp_baglanti: { tr: 'Son {oturum} surucu oturumunun {gec} tanesinde yapay zeka araci deftere gec baglandi ({baglanmayan} tanesinde hic baglanmadi). Olcum: ilk turda defter araclari eksik kalmis olabilir.', en: 'In {gec} of the last {oturum} driver sessions the AI tool connected to the ledger late ({baglanmayan} never connected). Measurement: the ledger tools may have been missing in the first turn.' },
   o_karsilastirilamadi: { tr: 'maliyeti bilinmedigi icin maliyetle karsilastirilamadi: {liste}', en: 'could not be compared on cost because the cost is unknown: {liste}' },

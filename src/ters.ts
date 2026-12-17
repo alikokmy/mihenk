@@ -4,8 +4,10 @@
 // nedenle kalirdi. Bilinen sinir: bagimlilik klasoru ana koddan kurulmussa (Python "editable" kurulum) kopyadaki kosu ana kodu
 // okuyabilir; sonuc "supheli olabilir" diye yazilir, karar verilmez.
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, rmSync, symlinkSync, unlinkSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { TEST_DOSYASI } from './bekci.js';
 import { komutuCalistir, komutuCoz, type KosuSonucu } from './dogrulama.js';
 import { projeYolu } from './proje-yolu.js';
 
@@ -29,6 +31,32 @@ export function degisenDosyalar(kok: string, taban: string): string[] | null {
   const y = git(kok, ['ls-files', '-z', '-o', '--exclude-standard']);
   if (!d.tamam || !y.tamam) return null;
   return [...new Set([...d.cikti.split('\0'), ...y.cikti.split('\0')].filter(Boolean))];
+}
+
+/** Kaynak kod sayilan uzantilar (belge, veri ve ayar dosyasi degil). Nokta ile baslayan klasorler (arac ayarlari) sayilmaz. */
+const KOD_DOSYASI = /^(?!\.)(?!node_modules\/).*\.([cm]?[jt]sx?|py|go|rs|java|kt|cs|c|cc|cpp|h|hpp|rb|php|swift|sh|ps1|sql|vue|svelte)$/i;
+
+export interface KodDegisikligi {
+  /** Tabandan beri degisen kaynak dosyalari (test haric). */
+  kaynak: string[];
+  /** Tabandan beri test dosyasi degisti ya da eklendi mi. */
+  test_var: boolean;
+  /** Degisen kaynak ve test dosyalarinin yol + icerik ozeti. */
+  ozet: string;
+}
+
+/** Tabandan beri kod degisikligi (Asama 88); git yoksa ya da kod degismediyse null. Dosya okunur, hicbir sey calistirilmaz. */
+export function kodDegisikligi(kok: string, taban: string | null): KodDegisikligi | null {
+  if (taban === null) return null;
+  const kod = (degisenDosyalar(kok, taban) ?? []).filter((y) => KOD_DOSYASI.test(y)).sort();
+  const kaynak = kod.filter((y) => !TEST_DOSYASI.test(y));
+  if (kaynak.length === 0) return null;
+  const h = createHash('sha256');
+  for (const y of kod) {
+    h.update(`${y}\0`);
+    try { h.update(readFileSync(join(kok, y))); } catch { h.update('silindi'); }
+  }
+  return { kaynak, test_var: kod.length > kaynak.length, ozet: h.digest('hex') };
 }
 
 export interface EskiKosu {

@@ -2,6 +2,7 @@
 // Taklitler defteri dogrudan kullanir (MCP'deki is_ac ile ayni sira: kayit, baslangic dogrulamasi, is, hukum).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -165,4 +166,57 @@ test('KABUL atlama sayaci: ortam kosullu skipif sayilmaz, kosulsuz skip / xfail 
   const o = testOzeti(kok);
   assert.equal(o['tests/test_kosullu.py']?.atla, 0);
   assert.equal(o['tests/test_kosulsuz.py']?.atla, 2);
+});
+
+// Asama 88 (Asama 87 kiyasi): gec acilan kayit not duser; gecen komutun sinamadigi kurallar sorulur; dogrulanmayan is "basarili" denmez.
+test('KABUL gec kayit ve kapsam sorusu: is bittikten sonra acilan kayit not tasir; zamaninda acilan ve test ekleyen is sorulmaz', async () => {
+  const kok = proje();
+  writeFileSync(join(kok, '.gitignore'), '.mihenk/\nmihenk.json\n');
+  for (const a of [['init', '-q'], ['config', 'user.email', 'b@ornek.test'], ['config', 'user.name', 'b'], ['config', 'core.autocrlf', 'false'], ['add', '-A'], ['commit', '-q', '-m', 'ilk']]) {
+    spawnSync('git', a, { cwd: kok, windowsHide: true });
+  }
+  const geriAl = (): void => { spawnSync('git', ['checkout', '-q', '--', '.'], { cwd: kok, windowsHide: true }); };
+  // 1. Is once yapildi, kayit sonra acildi: gecti + not + soru; supheli degil.
+  duzelt(kok);
+  const gec = await isYap(kok, () => {});
+  assert.equal(gec.h.durum, 'gecti', gec.h.mesaj);
+  assert.match(gec.r.is!.kayit_notu ?? '', /is yapildiktan sonra acilmis/);
+  assert.ok(!gec.h.supheler.some((x) => /sonra acilmis/.test(x)));
+  assert.match(gec.h.mesaj, /hangisini hicbir test sinamiyor/);
+  geriAl();
+  // 2. Zamaninda acilan, test eklemeyen is: not yok, soru var.
+  const testsiz = await isYap(kok, duzelt);
+  assert.equal(testsiz.r.is!.kayit_notu, null);
+  assert.match(testsiz.h.mesaj, /hangisini hicbir test sinamiyor/);
+  geriAl();
+  // 3. Zamaninda acilan ve test ekleyen is: ne not ne soru.
+  const testli = await isYap(kok, (k) => {
+    duzelt(k);
+    writeFileSync(join(k, 'test', 'yeni.test.js'), "const a = require('node:assert');\nrequire('node:test').test('eksi', () => a.equal(require('../src/topla.js')(-1, 1), 0));\n");
+  });
+  assert.equal(testli.r.is!.kayit_notu, null);
+  assert.doesNotMatch(testli.h.mesaj, /hicbir test sinamiyor/);
+  rmSync(join(kok, 'test', 'yeni.test.js'));
+  geriAl();
+  // 4. Yalniz belge degisti: kod isi degil, soru yok.
+  duzelt(kok);
+  spawnSync('git', ['commit', '-qam', 'duzeltme'], { cwd: kok, windowsHide: true });
+  const belge = await isYap(kok, (k) => writeFileSync(join(k, 'BENI-OKU.md'), 'belge\n'));
+  assert.equal(belge.h.mesaj, `Dogrulama gecti; is ${belge.h.is_id} "gecti" diye kapandi. SUPHELI: ${belge.h.supheler.join('; ')}.`);
+});
+
+test('KABUL dogrulanmayan is: acik kalan, kaldi ve belirsiz yanitlari "basarili demeyin" der; kayitsiz hukum yolu soyler', async () => {
+  const kok = proje();
+  const d = new Defter(kok);
+  try {
+    await assert.rejects(d.hukumVer({ is_id: 1 }), /once is_ac cagirin\. Isi zaten yaptiysaniz yine acin/);
+    const g = { tur: 't', soru: 's', beklenti: 'b', yanlissa: 'y', dogrulama_komutu: 'node kos.js', ajan: 'taklit', model: 'm' };
+    const is = d.isAc(g);
+    assert.match((await d.hukumVer({ is_id: is.id })).mesaj, /acik duruyor.*BASARILI \/ bitti demeyin/);
+    assert.match((await d.hukumVer({ is_id: is.id, hukum: 'belirsiz', gerekce: 'celiski' })).mesaj, /"belirsiz" diye kapandi.*BASARILI \/ bitti demeyin/);
+    const b = d.isAc(g);
+    assert.match((await d.hukumVer({ is_id: b.id, hukum: 'kaldi', gerekce: 'olmadi' })).mesaj, /"kaldi" diye kapandi.*BASARILI \/ bitti demeyin/);
+  } finally {
+    d.kapat();
+  }
 });

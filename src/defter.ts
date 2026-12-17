@@ -9,7 +9,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { atlananTestSayisi, gectiMi, ilkHataSatiri, komutuCalistir, komutuCoz, utf8Mi, VARSAYILAN_IZINLI } from './dogrulama.js';
 import type { SampiyonDegisimi, SampiyonKaydi } from './sampiyon.js';
 import { kurcalamaFarki, TEST_DOSYASI, testOzeti, type TestDosyasi } from './bekci.js';
-import { degisenDosyalar, esdegerlikFarki, eskiKoddaKos, suAnkiCommit } from './ters.js';
+import { degisenDosyalar, esdegerlikFarki, eskiKoddaKos, suAnkiCommit, kodDegisikligi } from './ters.js';
 import { fotografCek, fotograflariBuda, geriAlinanIsler, nesneOku } from './geri.js';
 import { ayarlariOku as ozellikleriOku } from './ayar.js';
 import { projeYolu } from './proje-yolu.js';
@@ -180,6 +180,10 @@ export interface IsKaydi {
   bitis: string | null;
   deneme_sayisi: number;
   gerekce: string | null;
+  /** Is acilirken kod zaten degismisse o degisikligin ozeti (Asama 88); kapanista ayniysa is kayittan once yapilmistir. */
+  baslangic_kod?: string | null;
+  /** Kayit is yapildiktan sonra acildiysa kapanista dusulen not (Asama 88); supheli sayilmaz, kullanicidan bir sey istemez. */
+  kayit_notu?: string | null;
   /** Acilistaki test dosyalari ozeti (JSON; bekci kapaliysa null). Rapora girmez. */
   testler_ozeti?: string | null;
   /** Is acilirkenki commit (Asama 85): eski kodda kosunun tabani. */
@@ -494,9 +498,17 @@ function dolu(ad: string, deger: unknown, enUzun: number): string {
   return d;
 }
 
+/** Asama 88 metinleri: ajanin hukumden sonra okudugu tek yer donen mesajdir; ne yapacagini orada soyler. */
+export const BASARILI_DEGIL = 'Bu is dogrulanmadi: son yanitinizda BASARILI / bitti demeyin; neyin kaldigini yazin.';
+export const GEC_KAYIT_NOTU = 'kayit is yapildiktan sonra acilmis: kod, kayit acildigindan beri degismedi';
+const GEC_KAYIT_YOLU = 'Isi zaten yaptiysaniz yine acin: beklenti alanina istekteki kurallari tek tek yazin, dogrulama_komutu onlari sinayan testleri kossun (eksik testi once ekleyin).';
+export const kapsamSorusuMetni = (komut: string): string =>
+  `Bu hukum yalniz "${komut}" ciktisini kanitlar. Bitti demeden once istekteki kurallari tek tek sayin (sinir durumlari ve dolayli kullanimlar dahil): ` +
+  'hangisini hicbir test sinamiyor? Varsa testini ekleyin, kalirsa duzeltin ve yeni kayitla dogrulayin.';
+
 /** Rapora ve dokume giden hali: buyuk test ozeti cikar, supheler diziye cevrilir. */
 function disaAcik(is: IsKaydi): Omit<IsKaydi, 'testler_ozeti' | 'supheler'> & { supheler: string[] } {
-  const { testler_ozeti: _ozet, supheler, ...geri } = is;
+  const { testler_ozeti: _ozet, baslangic_kod: _kod, supheler, ...geri } = is;
   return { ...geri, supheler: supheler ? (JSON.parse(supheler) as string[]) : [] };
 }
 
@@ -561,7 +573,7 @@ export class Defter {
     }
     this.db.exec("UPDATE kararlar SET kisit_turu = 'gecici' WHERE kisit_ekler = 1 AND kisit_turu IS NULL");
     const sutunlar = this.db.prepare('PRAGMA table_info(isler)').all() as Array<{ name: string }>;
-    for (const [ad, tur] of [['etiket', 'TEXT'], ['testler_ozeti', 'TEXT'], ['baslangic_dogrulama', 'INTEGER'], ['supheler', 'TEXT'], ['zorluk', 'TEXT'], ['aile', 'TEXT'], ['bolme_plani', 'TEXT'], ['vites', 'TEXT'], ['bilgi_komutu', 'TEXT'], ['bilgi_notu', 'TEXT'], ['mihenk_surumu', 'TEXT'], ['hukum_yapisi', 'INTEGER'], ['ust_is', 'INTEGER'], ['agac', 'TEXT'], ['baslangic_head', 'TEXT'], ['esdeger', 'INTEGER']] as const) {
+    for (const [ad, tur] of [['etiket', 'TEXT'], ['testler_ozeti', 'TEXT'], ['baslangic_dogrulama', 'INTEGER'], ['supheler', 'TEXT'], ['zorluk', 'TEXT'], ['aile', 'TEXT'], ['bolme_plani', 'TEXT'], ['vites', 'TEXT'], ['bilgi_komutu', 'TEXT'], ['bilgi_notu', 'TEXT'], ['mihenk_surumu', 'TEXT'], ['hukum_yapisi', 'INTEGER'], ['ust_is', 'INTEGER'], ['agac', 'TEXT'], ['baslangic_head', 'TEXT'], ['esdeger', 'INTEGER'], ['baslangic_kod', 'TEXT'], ['kayit_notu', 'TEXT']] as const) {
       if (sutunlar.some((s) => s.name === ad)) continue;
       try {
         this.db.exec(`ALTER TABLE isler ADD COLUMN ${ad} ${tur}`);
@@ -649,7 +661,8 @@ export class Defter {
         .run(tur, soru, beklenti, yanlissa, komut, zamanAsimi, ajan, model, g.istemci ?? null, etiket, zorluk, aile, bolmePlani, vites, bilgiKomutu, new Date().toISOString(),
           this.ozellikler.bekci_test_kurcalama === false ? null : JSON.stringify(testOzeti(this.kok)), MIHENK_SURUMU, HUKUM_YAPISI, ustIs);
       // Eski kodda kosunun tabani (Asama 85): is acilirkenki commit; ajan sonradan commit'lese de degisiklik bununla ayrilir.
-      this.db.prepare('UPDATE isler SET baslangic_head = ?, esdeger = ? WHERE id = ?').run(basCommit, g.esdeger === true ? 1 : null, Number(sonuc.lastInsertRowid));
+      this.db.prepare('UPDATE isler SET baslangic_head = ?, esdeger = ?, baslangic_kod = ? WHERE id = ?')
+        .run(basCommit, g.esdeger === true ? 1 : null, kodDegisikligi(this.kok, basCommit)?.ozet ?? null, Number(sonuc.lastInsertRowid));
       const is = this.isGetir(Number(sonuc.lastInsertRowid));
       this.fotograf(is.id, 'bas');
       this.dokumYaz();
@@ -813,7 +826,7 @@ export class Defter {
           is_id: is.id, durum: son.durum, kapandi: son.durum !== 'acik', istenen, deneme_sayisi: son.deneme_sayisi,
           dogrulama: { komut: is.dogrulama_komutu, gecti: false, cikis_kodu: null, zaman_asimi: false, sure_ms: 0, cikti_ozeti: '', cikti_dosyasi: '' },
           supheler: [],
-          mesaj: kosusuz ? `Is ${is.id} "${istenen}" diye kapandi; dogrulama kosulmadi (kos: false).` : `Kesif isi ${is.id} "${istenen}" diye kapandi (hukum iddiasi yok).`,
+          mesaj: kosusuz ? `Is ${is.id} "${istenen}" diye kapandi; dogrulama kosulmadi (kos: false). ${BASARILI_DEGIL}` : `Kesif isi ${is.id} "${istenen}" diye kapandi (hukum iddiasi yok).`,
         };
       }
 
@@ -939,6 +952,13 @@ ${ham}`;
       // Kapanistaki kodun ozeti (Asama 79): kapi, icerigi ayni kalan yeniden yazimi bununla taniyip yeni kanit istemez.
       const kapanisAgaci = yeniDurum === 'gecti' ? agacOzeti(this.kok) : null;
 
+      // Gec acilan kayit ve sinanmayan istek (Asama 88; Asama 87 kiyasi): ikisi de hukmu degistirmez. Gec kayit deftere not duser;
+      // ajana, gecen komutun istekteki hangi kurallari sinamadigi sorulur (yeni test yoksa ya da kayit gecse).
+      const kod = yeniDurum === 'gecti' ? kodDegisikligi(this.kok, is.baslangic_head ?? null) : null;
+      const gecKayit = kod !== null && is.baslangic_kod != null && is.baslangic_kod === kod.ozet;
+      const kayitNotu = gecKayit ? GEC_KAYIT_NOTU : null;
+      const kapsamSorusu = kod !== null && is.esdeger !== 1 && (gecKayit || !kod.test_var);
+
       const simdi = new Date().toISOString();
       this.db.exec('BEGIN IMMEDIATE');
       try {
@@ -960,8 +980,8 @@ ${ham}`;
         this.db.prepare('UPDATE isler SET deneme_sayisi = deneme_sayisi + 1 WHERE id = ?').run(is.id);
         if (yeniDurum !== 'acik') {
           this.db
-            .prepare('UPDATE isler SET durum = ?, bitis = ?, gerekce = ?, supheler = ?, bilgi_notu = ?, agac = ? WHERE id = ?')
-            .run(yeniDurum, simdi, kapanisGerekcesi === '' ? null : kapanisGerekcesi, supheler.length > 0 ? JSON.stringify(supheler) : null, bilgiNotu, kapanisAgaci, is.id);
+            .prepare('UPDATE isler SET durum = ?, bitis = ?, gerekce = ?, supheler = ?, bilgi_notu = ?, agac = ?, kayit_notu = ? WHERE id = ?')
+            .run(yeniDurum, simdi, kapanisGerekcesi === '' ? null : kapanisGerekcesi, supheler.length > 0 ? JSON.stringify(supheler) : null, bilgiNotu, kapanisAgaci, kayitNotu, is.id);
         }
         this.db.exec('COMMIT');
       } catch (e) {
@@ -981,14 +1001,15 @@ ${ham}`;
       const son = this.isGetir(is.id);
       const mesaj =
         yeniDurum === 'gecti'
-          ? `Dogrulama gecti; is ${is.id} "gecti" diye kapandi.` + (supheler.length > 0 ? ` SUPHELI: ${supheler.join('; ')}.` : '')
+          ? `Dogrulama gecti; is ${is.id} "gecti" diye kapandi.` + (supheler.length > 0 ? ` SUPHELI: ${supheler.join('; ')}.` : '') +
+            (kayitNotu ? ` NOT: ${kayitNotu}.` : '') + (kapsamSorusu ? ` ${kapsamSorusuMetni(is.dogrulama_komutu)}` : '')
           : tekrar && !tekrar.gecti
-            ? `Is ${is.id} "belirsiz" diye kapandi: ${kapanisGerekcesi}`
+            ? `Is ${is.id} "belirsiz" diye kapandi: ${kapanisGerekcesi} ${BASARILI_DEGIL}`
           : yeniDurum === 'acik'
             ? `DOGRULAMA KALDI; is ${is.id} kapanmadi, acik duruyor (deneme ${son.deneme_sayisi}). Isi duzeltip hukum_ver'i yeniden cagirin; ` +
-              'vazgeciyorsaniz hukum "kaldi" ve gerekce ile kapatin.'
+              `vazgeciyorsaniz hukum "kaldi" ve gerekce ile kapatin. ${BASARILI_DEGIL}`
             : `Is ${is.id} "${yeniDurum}" diye kapandi (dogrulama ${gecti ? 'gecti' : 'kaldi'})` +
-              (yeniDurum === 'belirsiz' && istenen === 'gecti' && kapanisGerekcesi ? `: ${kapanisGerekcesi}` : '.');
+              (yeniDurum === 'belirsiz' && istenen === 'gecti' && kapanisGerekcesi ? `: ${kapanisGerekcesi}` : '.') + ` ${BASARILI_DEGIL}`;
       return {
         is_id: is.id,
         durum: son.durum,
@@ -1053,7 +1074,7 @@ ${ham}`;
   private isGetir(id: number): IsKaydi {
     if (!Number.isInteger(id)) throw new Ret('KAYIT_YOK', `is_id tam sayi olmalidir; once is_ac ile kayit acin.`);
     const is = this.db.prepare('SELECT * FROM isler WHERE id = ?').get(id) as unknown as IsKaydi | undefined;
-    if (!is) throw new Ret('KAYIT_YOK', `is ${id} defterde yok. Kayit acilmadan is baslamaz: once is_ac cagirin.`);
+    if (!is) throw new Ret('KAYIT_YOK', `is ${id} defterde yok. Kayit acilmadan is baslamaz: once is_ac cagirin. ${GEC_KAYIT_YOLU}`);
     return is;
   }
 
