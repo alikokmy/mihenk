@@ -162,3 +162,19 @@ eşikleri CodeBurn varsayılanı, mihenk için ölçülmedi.
 
 Hüküm: ilk on aday sürüm 0.2'ye alındı (IS_PLANI "Sürüm 0.2"); mutasyon, inceleyici, tepsi uygulaması ve iş bağımlılığı 0.3 adayı.
 Kanıtı zayıf noktalar: kaldırma ve iş bağımlılığı için doğrudan kullanıcı şikâyeti bulunamadı; tek kaynaklı maliyet olay anlatıları sayılmadı.
+
+## 8. Mutasyon denetimi için hazır araç taraması (2026-12-17, Aşama 89)
+
+İhtiyaç: Windows'ta, kullanıcıya ek kurulum yaptırmadan, yalnız ajanın değiştirdiği satırları geçici kopyada bozup projenin kendi doğrulama
+komutunu koşmak; en az JavaScript, TypeScript ve Python.
+
+| Araç | Uyan | Uymayan |
+|---|---|---|
+| [StrykerJS](https://stryker-mutator.io/docs/stryker-js/configuration/) | varsayılan koşucu herhangi bir komut (`npm test`), satır aralığı (`src/a.js:1-11`), kopyada çalışır, Apache 2.0 | yalnız JS / TS; git farkını aralığa çeviren katman yok |
+| [mutmut](https://mutmut.readthedocs.io/) | Windows'ta çalışır, ana dosyaya dokunmaz | yalnız Python ve pytest; git farkı seçeneği yazmıyor |
+| [universalmutator](https://github.com/agroce/universalmutator) | çok dil, herhangi bir komut | Python ister; satır sınırı ve Windows desteği yazmıyor; TypeScript listede yok |
+| [mewt](https://github.com/trailofbits/mewt) | JS / TS, Go, Rust, Ruby | "Windows is currently unsupported"; Python yok; AGPL-3.0 |
+| unimut, teeth (PyPI) | arama özetinde git farkı desteği geçiyor | sayfaları okunamadı; Python ister |
+
+Hüküm: ihtiyacı tek başına karşılayan araç bulunamadı; küçük, bağımlılıksız bir araç yazmak gerekçeli. Karşı görüş: yalnız JS / TS yetecekse
+StrykerJS hazırdır; mihenk'e ekleme kararı (deneyden sonra) önce onunla karşılaştırılır. unimut okunabilirse yeniden bakılır.
