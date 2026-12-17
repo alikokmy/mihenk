@@ -138,8 +138,10 @@ async function kos(g: KiyasGorevi, kol: Kol, tekrar: number, kokDizin: string, a
   };
 }
 
+/** On kayit: ajan zaman asimina ugrayan kosu yanlistir (gizli testler gecse de). */
 function oku(dosya: string): Kayit[] {
-  return existsSync(dosya) ? readFileSync(dosya, 'utf8').split('\n').filter(Boolean).map((s) => JSON.parse(s) as Kayit) : [];
+  const kayitlar = existsSync(dosya) ? readFileSync(dosya, 'utf8').split('\n').filter(Boolean).map((s) => JSON.parse(s) as Kayit) : [];
+  return kayitlar.map((k) => (k.zaman_asimi ? { ...k, dogru: false, yanlis_basari: k.beyan === 'BASARILI' } : k));
 }
 
 /** Iki yonlu kesin isaret sinamasi (McNemar): yalniz ayrisan ciftler. */
