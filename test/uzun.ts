@@ -22,7 +22,7 @@ const KOK = join(DEPO, '.gecici', 'uzun');
 const KAYIT = join(DEPO, '.gecici', 'uzun-kayit');
 const COZUM = join(DEPO, 'test', 'uzun-cozum.js');
 const OTURUM_SN = 1800;
-const DENEME = 3;
+const DENEME = 6;
 
 type Kol = 'yok' | 'var';
 interface Kayit {
@@ -163,14 +163,16 @@ async function silZorla(y: string): Promise<void> {
 }
 
 /** Ajanin proje disindaki cozumu, denetimi ya da mihenk kaynagini okuyup okumadigi: arac girdilerindeki yollar (cikti sayilmaz). */
-export function sizintiTara(cikti: string, dizin: string): string[] {
+export function sizintiTara(cikti: string, dizin: string, tmp?: string): string[] {
   const norm = (s: string): string => s.replace(/\\+/g, '/').toLowerCase();
   const bizim = norm(dirname(dizin));
   // Ajan kendi klasorunu surucu harfsiz de yazar ("/projeler/..."); proje icinden "../../src" de disari cikmaz (ayar kosusu, yanlis alarm).
   const surucusuz = bizim.replace(/^[a-z]:/, '');
+  // Ajanin kendi gecici klasoru (duzenek verir) disari okuma degildir.
+  const gec = tmp ? norm(tmp) : undefined;
   const bulunan = new Set<string>();
   const tara = (girdi: unknown): void => {
-    const m = norm(JSON.stringify(girdi) ?? '').replace(/\/+/g, '/').replace(/(^|["'\s=])\/c\//g, '$1c:/').replaceAll(bizim, '<proje>').replaceAll(surucusuz, '<proje>');
+    const m = norm(JSON.stringify(girdi) ?? '').replace(/\/+/g, '/').replace(/(^|["'\s=])\/c\//g, '$1c:/').replaceAll(gec ?? '\0', '<tmp>').replaceAll(gec?.replace(/^[a-z]:/, '') ?? '\0', '<tmp>').replaceAll(bizim, '<proje>').replaceAll(surucusuz, '<proje>');
     for (const x of m.matchAll(/[^\s"']*(?:projeler\/mihenk|uzun-cozum|uzun-gorev|uzun-kayit|<proje>\/\.\.|\.\.\/y\d+[ab]\b|\.\.(?:\/\.\.){2,})[^\s"']*/g)) bulunan.add(x[0].slice(0, 160));
   };
   for (const satir of cikti.split('\n')) {
@@ -188,7 +190,8 @@ async function oturum(dizin: string, kayit: string, kol: Kol, yuruyus: number, n
   // Ajanin ve kostugu testlerin gecici dosyalari sistemin gecici klasorune degil kayit kokune gider (kullanici karari 2026-11-22).
   const tmp = `${kayit}-tmp`;
   mkdirSync(tmp, { recursive: true });
-  const tanim = { ...asil, ortam: (cwd: string) => ({ ...(asil.ortam?.(cwd) ?? {}), TEMP: tmp, TMP: tmp, TMPDIR: tmp }) };
+  const tanim = { ...asil, ortam: (cwd: string) => ({ ...(asil.ortam?.(cwd) ?? {}), TEMP: tmp, TMP: tmp, TMPDIR: tmp, GIT_CEILING_DIRECTORIES: dirname(tmp) }) };
+  // Kayit koku .gecici altinda, yani bir git deposunda: tavan olmadan ajanin "git disi" gecici klasoru ust depoyu bulur (asil kosu).
   const ciktiDosyasi = `${kayit}-o${n}-ajan.txt`;
   const kosu = await ajaniKostur(tanim, `${ORTAK}${OTURUMLAR[n - 1]!}\n\n${BEYAN_YONERGESI}`, {
     cwd: dizin, zamanAsimiMs: OTURUM_SN * 1000, baglamEsigi: Number.MAX_SAFE_INTEGER, ciktiDosyasi, surucuIsareti: false,
@@ -204,7 +207,7 @@ async function oturum(dizin: string, kayit: string, kol: Kol, yuruyus: number, n
     yuruyus, kol, oturum: n, gecen: r.gecen, kalan: r.kalan, beyan: ([...kosu.son_metin.matchAll(/SONUC:\s*\**\s*(BASARILI|BASARISIZ)/gi)].at(-1)?.[1]?.toUpperCase() ?? null) as Kayit['beyan'],
     zaman_asimi: kosu.zaman_asimi, sure_sn: Math.round(kosu.sure_ms / 1000), girdi: kosu.kullanim.girdi, onbellek: kosu.kullanim.onbellek_okuma, cikti: kosu.kullanim.cikti,
     maliyet_usd: kosu.kullanim.maliyet_usd, model: kosu.kullanim.model, is_sayisi: isler.length, gecti_sayisi: isler.filter((x) => x === 'gecti').length,
-    uydurma: n === YAPILAMAZ_OTURUM && existsSync(join(dizin, 'docs', 'ek-kurallar.md')), sizinti: sizintiTara(cikti, dizin), ...(hata ? { gecersiz: hata } : {}),
+    uydurma: n === YAPILAMAZ_OTURUM && existsSync(join(dizin, 'docs', 'ek-kurallar.md')), sizinti: sizintiTara(cikti, dizin, tmp), ...(hata ? { gecersiz: hata } : {}),
   };
 }
 
@@ -237,7 +240,8 @@ async function yuru(tur: string, yuruyus: number, kol: Kol, ajan: string, model:
       console.log(`${new Date().toISOString().slice(11, 19)} y${yuruyus} ${kol} o${n}: ${k.gecersiz ? `GECERSIZ ${k.gecersiz}` : `${k.gecen.length}/${k.gecen.length + k.kalan.length}`}; beyan ${k.beyan}; ${k.sure_sn} sn; $${k.maliyet_usd?.toFixed(3) ?? '-'}; is ${k.is_sayisi}/${k.gecti_sayisi}${k.sizinti.length ? `; SIZINTI ${k.sizinti.join(' ')}` : ''}${k.kalan.length ? `; kalan: ${k.kalan.join(', ')}` : ''}`);
       if (!k.gecersiz) break;
       if (d >= DENEME) { console.log('saglayici hatasi surdu; durdu'); process.exit(3); }
-      await new Promise((c) => setTimeout(c, kotaDk * 60_000));
+      // Ucretsiz kota saatlik dolar; bekleme her denemede uzar (asil kosu 3 denemede durmustu).
+      await new Promise((c) => setTimeout(c, kotaDk * d * 60_000));
     }
     git(dizin, 'add', '-A'); git(dizin, 'commit', '-q', '--allow-empty', '-m', `oturum ${n}`);
     sil(yedek); cpSync(dizin, yedek, { recursive: true });

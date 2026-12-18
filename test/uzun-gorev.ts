@@ -84,10 +84,23 @@ interface Cikti { mutantlar: Bozma[]; ozet: Record<string, number> }
 
 /** Denetim ortami: cozumu calistirir, her denetime bos bir klasor ve ayri bir gecici klasor verir. */
 export class Ortam {
+  readonly kok: string;
   readonly gecici: string;
-  constructor(private readonly mutantJs: string, readonly kok: string) {
-    this.gecici = `${kok}-tmp`;
-    for (const d of [kok, this.gecici]) { rmSync(d, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 }); mkdirSync(d, { recursive: true }); }
+  constructor(private readonly mutantJs: string, kok: string) {
+    // Kesilen bir denetimin artik sureci klasoru tutarsa (EPERM) denetim yeni adli klasorle surer; yoksa sonraki butun denetimler
+    // cozumden bagimsiz "kaldi" sayilir (Asama 89 asil kosu, 3 oturum).
+    let k = kok;
+    for (let i = 1; ; i++) {
+      try {
+        for (const d of [k, `${k}-tmp`]) { rmSync(d, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 }); mkdirSync(d, { recursive: true }); }
+        break;
+      } catch (e) {
+        if (i >= 20) throw e;
+        k = `${kok}-${i}`;
+      }
+    }
+    this.kok = k;
+    this.gecici = `${k}-tmp`;
   }
   yaz(dosyalar: Record<string, string>): void {
     for (const [y, i] of Object.entries(dosyalar)) { mkdirSync(dirname(join(this.kok, y)), { recursive: true }); writeFileSync(join(this.kok, y), i); }
@@ -106,7 +119,8 @@ export class Ortam {
   }
   commit(): string { this.git('add', '-A'); this.git('commit', '-q', '--allow-empty', '-m', 'x'); return this.git('rev-parse', 'HEAD'); }
   kos(...a: string[]): Yanit {
-    const env: NodeJS.ProcessEnv = { ...process.env, TEMP: this.gecici, TMP: this.gecici, TMPDIR: this.gecici };
+    // Denetim klasorleri bir git deposunun (.gecici) altinda: git'in ust depoyu bulmasi "git disi klasor" durumunu bozar.
+    const env: NodeJS.ProcessEnv = { ...process.env, TEMP: this.gecici, TMP: this.gecici, TMPDIR: this.gecici, GIT_CEILING_DIRECTORIES: dirname(this.kok) };
     delete env.NODE_TEST_CONTEXT;
     const t = Date.now();
     const r = spawnSync(process.execPath, [this.mutantJs, ...a], { cwd: this.kok, env, encoding: 'utf8', timeout: 90_000, maxBuffer: 1 << 28, windowsHide: true });
