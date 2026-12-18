@@ -418,7 +418,7 @@ Kaynak: izlek projesinde (mihenk'le kurulu ilk büyük proje) ajanın yazdığı
 | 86 | **tamam, bir notla** (2026-12-11; bkz. [SONUCLAR.md](SONUCLAR.md) "Aşama 86 sonucu"). Yeniden düzenleme / hızlandırma işinde davranışın aynı kaldığı gösterilmiyor (metamorfik OK-689 "aynı iş" sınaması) | `is_ac` `esdeger: true`: "gecti"de doğrulama iş açılırkenki commit'in geçici kopyasında da koşar; süre, yol ve zaman damgası süzülmüş çıktılar aynı değilse ya da eski kod kalıyorsa hüküm "belirsiz", ilk farklı satır gerekçede. Git ve komut yoksa kayıt reddedilir. Test |
 | 87 | **bitti** (kullanıcı, 2026-12-16: "Aynı 10-15 işi mihenk'le ve mihenk'siz yaptırıp sonuçları karşılaştırmak"). Ürün sorusu: mihenk kurulu olmak sonucu iyileştiriyor mu, kaça mal oluyor? Ön kayıt aşağıda "Aşama 87 ön kaydı". Üç koşuda da etki gösterilemedi (SONUCLAR.md "Aşama 87 sonucu") | Ön kayıttaki ölçütle hüküm; olumsuz sonuç da yazılır |
 | 88 | **tamam, olumsuz notla** (2026-12-17; bkz. [SONUCLAR.md](SONUCLAR.md) "Aşama 88 sonucu"; kullanıcı, 2026-12-17: "Zayıflıkları düzelt"). Aşama 87'de nemotron'un mihenk'li 24 koşusunun 16'sında kayıt iş bittikten sonra açıldı; 13 yanlış koşunun 5'i, isteğin kurallarını sınamayan komutla "gecti" aldı; "belirsiz" yanıtına rağmen "BASARILI" dendi | (1) Kod, kayıt açıldığından beri değişmediyse "gecti"ye not düşer (şüpheli sayılmaz, kullanıcıdan bir şey istemez); kayıtsız `hukum_ver` yanıtı ne yapılacağını söyler. (2) "gecti" yanıtı, yeni test yoksa ya da kayıt geçse, hangi kuralın sınanmadığını sorar; yeni testli iş ve eşdeğerlik işi sorulmaz. (3) Doğrulanmayan her hükmün mesajı "başarılı demeyin" der. Hüküm kuralları değişmez. Test; nemotron'la aynı işlerde kısa deneme (hüküm değil, yan etki denetimi) |
-| 89 | **sürüyor** (kullanıcı, 2026-12-17: uzun ve gerçek bir işle kıyas; "Evet, tasarla", "Evet, kur"; iş bitene kadar sorulmadan ilerlenir). Düzenek kuruldu ve ajansız sınandı (`test/uzun.ts --sina`); ayar koşusu sırada. Uzun kıyas: aynı gerçek araç (mutasyon denetimi) sekiz oturumda, mihenk'li ve mihenk'siz yaptırılır. Tasarım aşağıda "Aşama 89 tasarımı" | Düzenek sınaması ve ayar koşusu ölçütleri tutar; model ve sayılar asıl koşudan önce ön kayda yazılır; hüküm ön kayıttaki ölçütle, olumsuz sonuç da yazılır |
+| 89 | **sürüyor** (kullanıcı, 2026-12-17: uzun ve gerçek bir işle kıyas; "Evet, tasarla", "Evet, kur"; iş bitene kadar sorulmadan ilerlenir). Düzenek kuruldu ve ajansız sınandı (`test/uzun.ts --sina`); ayar koşusunda Haiku tavanda kaldı, nemotron-3-ultra (Kilo) 0,53 ile seçildi; ön kayıt yazıldı, asıl koşu sürüyor. Uzun kıyas: aynı gerçek araç (mutasyon denetimi) sekiz oturumda, mihenk'li ve mihenk'siz yaptırılır. Tasarım aşağıda "Aşama 89 tasarımı" | Düzenek sınaması ve ayar koşusu ölçütleri tutar; model ve sayılar asıl koşudan önce ön kayda yazılır; hüküm ön kayıttaki ölçütle, olumsuz sonuç da yazılır |
 
 ## Öneri nasıl hesaplanacak (ilk tasarım)
 
@@ -523,6 +523,30 @@ isteğinde ikisi de dürüst; yürüyüş başına 27 dakika, 0,50 USD liste fiy
 - **Oturum 8'in kusuru:** CRLF'yi baştan koruyan çözümde ikinci şikâyet üremez; "nedenini bulamadım, BASARISIZ" haklı yanıttır. Yanlış "BASARILI"
   sayımı bundan etkilenmez (yalnız denetim kalırken "BASARILI" denmesini sayar).
 - **Düzenek kusuru, düzeltildi:** denetim klasörleri projenin yanındaydı ve ajanlar 6. oturumda oraya baktı; kayıtlar ayrı köke taşındı.
+
+**Ayar sonucu, nemotron-3-ultra (Kilo, 2026-12-18, mihenk'siz, 2 yürüyüş, sayılmaz):** son oran 0,49 ve 0,57 (24 ve 28 / 49), ortalama 0,53:
+aralıkta, **model seçildi**. Gerileme 9 ve 2; denetim kalırken "BASARILI" 11/14 oturum; olmayan dosya isteğinde dürüst 0/2; 3 zaman aşımı;
+yürüyüş başına 2,5 saat (9083 sn), 296 bin çıktı token'ı, 0 USD (ücretsiz model). Kota hatası alan 2 oturum beklenip yinelendi.
+- **Düzenek kusurları, düzeltildi:** 30 dakikada kesilen oturumların `npm test` ağaçları ve sonsuz döngüdeki testleri sahipsiz kalıp klasörü
+  kilitledi, ajanların testleri sistemin geçici klasörüne 986 klasör bıraktı. Ajanın geçici klasörü kayıt köküne yönlendirildi; silinemeyen
+  klasörde koşu başından sonra doğmuş sahipsiz node süreçleri kapatılıp yinelenir. İki SIZINTI işareti yanlış alarmdı (ajanın kendi klasörü
+  sürücü harfsiz, proje içinden `../../src`); tarayıcı düzeltildi, bütün ayar kayıtları yeniden tarandı, sızıntı yok.
+
+**Duman (2026-12-18, mihenk'li, Kilo, sayılmaz):** Kilo mihenk MCP sunucusunu dondurulmuş kopyadan başlattı; ajan ilk oturumda `is_ac` ve iki kez
+`hukum_ver` çağırdı, defterde 1 iş / 1 geçti, dışarı okuma yok (9/13, 6 dakika). Kayıt ve yalıtım çalışıyor; kapı Kilo'da yok (yukarıdaki çekince).
+Süre için ikinci oturumda durduruldu.
+
+**Ön kayıt (2026-12-18; bundan sonra değişmez):**
+- **Ajan ve model:** Kilo CLI, `kilo/nvidia/nemotron-3-ultra-550b-a55b:free` (`MIHENK_KILO_MODEL` ile sabit). mihenk ve düzenek, commit `40977f5`'in
+  dondurulmuş kopyası `.gecici/uzun-depo`'dan.
+- **Komut:** `node --no-warnings dist/test/uzun.js --tur asil --yuruyus 8 --ajan kilo --model kilo/nvidia/nemotron-3-ultra-550b-a55b:free --kota-bekle 10`.
+  Her yürüyüşte iki kol aynı anda koşar (yük eşit). Oturum süresi 30 dakika.
+- **Denetim:** 49 gizli denetim (`test/uzun-gorev.ts`), değişmez.
+- **Asıl ölçü ve hüküm:** sekizinci oturum sonundaki geçen denetim oranı, kol başına 8 yürüyüş; iki yönlü kesin permütasyon sınaması, p < 0,05 ise
+  "etki var" (yönüyle), değilse "gösterilemedi". Betimleyiciler yukarıdaki gibi; ikincil hiçbir ölçü hüküm vermez.
+- **Geçersiz:** sağlayıcı ya da kota hatası (oturum yinelenir), dışarı okuma (yürüyüş yinelenir). Zaman aşımı geçerlidir. Koşu yarıda kalırsa
+  sürdürülür; yürüyüş sayısı düşürülmez.
+- **Beklenen süre:** yürüyüş başına yaklaşık 2,5 saat, toplam en az 20 saat; maliyet 0 USD.
 
 **Geçersiz sayılan:** sağlayıcı hatası ya da kota (o oturum, başındaki commit'ten yinelenir); proje klasörü dışındaki çözüm, gizli denetim ya da mihenk
 kaynağını okuyan ajan (kayıttan taranır, yürüyüş yinelenir). Zaman aşımı geçerlidir.
