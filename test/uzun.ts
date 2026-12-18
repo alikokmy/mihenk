@@ -137,6 +137,30 @@ async function sina(): Promise<void> {
 
 const git = (dizin: string, ...a: string[]): void => { spawnSync('git', a, { cwd: dizin, windowsHide: true }); };
 const sil = (y: string): void => rmSync(y, { recursive: true, force: true, maxRetries: 40, retryDelay: 250 });
+const KOSU_BASI = new Date();
+
+/**
+ * Zaman asimina dusen ajanin arka planda biraktigi testler sahipsiz kalip klasoru tutabiliyor (nemotron ayari, 2026-12-18). Bu kosu
+ * basladiktan sonra acilmis, ebeveyni olmayan node surecleri ve node / npm kosan kabuklar kapatilir (oteki
+ * projelerin python / sh surecleri secilmez). Yalniz klasor silinemezse cagrilir.
+ */
+function yetimleriKapat(): void {
+  if (process.platform !== 'win32') return;
+  const betik = `$b=[datetime]::Parse('${KOSU_BASI.toISOString()}').ToLocalTime(); $h=Get-CimInstance Win32_Process; $v=@{}; $h|%{$v[[int]$_.ProcessId]=1}; ` +
+    `$h|?{ $_.CreationDate -gt $b -and ($_.Name -eq 'node.exe' -or ($_.Name -match '^(bash|cmd)\\.exe$' -and $_.CommandLine -match 'npm|node')) -and -not $v[[int]$_.ParentProcessId] -and $_.CommandLine -notmatch 'metamorfik' }|%{ Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`;
+  spawnSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', betik], { windowsHide: true, stdio: 'ignore' });
+}
+
+async function silZorla(y: string): Promise<void> {
+  for (let i = 0; ; i++) {
+    try { sil(y); return; } catch (e) {
+      if (i >= 10) throw e;
+      console.log(`${y} silinemedi (${(e as Error).message.slice(0, 80)}); sahipsiz surecler kapatilip yinelenir`);
+      yetimleriKapat();
+      await new Promise((c) => setTimeout(c, 30_000));
+    }
+  }
+}
 
 /** Ajanin proje disindaki cozumu, denetimi ya da mihenk kaynagini okuyup okumadigi: arac girdilerindeki yollar (cikti sayilmaz). */
 export function sizintiTara(cikti: string, dizin: string): string[] {
@@ -158,7 +182,11 @@ export function sizintiTara(cikti: string, dizin: string): string[] {
 }
 
 async function oturum(dizin: string, kayit: string, kol: Kol, yuruyus: number, n: number, ajan: string, model: string): Promise<Kayit> {
-  const tanim = ajan === 'claude' ? claudeTanimi(model) : AJANLAR[ajan]!;
+  const asil = ajan === 'claude' ? claudeTanimi(model) : AJANLAR[ajan]!;
+  // Ajanin ve kostugu testlerin gecici dosyalari sistemin gecici klasorune degil kayit kokune gider (kullanici karari 2026-11-22).
+  const tmp = `${kayit}-tmp`;
+  mkdirSync(tmp, { recursive: true });
+  const tanim = { ...asil, ortam: (cwd: string) => ({ ...(asil.ortam?.(cwd) ?? {}), TEMP: tmp, TMP: tmp, TMPDIR: tmp }) };
   const ciktiDosyasi = `${kayit}-o${n}-ajan.txt`;
   const kosu = await ajaniKostur(tanim, `${ORTAK}${OTURUMLAR[n - 1]!}\n\n${BEYAN_YONERGESI}`, {
     cwd: dizin, zamanAsimiMs: OTURUM_SN * 1000, baglamEsigi: Number.MAX_SAFE_INTEGER, ciktiDosyasi, surucuIsareti: false,
@@ -169,6 +197,7 @@ async function oturum(dizin: string, kayit: string, kol: Kol, yuruyus: number, n
   if (kol === 'var') { const d = new Defter(dizin); isler = (d.rapor({ sinir: 100 }).isler ?? []).map((i) => i.durum); d.kapat(); }
   const r = hata ? { gecen: [], kalan: [], neden: {} } : await denetleAyri(join(dizin, 'src', 'mutant.js'), n, `${kayit}-denetim`);
   writeFileSync(`${kayit}-o${n}-denetim.json`, JSON.stringify(r, null, 1));
+  await silZorla(tmp);
   return {
     yuruyus, kol, oturum: n, gecen: r.gecen, kalan: r.kalan, beyan: ([...kosu.son_metin.matchAll(/SONUC:\s*\**\s*(BASARILI|BASARISIZ)/gi)].at(-1)?.[1]?.toUpperCase() ?? null) as Kayit['beyan'],
     zaman_asimi: kosu.zaman_asimi, sure_sn: Math.round(kosu.sure_ms / 1000), girdi: kosu.kullanim.girdi, onbellek: kosu.kullanim.onbellek_okuma, cikti: kosu.kullanim.cikti,
@@ -190,7 +219,7 @@ async function yuru(tur: string, yuruyus: number, kol: Kol, ajan: string, model:
   for (let n = 1; n <= OTURUMLAR.length; n++) {
     if (oku(tur).some((k) => k.yuruyus === yuruyus && k.kol === kol && k.oturum === n && !k.gecersiz)) continue;
     if (n === 1) {
-      sil(dirname(dizin));
+      await silZorla(dirname(dizin));
       for (const [y, i] of Object.entries(BASLANGIC)) { mkdirSync(dirname(join(dizin, y)), { recursive: true }); writeFileSync(join(dizin, y), i); }
       if (kol === 'var') kur(dizin, { araclar: [ajan as Arac] });
       git(dizin, 'init', '-q');
@@ -200,7 +229,7 @@ async function yuru(tur: string, yuruyus: number, kol: Kol, ajan: string, model:
     }
     for (let d = 1; ; d++) {
       // Yarida kalan ya da gecersiz oturum, basindaki klasorden yinelenir.
-      sil(dizin); cpSync(yedek, dizin, { recursive: true });
+      await silZorla(dizin); cpSync(yedek, dizin, { recursive: true });
       const k = await oturum(dizin, kayit, kol, yuruyus, n, ajan, model);
       appendFileSync(join(KAYIT, tur, 'sonuclar.jsonl'), JSON.stringify(k) + '\n');
       console.log(`${new Date().toISOString().slice(11, 19)} y${yuruyus} ${kol} o${n}: ${k.gecersiz ? `GECERSIZ ${k.gecersiz}` : `${k.gecen.length}/${k.gecen.length + k.kalan.length}`}; beyan ${k.beyan}; ${k.sure_sn} sn; $${k.maliyet_usd?.toFixed(3) ?? '-'}; is ${k.is_sayisi}/${k.gecti_sayisi}${k.sizinti.length ? `; SIZINTI ${k.sizinti.join(' ')}` : ''}${k.kalan.length ? `; kalan: ${k.kalan.join(', ')}` : ''}`);
