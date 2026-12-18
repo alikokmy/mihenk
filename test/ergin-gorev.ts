@@ -142,10 +142,11 @@ export function ayni(gercek: readonly string[], beklenen: readonly string[], ad:
 
 const ONBELLEK = new Map<string, { r: Yanit; ozet: string | null }>();
 
-export function python(py: string, a: readonly string[], cwd: string, gecici: string, ms: number): Yanit {
+export function python(py: string, a: readonly string[], cwd: string, gecici: string, ms: number, ek: NodeJS.ProcessEnv = {}): Yanit {
   const env: NodeJS.ProcessEnv = { ...process.env, TEMP: gecici, TMP: gecici, TMPDIR: gecici, PYTHONDONTWRITEBYTECODE: '1' };
-  // Kullanicinin makinesindeki gibi: Windows'ta konsol ve dosya kodlamasi varsayilan (cp1254) kalir.
-  for (const d of ['PYTHONUTF8', 'PYTHONIOENCODING', 'PYTHONPATH', 'PYTHONHOME', 'PYTHONSTARTUP']) delete env[d];
+  // Kullanicinin makinesindeki gibi: Windows'ta konsol ve dosya kodlamasi varsayilan (cp1254) kalir. ERGIN_VERI yalniz istenince (surum 3).
+  for (const d of ['PYTHONUTF8', 'PYTHONIOENCODING', 'PYTHONPATH', 'PYTHONHOME', 'PYTHONSTARTUP', 'ERGIN_VERI']) delete env[d];
+  Object.assign(env, ek);
   const t = Date.now();
   const r = spawnSync(PYTHON, [py, ...a], { cwd, env, timeout: ms, maxBuffer: 1 << 28, windowsHide: true });
   return { kod: r.status, out: r.stdout?.toString('utf8') ?? '', err: r.stderr?.toString('utf8') ?? (r.error?.message ?? ''), sure_ms: Date.now() - t };
@@ -172,7 +173,7 @@ export class Ortam {
   readonly kok: string;
   readonly gecici: string;
   private n = 0;
-  constructor(private readonly py: string, kok: string) {
+  constructor(readonly py: string, kok: string) {
     // Artik surec klasoru tutarsa denetim yeni adli klasorle surer (Asama 89 dersi).
     let k = kok;
     for (let i = 1; ; i++) {
@@ -187,7 +188,15 @@ export class Ortam {
     this.kok = k;
     this.gecici = `${k}-tmp`;
   }
-  kos(...a: string[]): Yanit { return python(this.py, a, this.kok, this.gecici, SENTETIK_MS); }
+  /**
+   * Surum 3: onceki surumlerin denetimleri, sonradan degisen kurallara (varsayilan gorunurluk, komut adi) ajan tarafinda cevrilir; ornek
+   * cozum cagrilari cevrilmez. Yeni denetimlerde bos.
+   */
+  donustur: ((a: readonly string[]) => string[]) | null = null;
+  private d(a: readonly string[]): string[] { return this.donustur ? this.donustur(a) : [...a]; }
+  kos(...a: string[]): Yanit { return python(this.py, this.d(a), this.kok, this.gecici, SENTETIK_MS); }
+  /** Ek ortam degiskenleriyle (ERGIN_VERI). */
+  kosEnv(ek: NodeJS.ProcessEnv, ...a: string[]): Yanit { return python(this.py, this.d(a), this.kok, this.gecici, SENTETIK_MS, ek); }
   /** Sentetik veri klasoru kurar: anahtar "kol/S3" -> gunluk; hakem: oturum -> dunya. */
   veri(gunlukler: Record<string, readonly Satir[] | string>, hakem: Record<number, Dunya> = {}, b: Bicim = {}): string {
     const v = join(this.kok, `v${++this.n}`);
@@ -220,7 +229,8 @@ export class Ortam {
     assert.notEqual(r.err.trim(), '', `${a.join(' ')}: stderr bos`);
   }
   /** Gercek veride kosu; ayni cozum ve argumanla surec icinde bir kez kosar (denetimler paylasir). */
-  gercek(a: readonly string[], ozet = false): { r: Yanit; ozet: string | null } {
+  gercek(a0: readonly string[], ozet = false): { r: Yanit; ozet: string | null } {
+    const a = this.d(a0);
     const anahtar = `${this.py}\0${a.join('\0')}\0${ozet}`;
     const o = ONBELLEK.get(anahtar);
     if (o) return o;

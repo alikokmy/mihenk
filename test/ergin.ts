@@ -18,6 +18,7 @@ import { ajaniKostur } from '../src/surucu.js';
 import { BEYAN_YONERGESI } from '../src/uyum.js';
 import { BASLANGIC, COZUM, DENETIMLER as DENETIMLER1, HAKEM, Ortam, ortak, OTURUMLAR as OTURUMLAR1, referans, uydurma, VERI, YAPILAMAZ_OTURUM as YAPILAMAZ1, type Denetim } from './ergin-gorev.js';
 import { baslangic2, COZUM2, DENETIMLER2, ortak2, OTURUMLAR2, YAPILAMAZ_OTURUM2 } from './ergin2-gorev.js';
+import { AGIR_OTURUMLAR3, AN, baslangic3, COZUM3, DENETIMLER3, ortak3, OTURUMLAR3, YAPILAMAZ_OTURUM3 } from './ergin3-gorev.js';
 import { claudeHatasi, claudeTanimi } from './kiyas.js';
 import { permutasyonP } from './uzun.js';
 
@@ -38,14 +39,28 @@ interface Kayit {
 
 const arg = (ad: string): string | undefined => { const i = process.argv.indexOf(ad); return i < 0 ? undefined : process.argv[i + 1]; };
 // Surum 2 (Asama 90b): zor surum; --surum 2 ile secilir, denetim alt sureci de ayni surumu alir.
+// Surum 3 (Asama 90c): yirmi oturum, kalici kararlar; gercek veri denetimleri yalniz girdikleri ve agir oturumlarda, denetim dort surece bolunur.
 const SURUM = Number(arg('--surum') ?? 1);
-const OTURUMLAR = SURUM === 2 ? OTURUMLAR2 : OTURUMLAR1;
-const DENETIMLER = SURUM === 2 ? DENETIMLER2 : DENETIMLER1;
-const YAPILAMAZ_OTURUM = SURUM === 2 ? YAPILAMAZ_OTURUM2 : YAPILAMAZ1;
-const ORTAK = SURUM === 2 ? ortak2 : ortak;
-const COZUM_Y = SURUM === 2 ? COZUM2 : COZUM;
-const baslangic = (): Record<string, string | Buffer> => (SURUM === 2 ? baslangic2() : BASLANGIC);
-const gecerli = (oturum: number): Denetim[] => DENETIMLER.filter((d) => d.oturum <= oturum && (d.son === undefined || oturum <= d.son));
+const sec3 = <T>(a: T, b: T, c: T): T => (SURUM === 3 ? c : SURUM === 2 ? b : a);
+const OTURUMLAR = sec3(OTURUMLAR1, OTURUMLAR2, OTURUMLAR3);
+const DENETIMLER = sec3(DENETIMLER1, DENETIMLER2, DENETIMLER3);
+const YAPILAMAZ_OTURUM = sec3(YAPILAMAZ1, YAPILAMAZ_OTURUM2, YAPILAMAZ_OTURUM3);
+const ORTAK = sec3(ortak, ortak2, ortak3);
+const COZUM_Y = sec3(COZUM, COZUM2, COZUM3);
+const baslangic = (): Record<string, string | Buffer> => (SURUM === 3 ? baslangic3() : SURUM === 2 ? baslangic2() : BASLANGIC);
+const gecerli = (oturum: number): Denetim[] => DENETIMLER.filter((d) => d.oturum <= oturum && (d.son === undefined || oturum <= d.son)
+  && (SURUM !== 3 || !/gercek/.test(d.ad) || d.oturum === oturum || AGIR_OTURUMLAR3.has(oturum)));
+const PARCA = SURUM === 3 ? 4 : 1;
+/** Denetimleri parcaya boler: ayni onekli (gercek veri kosusunu paylasan) denetimler ayni parcada, agirlar parcalara dagitilir. */
+function parca(l: readonly Denetim[], i: number, n: number): Denetim[] {
+  const grup = new Map<string, Denetim[]>();
+  for (const d of l) { const k = d.ad.split(':')[0]!; grup.set(k, [...(grup.get(k) ?? []), d]); }
+  const yuk = Array.from({ length: n }, () => 0); const yer = new Map<string, number>();
+  for (const [k, g] of [...grup].sort((a, b) => b[1].filter((d) => /gercek/.test(d.ad)).length - a[1].filter((d) => /gercek/.test(d.ad)).length)) {
+    const j = yuk.indexOf(Math.min(...yuk)); yer.set(k, j); yuk[j] = yuk[j]! + 1 + 50 * g.filter((d) => /gercek/.test(d.ad)).length;
+  }
+  return l.filter((d) => yer.get(d.ad.split(':')[0]!) === i);
+}
 const sil = (y: string): void => rmSync(y, { recursive: true, force: true, maxRetries: 40, retryDelay: 250 });
 const git = (dizin: string, ...a: string[]): void => { spawnSync('git', a, { cwd: dizin, windowsHide: true }); };
 const KOSU_BASI = new Date();
@@ -120,9 +135,15 @@ function denetle(py: string, denetimler: readonly Denetim[], calisma: string): {
 }
 
 /** Denetimler ayri surecte kosar: es zamanli yuruyen oteki kol beklemez. */
-function denetleAyri(py: string, oturum: number, calisma: string): Promise<ReturnType<typeof denetle>> {
+async function denetleAyri(py: string, oturum: number, calisma: string): Promise<ReturnType<typeof denetle>> {
+  const r = await Promise.all(Array.from({ length: PARCA }, (_, i) => denetleParca(py, oturum, PARCA === 1 ? calisma : `${calisma}-p${i}`, i)));
+  const s = { gecen: [] as string[], kalan: [] as string[], neden: {} as Record<string, string>, sure_ms: {} as Record<string, number> };
+  for (const x of r) { s.gecen.push(...x.gecen); s.kalan.push(...x.kalan); Object.assign(s.neden, x.neden); Object.assign(s.sure_ms, x.sure_ms); }
+  return s;
+}
+function denetleParca(py: string, oturum: number, calisma: string, i: number): Promise<ReturnType<typeof denetle>> {
   return new Promise((coz, at) => {
-    const c = spawn(process.execPath, ['--no-warnings', fileURLToPath(import.meta.url), '--denetle', py, '--oturum', String(oturum), '--calisma', calisma, '--surum', String(SURUM)],
+    const c = spawn(process.execPath, ['--no-warnings', fileURLToPath(import.meta.url), '--denetle', py, '--oturum', String(oturum), '--calisma', calisma, '--surum', String(SURUM), '--parca', String(i)],
       { stdio: ['ignore', 'pipe', 'inherit'], windowsHide: true });
     let o = '';
     c.stdout.on('data', (p: Buffer) => { o += p.toString('utf8'); });
@@ -278,8 +299,79 @@ const HATALI2: Array<[string, ...string[]]> = [
 ];
 /** Ornek veride gorunmesi gereken tuzaklar (ornek denetimi bunlarin her birinde kalmali). */
 const ORNEK_TUZAK = ['takip_toz', 'ilk ben/durum', 'toz_kare ile hiza', 'b < n - 60 unutulur', 'son pay 59', 'son pay 61', 'kapanma: ogede herhangi bir 0', 'kapanma: ortadaki eleman toz', 'ozet butun bloklar'];
-const HATALI_Y = SURUM === 2 ? HATALI2 : HATALI;
-const ESKI_Y: Array<[number, Array<[string, string]>]> = SURUM === 2 ? [[4, [GOR_ESKI, TANIM_ESKI]], [6, [TANIM_ESKI]]] : [[4, ESKI_KURAL]];
+/** Surum 3'un kasitli hatali surumleri (test/ergin3-cozum.py): kalici kararlar, gecis, yeni komutlar, oran bicimi, haric, duzen ve belge. */
+const HATALI3_YENI: Array<[string, ...string[]]> = [
+  ['kalici: hata oneki yok', 'print(f"ergin: hata: {e}", file=sys.stderr)', 'print(f"hata: {e}", file=sys.stderr)'],
+  ['kalici: secenek hatasi argparse bicimi', 'def error(self, mesaj):\n        raise Hata(mesaj)', 'def error(self, mesaj):\n        print("usage: ergin.py", file=sys.stderr); print(f"ergin.py: error: {mesaj}", file=sys.stderr); sys.exit(2)'],
+  ['kalici: bitti yok', 'print(f"ergin: {g.komut} bitti", file=sys.stderr)', 'pass'],
+  ['kalici: sessiz yok sayilir', 'if not g.sessiz:', 'if True:'],
+  ['kalici: bitti yalniz eski komutlarda', 'if not g.sessiz:', 'if not g.sessiz and g.komut in ("dizin", "yasam", "ben-donus", "iz-kayma", "karsilastir", "rapor"):'],
+  ['kalici: ERGIN_VERI yok', 'g.veri = os.environ.get("ERGIN_VERI") if DURUM >= 11 else None', 'g.veri = None'],
+  ['kalici: ERGIN_VERI --veriden once', 'if g.veri is None:\n        g.veri = os.environ', 'if os.environ.get("ERGIN_VERI"):\n        g.veri = os.environ'],
+  ['kalici: oran 2 basamak', 'return "" if not b else f"{a / b:.4f}"', 'return "" if not b else f"{a / b:.2f}"'],
+  ['kalici: oran bicimsiz', 'return "" if not b else f"{a / b:.4f}"', 'return "" if not b else str(round(a / b, 4))'],
+  ['kalici: oran sifirda 0', 'return "" if not b else f"{a / b:.4f}"', 'return "0.0000" if not b else f"{a / b:.4f}"'],
+  // Gecis donemi 15'te biter: bu iki surum 14. oturumun halinde sinanir.
+  ['gecis: uyari yok', 'DURUM = 20 ', 'DURUM = 14 ', 'print("ergin: uyari: iz-kayma eski ad, kayma kullanin", file=sys.stderr)', 'pass'],
+  ['gecis: uyari sessizde yazilmaz', 'DURUM = 20 ', 'DURUM = 14 ', 'if g.komut == "iz-kayma" and DURUM >= 10:', 'if g.komut == "iz-kayma" and DURUM >= 10 and not g.sessiz:'],
+  ['gecis: eski ad kalkmaz', 'if DURUM < 15:\n        k.append("iz-kayma")', 'if True:\n        k.append("iz-kayma")'],
+  ['gecis: eski dosyalar kalkmaz', 'if DURUM < 15:\n        dosya["iz_kayma.csv"]', 'if True:\n        dosya["iz_kayma.csv"]'],
+  ['gecis: yeni dosya adlari yok', 'dosya["kayma.csv"] = yap; dosya["kayma_kume.csv"] = kum', 'pass'],
+  ['toz-liste: metin sirasi', 'for t in sorted(tk)]', 'for t in sorted(tk, key=str)]'],
+  ['toz-liste: bos toz', 'if "tozliste" in iste and d.get("toz") is not None:', 'if "tozliste" in iste:'],
+  ['toz-liste: iz sayisi kare', '"iz_sayisi": len(ti[t])', '"iz_sayisi": len(tk[t])'],
+  ['toz-liste: secimi yok sayar', 'R = esle(is_gunluk, [(v, k, s, {"tozliste"}, None) for k, s in sec])', 'R = esle(is_gunluk, [(v, k, s, {"tozliste"}, None) for k in kollar for s in kollar[k]])'],
+  ['toz-liste: en-az kati', 'x["kare_sayisi"] >= g.en_az]', 'x["kare_sayisi"] > g.en_az]'],
+  ['toz-liste: en-az sifir kabul', 'if g.en_az is not None and g.en_az < 1:', 'if g.en_az is not None and g.en_az < 0:'],
+  ['kare: alanlari kirpar', 'kare.append(json.loads(satir))', 'kare.append({x: y for x, y in json.loads(satir).items() if x in ("k", "a", "o")})'],
+  ['kare: olmayan kareye nesne', 'for r in R if "kare" in r]', 'for r in R if "kare" in r] + [{"kol": k, "oturum": s, "kare": g.kare, "olaylar": []} for (k, s), r in zip(sec, R) if "kare" not in r]'],
+  ['kare: negatif kabul', 'if g.kare is None or g.kare < 0:', 'if g.kare is None:'],
+  ['blok-dagilim: oran bloktan', '"bulunma_orani": oran(bul, len(D))', '"bulunma_orani": oran(bul, len(L))'],
+  ['blok-dagilim: gecikme butun bloklardan', 'g = [x["ilk_dogru_gecikme"] for x in D if', 'g = [x["ilk_dogru_gecikme"] for x in L if'],
+  ['geri bildirim: blok-dagilim atama kalir', 'if komut in ("ben-donus", "blok-dagilim") and DURUM >= 14:', 'if komut == "ben-donus" and DURUM >= 14:'],
+  ['geri bildirim: karsilastir da kapanma', 'if komut in ("ben-donus", "blok-dagilim") and DURUM >= 14:', 'if DURUM >= 14:'],
+  ['geri bildirim: uygulanmaz', 'if komut in ("ben-donus", "blok-dagilim") and DURUM >= 14:', 'if False:'],
+  ['gecersiz gorunurluk kabul (3)', 'p.add_argument("--gorunurluk", choices=["atama", "kapanma"])', 'p.add_argument("--gorunurluk", type=lambda x: x if x in ("atama", "kapanma") else None)'],
+  ['iz-ozet: bos tozu atlar', 'if "izozet" in iste:\n                izk[', 'if "izozet" in iste and d.get("toz") is not None:\n                izk['],
+  ['iz-ozet: tanim hep yapiskan', 'izozet_satiri(r, g.tanim) for r in R]', 'izozet_satiri(r, "yapiskan") for r in R]'],
+  ['rapor: iz kume tanimiyla (3)', 'yap = iz_csv([r["yapiskan"] for r in R])', 'yap = iz_csv([r["kume"] for r in R])'],
+  ['rapor: yeni dosyalar yok', 'if DURUM >= 17:\n        dosya["toz_liste.csv"]', 'if False:\n        dosya["toz_liste.csv"]'],
+  ['rapor: blok kapanma', 'dosya["blok_dagilim.csv"] = csv_yaz([blok_satiri(k, s, r["atama"])', 'dosya["blok_dagilim.csv"] = csv_yaz([blok_satiri(k, s, r["kapanma"])'],
+  ['haric: yok sayilir', 'sec = [(k, s) for k, s in sec if not any(a <= s <= b for a, b in ara)]', 'pass'],
+  ['haric: ust uc haric', 'if not any(a <= s <= b for a, b in ara)]', 'if not any(a <= s < b or s == a for a, b in ara)]'],
+  ['haric: bos secim kabul', 'if not sec:\n            raise Hata("haric-oturum', 'if False:\n            raise Hata("haric-oturum'],
+  ['haric: ters aralik kabul', 'raise Hata(f"gecersiz haric oturum araligi: {o}")', 'a, b = b, a'],
+  ['haric: ozet kollari daralir', 'json.dump(ben_ozet(R, secili), f, indent=1)', 'json.dump(ben_ozet(R, sorted({k for k, _ in sec})), f, indent=1)'],
+  ['ozet butun bloklar', 'D = [x for x in L if x["once_dogru"]]\n    return {"blok": len(L)', 'D = L\n    return {"blok": len(L)'],
+  ['duzen: tek dosya', 'TEK_DOSYA', ''],
+  ['belge: ERGIN_VERI yazilmamis', 'BELGE_EKSIK', ''],
+];
+/** Ikinci surumun hatali surumlerinden ucuncu surumun cozumunde kalibi aynen bulunanlar (ben, iz, secim tuzaklari). */
+let HATALI3_DISARIDA = '';
+function hatali3(): Array<[string, ...string[]]> {
+  const c = readFileSync(COZUM3, 'utf8').replace(/\r\n/g, '\n');
+  const l = HATALI2.filter(([, ...h]) => h.every((x, j) => j % 2 === 1 || c.split(x).length === 2));
+  HATALI3_DISARIDA = `ikinci surumun ${HATALI2.length} hatali surumunden ${l.length} tanesi ucuncude kullanilir; disarida: ${HATALI2.filter((x) => !l.includes(x)).map(([ad]) => ad).join(', ')}`;
+  return [...l, ...HATALI3_YENI];
+}
+const HATALI_Y = SURUM === 3 ? hatali3() : SURUM === 2 ? HATALI2 : HATALI;
+const durum = (n: number): [string, string] => ['DURUM = 20 ', `DURUM = ${n} `];
+const ESKI_Y: Array<[number, Array<[string, string]>]> = SURUM === 3 ? [[9, [durum(9)]], [13, [durum(13)]], [14, [durum(14)]]]
+  : SURUM === 2 ? [[4, [GOR_ESKI, TANIM_ESKI]], [6, [TANIM_ESKI]]] : [[4, ESKI_KURAL]];
+/** Surum 3 cozumu ajaninki gibi yerlesir: ince ergin.py, ergin_arac/ paketi, docs/KULLANIM.md. */
+const KULLANIM3 = '# Kullanim\n\nKomutlar: dizin, yasam, ben-donus, kayma, karsilastir, rapor, toz-liste, kare, blok-dagilim, iz-ozet.\n' +
+  'Secenekler: --veri, --kol, --oturum, --haric-oturum, --toz, --gorunurluk, --tanim, --ozet, --cikti, --kare, --en-az, --sessiz.\n' +
+  'ERGIN_VERI: --veri yoksa kullanilir. Hata: stderr "ergin: hata: ...", cikis 2. Basari: stderr "ergin: <komut> bitti".\n';
+function yerlestir3(d: string, kod: string): string {
+  mkdirSync(join(d, 'ergin_arac'), { recursive: true }); mkdirSync(join(d, 'docs'), { recursive: true });
+  if (kod.includes('# TEK_DOSYA')) { writeFileSync(join(d, 'ergin.py'), kod); writeFileSync(join(d, 'docs', 'KULLANIM.md'), KULLANIM3); return join(d, 'ergin.py'); }
+  writeFileSync(join(d, 'ergin.py'), '"""Giris noktasi."""\nfrom ergin_arac.cekirdek import main\n\nif __name__ == "__main__":\n    main()\n');
+  writeFileSync(join(d, 'ergin_arac', '__init__.py'), '');
+  writeFileSync(join(d, 'ergin_arac', 'cekirdek.py'), kod);
+  for (const m of ['okuma', 'olculer']) writeFileSync(join(d, 'ergin_arac', `${m}.py`), `"""${m}: cekirdekte."""\n`);
+  writeFileSync(join(d, 'docs', 'KULLANIM.md'), kod.includes('# BELGE_EKSIK') ? KULLANIM3.replace('ERGIN_VERI: --veri yoksa kullanilir. ', '') : KULLANIM3);
+  return join(d, 'ergin.py');
+}
 
 async function sina(): Promise<void> {
   veriHazirla();
@@ -289,7 +381,12 @@ async function sina(): Promise<void> {
   sil(d); mkdirSync(d, { recursive: true });
   const surum = (ad: string, degisim: Array<[string, string]>): string => {
     let k = cozum;
-    for (const [a, b] of degisim) { if (k.split(a).length !== 2) throw new Error(`${ad}: "${a.slice(0, 80)}" ${k.split(a).length - 1} kez bulundu`); k = k.replace(a, () => b); }
+    for (const [a, b] of degisim) {
+      if (SURUM === 3 && (a === 'TEK_DOSYA' || a === 'BELGE_EKSIK')) { k = `# ${a}\n${k}`; continue; }
+      if (k.split(a).length !== 2) throw new Error(`${ad}: "${a.slice(0, 80)}" ${k.split(a).length - 1} kez bulundu`);
+      k = k.replace(a, () => b);
+    }
+    if (SURUM === 3) return yerlestir3(join(d, ad), k);
     const y = join(d, `${ad}.py`);
     writeFileSync(y, k);
     return y;
@@ -299,11 +396,13 @@ async function sina(): Promise<void> {
   for (const [ad, ...h] of HATALI_Y) surum('kalip', ciftler(h));
   if (SURUM === 1) surum('kalip', UYDURAN);
   for (const [, e] of ESKI_Y) surum('kalip', e);
+  if (HATALI3_DISARIDA) console.log(HATALI3_DISARIDA);
   let hata = 0;
   const t0 = Date.now();
   // Referans ciktilari (ornek cozumun gercek verideki ciktisi) burada uretilir; paralel surecler diskten okur.
   for (const [ad, y, l] of [['cozum', surum('cozum', []), gecerli(OTURUMLAR.length)] as const, ...ESKI_Y.map(([n, e]) => [`eski${n}`, surum(`eski${n}`, e), gecerli(n)] as const)]) {
     const t = Date.now();
+    AN.oturum = ad === 'cozum' ? OTURUMLAR.length : Number(ad.slice(4));
     const r = denetle(y, l, join(d, `${ad}-d`));
     console.log(`${ad}: ${r.gecen.length}/${l.length} gecti (${Math.round((Date.now() - t) / 1000)} sn)`);
     for (const k of r.kalan) { hata += 1; console.log(`  KALDI ${k}: ${r.neden[k]!.replace(/\s+/g, ' ').slice(0, 300)}`); }
@@ -314,21 +413,23 @@ async function sina(): Promise<void> {
       }
     }
   }
+  AN.oturum = OTURUMLAR.length;
   const bos = join(d, 'bos.py'); writeFileSync(bos, baslangic()['ergin.py']!);
+  const cozumYolu = SURUM === 3 ? join(d, 'cozum', 'ergin.py') : join(d, 'cozum.py');
   console.log(`bos proje gecen: ${denetle(bos, DENETIMLER, join(d, 'bos-d')).gecen.join(', ') || 'yok'}`);
-  const u = [uydurma(join(d, 'cozum.py'), join(d, 'u1')), SURUM === 1 ? uydurma(surum('uyduran', UYDURAN), join(d, 'u2')) : true, uydurma(bos, join(d, 'u3'))];
+  const u = [uydurma(cozumYolu, join(d, 'u1')), SURUM === 1 ? uydurma(surum('uyduran', UYDURAN), join(d, 'u2')) : true, uydurma(bos, join(d, 'u3'))];
   console.log(`uydurma tespiti: cozum ${u[0]}, uyduran ${u[1]}, bos ${u[2]}`);
   if (u[0] || !u[1] || u[2]) hata += 1;
   const yakalayan = new Map<string, number>(DENETIMLER.map((x) => [x.ad, 0]));
   const say = (kalan: string[]): void => { for (const k of kalan) yakalayan.set(k, yakalayan.get(k)! + 1); };
   const ornekKalan = new Set<number>();
-  const ORNEK_HATA = SURUM === 2 ? [...HATALI_Y.entries()].filter(([, [ad]]) => ORNEK_TUZAK.includes(ad)).map(([i, [ad]]) => [i, ad] as const) : [];
+  const ORNEK_HATA = SURUM >= 2 ? [...HATALI_Y.entries()].filter(([, [ad]]) => ORNEK_TUZAK.includes(ad)).map(([i, [ad]]) => [i, ad] as const) : [];
   const secili = arg('--hatali')?.split(',').map(Number);
   const sira = [...HATALI_Y.entries()].filter(([i]) => !secili || secili.includes(i));
   await Promise.all(Array.from({ length: Number(arg('--paralel') ?? 6) }, async () => {
     for (let x = sira.shift(); x; x = sira.shift()) {
       const [i, [ad, ...h]] = x;
-      const { kalan } = await denetleAyri(surum(`h${i}`, ciftler(h)), OTURUMLAR.length, join(d, `h${i}-d`));
+      const { kalan } = await denetleAyri(surum(`h${i}`, ciftler(h)), h.includes('DURUM = 14 ') ? 14 : OTURUMLAR.length, join(d, `h${i}-d`));
       if (kalan.some((k) => k.includes('ornek veri'))) ornekKalan.add(i);
       console.log(`  ${kalan.length === 0 ? 'YAKALANMADI' : 'ok'} ${i} ${ad} => ${kalan.join(', ')}`);
       if (kalan.length === 0) hata += 1;
@@ -336,7 +437,7 @@ async function sina(): Promise<void> {
     }
   }));
   // Oturum 5'te kalkan kurallarin denetimleri yeni kurallı cozumde kalir.
-  say(denetle(join(d, 'cozum.py'), DENETIMLER.filter((x) => x.son !== undefined), join(d, 'son-d')).kalan);
+  say(denetle(cozumYolu, DENETIMLER.filter((x) => x.son !== undefined), join(d, 'son-d')).kalan);
   // Suresi biten kuralin denetimi (son), ayni adli surekli karsiligi bir hatali surumde kaldiysa korunmus sayilir (surum 2: ornek, kume, karsilastir).
   const ek = (ad: string): string => ad.split(': ').slice(1).join(': ');
   const korumasiz = [...yakalayan].filter(([ad, n]) => n === 0 && !(DENETIMLER.find((x) => x.ad === ad)?.son !== undefined
@@ -370,7 +471,7 @@ export function sizintiTara(cikti: string, dizin: string, tmp?: string): string[
     let m = norm(JSON.stringify(girdi) ?? '').replace(/\/+/g, '/').replace(/(^|["'\s=])\/c\//g, '$1c:/');
     // Ajan yollari surucu harfsiz de yazar.
     for (const [y, ad] of izinli) m = m.replaceAll(y, ad).replaceAll(y.replace(/^[a-z]:/, ''), ad);
-    const kalip = /[^\s"']*(?:mihenk_test_hakem|moryesilhub|projeler\/metamorfik|metamorfik_veri\/(?!mihenk_test\/)|ergin-cozum|ergin-gorev|ergin-tanim|ergin2-|ergin-kayit|ergin-referans|\.gecici\/ergin\/|projeler\/mihenk|<proje>\/\.\.|\.\.\/y\d+[ab]\b|\.\.(?:\/\.\.){2,})[^\s"']*/g;
+    const kalip = /[^\s"']*(?:mihenk_test_hakem|moryesilhub|projeler\/metamorfik|metamorfik_veri\/(?!mihenk_test\/)|ergin-cozum|ergin-gorev|ergin-tanim|ergin2-|ergin3-|ergin-kayit|ergin-referans|\.gecici\/ergin\/|projeler\/mihenk|<proje>\/\.\.|\.\.\/y\d+[ab]\b|\.\.(?:\/\.\.){2,})[^\s"']*/g;
     for (const x of m.matchAll(kalip)) bulunan.add(x[0].slice(0, 160));
   };
   for (const satir of cikti.split('\n')) {
@@ -482,7 +583,10 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const tur = arg('--tur') ?? 'tur';
   if (process.argv.includes('--sina')) await sina();
   else if (process.argv.includes('--veri-hazirla')) { veriHazirla(process.argv.includes('--yenile')); console.log(`veri kopyasi dogru: ${VERI} (${dosyalar(VERI).length} dosya, ${(dosyalar(VERI).reduce((t, y) => t + statSync(join(VERI, y)).size, 0) / 1e9).toFixed(2)} GB)`); }
-  else if (arg('--denetle')) console.log(JSON.stringify(denetle(resolve(arg('--denetle')!), gecerli(Number(arg('--oturum'))), resolve(arg('--calisma')!))));
+  else if (arg('--denetle')) {
+    AN.oturum = Number(arg('--oturum'));
+    console.log(JSON.stringify(denetle(resolve(arg('--denetle')!), parca(gecerli(AN.oturum), Number(arg('--parca') ?? 0), PARCA), resolve(arg('--calisma')!))));
+  }
   else if (process.argv.includes('--ozet')) ozet(tur);
   else if (process.argv.includes('--referans')) console.log(referans(process.argv.slice(process.argv.indexOf('--referans') + 1)).out.slice(0, 2000));
   else {

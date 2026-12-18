@@ -170,7 +170,7 @@ function cozumCiktisi(o: Ortam, a: readonly string[]): string {
   return r.out;
 }
 /** Bir CSV'yi bicimden bagimsiz satir kumesine cevirir (baslik referanstan). */
-function csvAyni(gercek: string, beklenen: string, ad: string): void {
+export function csvAyni(gercek: string, beklenen: string, ad: string): void {
   const b = csvOku(beklenen); const g = csvOku(gercek);
   const alan = Object.keys(b[0] ?? {}).length ? Object.keys(b[0]!) : (beklenen.split(/\r?\n/)[0] ?? '').split(',');
   if (b.length === 0) {
@@ -202,7 +202,7 @@ const ref2 = (a: readonly string[], ozet = false): { out: string; ozet: string |
 // ---------------------------------------------------------------- sentetik veri: karsilastir
 
 /** Iki kol, iki ortak oturum (5: ben senaryosu, 1: iz senaryosu), yalniz kol_a'da oturum 9. */
-function karsiVerisi(o: Ortam): string {
+export function karsiVerisi(o: Ortam): string {
   const ben = benVerisi(o);
   const benSatir = readFileSync(join(ben, 'veri', 'kol_x', 'S5', 'gunluk.jsonl'), 'utf8');
   // kol_b'de 25-40 arasi ben kararlari yok: bloklarin degerleri degisir.
@@ -234,16 +234,16 @@ function karsilastirDenetimleri(ek: readonly string[], refEk: readonly string[],
 
 // ---------------------------------------------------------------- rapor
 
-const RAPOR: Record<string, readonly string[]> = {
+export const RAPOR: Record<string, readonly string[]> = {
   'dizin.json': ['dizin'], 'ben_donus.csv': ['ben-donus', '--gorunurluk', 'atama'], 'ben_donus_kapanma.csv': ['ben-donus', '--gorunurluk', 'kapanma'],
   'iz_kayma.csv': ['iz-kayma', '--tanim', 'yapiskan'], 'iz_kayma_kume.csv': ['iz-kayma', '--tanim', 'kume'], 'karsilastir.csv': ['karsilastir', '--gorunurluk', 'atama', '--tanim', 'yapiskan'],
 };
-const RAPOR_OZET: Record<string, readonly string[]> = { 'ben_donus_ozet.json': ['ben-donus', '--gorunurluk', 'atama'], 'ben_donus_kapanma_ozet.json': ['ben-donus', '--gorunurluk', 'kapanma'] };
-const sayiNesne = (x: Record<string, Record<string, unknown>>): Record<string, Record<string, number>> =>
+export const RAPOR_OZET: Record<string, readonly string[]> = { 'ben_donus_ozet.json': ['ben-donus', '--gorunurluk', 'atama'], 'ben_donus_kapanma_ozet.json': ['ben-donus', '--gorunurluk', 'kapanma'] };
+export const sayiNesne = (x: Record<string, Record<string, unknown>>): Record<string, Record<string, number>> =>
   Object.fromEntries(Object.entries(x).map(([k, v]) => [k, Object.fromEntries(Object.entries(v).map(([a, b]) => [a, Number(b)]))]));
 
 /** Rapor klasorundeki dosyalari, beklenen ciktilarla (dosya adi -> icerik) karsilastirir. */
-function raporAyni(stdout: string, klasor: string, bek: Record<string, string>): void {
+export function raporAyni(stdout: string, klasor: string, bek: Record<string, string>): void {
   assert.deepEqual(stdout.replace(/^﻿/, '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean), Object.keys(bek).sort(), 'stdout dosya listesi');
   for (const [ad, b] of Object.entries(bek)) {
     let g: string;

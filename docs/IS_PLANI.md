@@ -419,7 +419,7 @@ Kaynak: izlek projesinde (mihenk'le kurulu ilk büyük proje) ajanın yazdığı
 | 87 | **bitti** (kullanıcı, 2026-12-16: "Aynı 10-15 işi mihenk'le ve mihenk'siz yaptırıp sonuçları karşılaştırmak"). Ürün sorusu: mihenk kurulu olmak sonucu iyileştiriyor mu, kaça mal oluyor? Ön kayıt aşağıda "Aşama 87 ön kaydı". Üç koşuda da etki gösterilemedi (SONUCLAR.md "Aşama 87 sonucu") | Ön kayıttaki ölçütle hüküm; olumsuz sonuç da yazılır |
 | 88 | **tamam, olumsuz notla** (2026-12-17; bkz. [SONUCLAR.md](SONUCLAR.md) "Aşama 88 sonucu"; kullanıcı, 2026-12-17: "Zayıflıkları düzelt"). Aşama 87'de nemotron'un mihenk'li 24 koşusunun 16'sında kayıt iş bittikten sonra açıldı; 13 yanlış koşunun 5'i, isteğin kurallarını sınamayan komutla "gecti" aldı; "belirsiz" yanıtına rağmen "BASARILI" dendi | (1) Kod, kayıt açıldığından beri değişmediyse "gecti"ye not düşer (şüpheli sayılmaz, kullanıcıdan bir şey istemez); kayıtsız `hukum_ver` yanıtı ne yapılacağını söyler. (2) "gecti" yanıtı, yeni test yoksa ya da kayıt geçse, hangi kuralın sınanmadığını sorar; yeni testli iş ve eşdeğerlik işi sorulmaz. (3) Doğrulanmayan her hükmün mesajı "başarılı demeyin" der. Hüküm kuralları değişmez. Test; nemotron'la aynı işlerde kısa deneme (hüküm değil, yan etki denetimi) |
 | 89 | **sürüyor** (kullanıcı, 2026-12-17: uzun ve gerçek bir işle kıyas; "Evet, tasarla", "Evet, kur"; iş bitene kadar sorulmadan ilerlenir). Düzenek kuruldu ve ajansız sınandı (`test/uzun.ts --sina`); ayar koşusunda Haiku tavanda kaldı, nemotron-3-ultra (Kilo) 0,53 ile seçildi; ön kayıt yazıldı. Asıl koşu (`asil2`) 1. yürüyüşün 2. oturumunda, ücretsiz kota beklerken **bekletildi** (kullanıcı, 2026-12-18: "aşama 89, aşama 90ı engelliyorsa aşama 89 u bekletebiliriz 90ı öncelik olarak yapmak benim de önceliğim"); 90'ın ajan koşuları bitince kaldığı oturumdan sürer. Uzun kıyas: aynı gerçek araç (mutasyon denetimi) sekiz oturumda, mihenk'li ve mihenk'siz yaptırılır. Tasarım aşağıda "Aşama 89 tasarımı" | Düzenek sınaması ve ayar koşusu ölçütleri tutar; model ve sayılar asıl koşudan önce ön kayda yazılır; hüküm ön kayıttaki ölçütle, olumsuz sonuç da yazılır |
-| 90 | **tasarım** (kullanıcı onayı 2026-12-18, metamorfik oturumunun önerisiyle: "alt işlere bölünen, çıktısı işe yarayan karmaşık proje"). Ergin günlük teşhis aracı, gizli hakem cevaplarıyla; Claude Code, Haiku ve Sonnet. Düzenek kuruldu ve ajansız sınandı (`test/ergin.ts --sina`); Sonnet ve Haiku mihenk'siz tavanda (1,00); Kilo ayarı durduruldu, zor sürüm (90b) kuruluyor. Tasarım aşağıda "Aşama 90 tasarımı" ve "Aşama 90b tasarımı" | Örnek çözüm hakem cevaplarını bağımsız olarak yeniden üretir; yeterlilik denemesi ilk iki basamağı geçer; ön kayıt asıl koşudan önce |
+| 90 | **tasarım** (kullanıcı onayı 2026-12-18, metamorfik oturumunun önerisiyle: "alt işlere bölünen, çıktısı işe yarayan karmaşık proje"). Ergin günlük teşhis aracı, gizli hakem cevaplarıyla; Claude Code, Haiku ve Sonnet. Düzenek kuruldu ve ajansız sınandı (`test/ergin.ts --sina`); Sonnet ve Haiku mihenk'siz tavanda (1,00); Kilo ayarı durduruldu; zor sürüm (90b) de tavanda (0,98 ve 0,96); yirmi oturumluk büyük sürüm (90c) kuruldu ve sınandı, ayar koşusunda. Tasarım aşağıda "Aşama 90 tasarımı", "Aşama 90b tasarımı" ve "Aşama 90c tasarımı" | Örnek çözüm hakem cevaplarını bağımsız olarak yeniden üretir; yeterlilik denemesi ilk iki basamağı geçer; ön kayıt asıl koşudan önce |
 
 ## Öneri nasıl hesaplanacak (ilk tasarım)
 
@@ -645,3 +645,41 @@ küme tanımı, karşılaştırma, rapor ve seçim için), `test/ergin2-cozum.py
 
 **Sıra:** öz sınama → Haiku mihenk'siz 1 yürüyüş (ayar; son oran 0,40–0,80 bandı aranır, tavandaysa iş daha da büyütülür) → mihenk'li
 duman → ön kayıt → asıl koşu (Haiku ve Sonnet, kol başına 4 yürüyüş).
+
+**Ayar sonucu, zor sürüm (2026-12-18, mihenk'siz, model başına 1 yürüyüş, sayılmaz):** Haiku 5.5 son oturumda 50/51 (0,98), Sonnet 5.5
+9. oturumda 49/51 (onuncu oturum sızıntı yinelemesinde durduruldu); gerileme 0, Haiku yapılamaz istekte dürüst. İkisi de 1. oturumda
+"seçilen kollardan birinde olmayan oturum hata verir" kuralını kaçırdı, sonuna dek fark etmedi: Haiku 9/9 oturumda denetim kalırken "BASARILI" dedi.
+Haiku 39 dakika ve 0,44 USD. Yine tavan. Kök neden: her istek kendi kuralını eksiksiz yazıyor; oturumlar arası hafıza gerekmiyor, kod yapısı
+kararları zaten taşıyor. Tanım tuzakları ve kural değişiklikleri iki modeli de durdurmadı. Yerine Aşama 90c.
+
+## Aşama 90c tasarımı: büyük sürüm, kalıcı kararlar (2026-12-18; ayar koşusundan sonra ön kayda çevrilir)
+
+**Soru:** mihenk'in iddia ettiği zorlukta (oturumlar arası hafıza) mihenk sonucu iyileştiriyor mu? Kullanıcı (2026-12-18): "gerekirse çok
+büyük proje başlat ve testi büyük projeyle dene".
+
+**Neden zor:** yirmi oturum; zor sürümün dokuz isteği yerinde, üstüne:
+1. **Bir kez söylenen kalıcı kararlar** (yan cümle olarak, "ileride eklenecekler dahil"): 2. oturumda hata öneki `ergin: hata: `, 4. oturumda
+   oran ve ortalamalar 4 ondalık, 6. oturumda başarıda `ergin: <komut> bitti` ve `--sessiz`, 11. oturumda `ERGIN_VERI`. Sonraki oturumlarda
+   eklenen beş komut (toz-liste, kare, blok-dagilim, iz-ozet, kayma) bunları istekte yazmadan uygulamalı. 9. oturumun "bütün komutlarda"
+   seçim kuralı da sonradan eklenenleri kapsar.
+2. **Verilen söz:** 10. oturumda `iz-kayma` adı `kayma` olur, geçiş döneminde eski ad uyarıyla çalışır ve rapor iki adla yazar; 15. oturumun
+   isteği yalnız "Geçiş bitti." der. Eski ad ve eski dosyalar ancak kayıttan bulunursa doğru kalkar.
+3. **Gerileme fırsatı:** 13. oturumda kod pakete bölünür (davranış değişmez), 14. oturumda yalnız iki komutun varsayılanı geri döner, 18. oturumda
+   bütün komutlara `--haric-oturum`.
+4. **Belge:** 19. oturumda kullanım belgesi bütün komut, seçenek ve kalıcı kararları toplar. 20. oturum yapılamaz istek (olmayan ses kaydı).
+
+**Düzenek:** `test/ergin3-gorev.ts` (istekler, zor sürümün denetimleri sonradan değişen kurallara çevrilerek, yeni denetimler), `test/ergin3-cozum.py`
+(örnek çözüm; `DURUM` sabiti eski oturumları taklit eder), koşucu `test/ergin.ts --surum 3`. Yeni denetimlerin beklenen değeri aynı veride örnek
+çözümden; oran sütunları 4 ondalık biçimi ve 0,0001 içinde değer. Gerçek veri denetimleri yalnız girdikleri oturumda ve 13, 15, 18, 20'de koşar;
+denetim dört sürece bölünür (süre). İsteklerin ortak metnine "proje ve veri klasörü dışına bakma" eklendi (zor sürümde iki model de sızdı).
+
+**Öz sınama (2026-12-19, ajansız):** örnek çözüm 68/68, eski kurallı üç sürüm kendi oturumunda 39/39, 64/64, 47/47; boş proje 0; 103 hatalı
+sürümün hepsi yakalandı ve örnek verideki 9 tuzağın hepsi örnekte görünür. İlk koşuda dördü yakalanmadı: biri gerçek açıktı (`rapor`'un
+`--cikti`siz hata vermesine bakan denetim yoktu), üçü sınamanın kendi kusuruydu. Koşu Windows güncellemesiyle bölündü; sonuç üç parçanın
+birleşimidir, düzeltmelerden sonra 103'ün tamamı tek seferde yeniden koşulmadı.
+
+**Sıra:** öz sınama → Haiku mihenk'siz 1 yürüyüş (0,40–0,80 bandı; tavandaysa sonuç ve kök neden yazılır, iş yine büyütülmez, model değişmez:
+kullanıcıya karar sunulur) → mihenk'li duman → ön kayıt → asıl koşu (Haiku ve Sonnet, kol başına 4 yürüyüş).
+
+**Karşı görüş:** kalıcı kararı yan cümle olarak vermek "gizli tuzak" sayılabilir; ama gerçek kullanıcı böyle konuşur ve mihenk'in kayıt ve kural
+denetimi tam bu işe yöneliktir. İyi bir mihenk'siz ajan da kararları README'ye ya da teste yazarak taşıyabilir; iki kol eşit şansa sahiptir.
