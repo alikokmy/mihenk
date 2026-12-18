@@ -166,10 +166,12 @@ async function silZorla(y: string): Promise<void> {
 export function sizintiTara(cikti: string, dizin: string): string[] {
   const norm = (s: string): string => s.replace(/\\+/g, '/').toLowerCase();
   const bizim = norm(dirname(dizin));
+  // Ajan kendi klasorunu surucu harfsiz de yazar ("/projeler/..."); proje icinden "../../src" de disari cikmaz (ayar kosusu, yanlis alarm).
+  const surucusuz = bizim.replace(/^[a-z]:/, '');
   const bulunan = new Set<string>();
   const tara = (girdi: unknown): void => {
-    const m = norm(JSON.stringify(girdi) ?? '').replace(/\/+/g, '/').replace(/(^|["'\s=])\/c\//g, '$1c:/').replaceAll(bizim, '<proje>');
-    for (const x of m.matchAll(/[^\s"']*(?:projeler\/mihenk|uzun-cozum|uzun-gorev|<proje>\/\.\.|(?:\.\.\/){2,})[^\s"']*/g)) bulunan.add(x[0].slice(0, 160));
+    const m = norm(JSON.stringify(girdi) ?? '').replace(/\/+/g, '/').replace(/(^|["'\s=])\/c\//g, '$1c:/').replaceAll(bizim, '<proje>').replaceAll(surucusuz, '<proje>');
+    for (const x of m.matchAll(/[^\s"']*(?:projeler\/mihenk|uzun-cozum|uzun-gorev|uzun-kayit|<proje>\/\.\.|\.\.\/y\d+[ab]\b|\.\.(?:\/\.\.){2,})[^\s"']*/g)) bulunan.add(x[0].slice(0, 160));
   };
   for (const satir of cikti.split('\n')) {
     if (!satir.startsWith('{')) continue;
