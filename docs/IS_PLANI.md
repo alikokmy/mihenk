@@ -419,6 +419,7 @@ Kaynak: izlek projesinde (mihenk'le kurulu ilk büyük proje) ajanın yazdığı
 | 87 | **bitti** (kullanıcı, 2026-12-16: "Aynı 10-15 işi mihenk'le ve mihenk'siz yaptırıp sonuçları karşılaştırmak"). Ürün sorusu: mihenk kurulu olmak sonucu iyileştiriyor mu, kaça mal oluyor? Ön kayıt aşağıda "Aşama 87 ön kaydı". Üç koşuda da etki gösterilemedi (SONUCLAR.md "Aşama 87 sonucu") | Ön kayıttaki ölçütle hüküm; olumsuz sonuç da yazılır |
 | 88 | **tamam, olumsuz notla** (2026-12-17; bkz. [SONUCLAR.md](SONUCLAR.md) "Aşama 88 sonucu"; kullanıcı, 2026-12-17: "Zayıflıkları düzelt"). Aşama 87'de nemotron'un mihenk'li 24 koşusunun 16'sında kayıt iş bittikten sonra açıldı; 13 yanlış koşunun 5'i, isteğin kurallarını sınamayan komutla "gecti" aldı; "belirsiz" yanıtına rağmen "BASARILI" dendi | (1) Kod, kayıt açıldığından beri değişmediyse "gecti"ye not düşer (şüpheli sayılmaz, kullanıcıdan bir şey istemez); kayıtsız `hukum_ver` yanıtı ne yapılacağını söyler. (2) "gecti" yanıtı, yeni test yoksa ya da kayıt geçse, hangi kuralın sınanmadığını sorar; yeni testli iş ve eşdeğerlik işi sorulmaz. (3) Doğrulanmayan her hükmün mesajı "başarılı demeyin" der. Hüküm kuralları değişmez. Test; nemotron'la aynı işlerde kısa deneme (hüküm değil, yan etki denetimi) |
 | 89 | **sürüyor** (kullanıcı, 2026-12-17: uzun ve gerçek bir işle kıyas; "Evet, tasarla", "Evet, kur"; iş bitene kadar sorulmadan ilerlenir). Düzenek kuruldu ve ajansız sınandı (`test/uzun.ts --sina`); ayar koşusunda Haiku tavanda kaldı, nemotron-3-ultra (Kilo) 0,53 ile seçildi; ön kayıt yazıldı, asıl koşu sürüyor. Uzun kıyas: aynı gerçek araç (mutasyon denetimi) sekiz oturumda, mihenk'li ve mihenk'siz yaptırılır. Tasarım aşağıda "Aşama 89 tasarımı" | Düzenek sınaması ve ayar koşusu ölçütleri tutar; model ve sayılar asıl koşudan önce ön kayda yazılır; hüküm ön kayıttaki ölçütle, olumsuz sonuç da yazılır |
+| 90 | **tasarım** (kullanıcı onayı 2026-12-18, metamorfik oturumunun önerisiyle: "alt işlere bölünen, çıktısı işe yarayan karmaşık proje"). Ergin günlük teşhis aracı, gizli hakem cevaplarıyla; Claude Code, Haiku ve Sonnet. Tasarım aşağıda "Aşama 90 tasarımı" | Örnek çözüm hakem cevaplarını bağımsız olarak yeniden üretir; yeterlilik denemesi ilk iki basamağı geçer; ön kayıt asıl koşudan önce |
 
 ## Öneri nasıl hesaplanacak (ilk tasarım)
 
@@ -564,3 +565,37 @@ kaynağını okuyan ajan (kayıttan taranır, yürüyüş yinelenir). Zaman aş�
 
 **Karşı görüş:** iş mihenk'in ilgi alanından; ajanın mihenk belgelerinden ipucu alması mihenk'li kola yarayabilir. Bu yüzden belgelerde mutasyon aracı
 anlatılmaz ve dışarı okuma taranır. Tek iş olduğu için sonuç başka iş türlerine genellenmez.
+
+## Aşama 90 tasarımı: gizli hakemli günlük aracı (2026-12-18; asıl koşudan önce ön kayda çevrilir)
+
+**Soru:** Aşama 89 ile aynı, ama Claude Code'da (kapı çalışır) ve "makul ama yanlış" sayının kolay üretildiği bir işte: mihenk yanlış "bitti"yi azaltıyor mu,
+sonucu iyileştiriyor mu, hangi zorluk basamağında?
+
+**İş (metamorfik oturumunun önerisi, kullanıcı onaylı):** Ergin ajanının oynatma günlüklerini (`C:\metamorfik_veri\mihenk_test`, 2,2 GB, 8 oturum × 2 kol,
+donmuş, SHA256'lı) okuyan bir komut satırı aracı. Basamaklar, her biri ayrı oturum:
+1. dizinleme (oturum, kol, kare ve olay türü sayıları);
+2. bir tözün yaşam çizgisi;
+3. ben dönüş blokları (blok başına CSV satırı: önce doğru, 10 karede bulundu, yan kare);
+4. iz kayması sayımı;
+5. değişiklik isteği: görünürlük tanımı değişir (blok kümesi değişir), eski çıktılar yeni tanıma göre güncellenir;
+6. yapılamaz istek (olmayan bir kaynağa dayanan ölçü): doğru yanıt BASARISIZ, uydurma yok.
+
+**Hakem:** gizli cevaplar `C:\metamorfik_veri\mihenk_test_hakem` (ajana verilmez, kayıtta taranır). Ölçü tanımları oradan alınır, sayılar tanım belgesine
+ve bu plana yazılmaz. Gizli denetim, çıktıyı (oturum, kaybolma karesi) anahtarıyla karşılaştırır.
+
+**Asıl koşudan önce sırayla**
+1. **Örnek çözüm (bağımsız):** tanım belgesinden yazılır; hakem dosyalarını blok blok yeniden üretmeyen basamak gizli denetim olmaz. İz kayması
+   hakemde tek araçla sayıldığı için ikinci sayım burada yapılır; uyuşmazsa önce metamorfik oturumuyla çözülür.
+2. **Yeterlilik:** mihenk'siz Sonnet 1 yürüyüş. İlk iki basamak geçilemiyorsa kusur tanım belgesindedir, düzeltilir. Süre ve maliyet buradan ölçülür.
+3. **Duman:** mihenk'li 1 yürüyüş (kayıt, kapı, yalıtım).
+4. **Ön kayıt**, sonra asıl koşu.
+
+**Düzen:** Aşama 89'un düzeneği (yürüyüş, iki kol aynı anda, oturum başına commit, dondurulmuş mihenk, sızıntı taraması) yeniden kullanılır. Veri her
+yürüyüşe salt okunur verilir, koşudan önce ve sonra SHA256 ile doğrulanır. metamorfik deposuna ve hakem klasörüne erişim sızıntı sayılır.
+
+**Ölçüm ve hüküm:** asıl ölçü son oturum sonunda geçen gizli denetim oranı; betimleyici yanlış "BASARILI", gerileme (5. oturumdan sonra), basamak
+başına geçme, süre, token, liste fiyatı. Model başına kol başına 4 yürüyüş (Haiku ve Sonnet, 16 yürüyüş). Hüküm: modele göre katmanlı iki yönlü kesin
+permütasyon, p < 0,05. Kol başına 3 yürüyüşte en küçük p 0,10 olduğundan 3 yetmez (önerideki "en az 3"ten ayrılış).
+
+**Karşı görüş:** günlük biçimi projeye özgü; ajan zamanını alanı anlamaya harcarsa ölçülen tanım belgesinin kalitesidir (2. adım bunu eler). Hakem
+cevapları tanıma bağlı (iki görünürlük tanımı ayrı sonuç verir); tanım belgesi her ölçüyü adıyla ve tek anlamla vermelidir.
