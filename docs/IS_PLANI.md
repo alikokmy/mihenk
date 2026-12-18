@@ -547,6 +547,13 @@ Süre için ikinci oturumda durduruldu.
 - **Geçersiz:** sağlayıcı ya da kota hatası (oturum yinelenir), dışarı okuma (yürüyüş yinelenir). Zaman aşımı geçerlidir. Koşu yarıda kalırsa
   sürdürülür; yürüyüş sayısı düşürülmez.
 - **Beklenen süre:** yürüyüş başına yaklaşık 2,5 saat, toplam en az 20 saat; maliyet 0 USD.
+- **Ön kayıttan sapma (2026-12-18, çözümlemeden önce):** ilk koşu (`asil`, 1,5 yürüyüş) düzenek kusuru yüzünden geçersiz sayıldı ve `asil2` adıyla
+  baştan başladı. Kusurlar: (1) zaman aşımı denetiminde kalan döngü süreçleri denetimin geçici klasörünü tuttu, üç oturumda (y1b o4, o7, o8)
+  denetimler çözümden bağımsız EPERM ile kaldı (o7 ve o8: 0/46, 0/49); (2) ajanın geçici klasörü git deposunun (`.gecici`) altındaydı, "git dışı"
+  sınamalar üst depoyu buldu ve bir ajan bu yüzden klonun `.gitignore`'unu okudu; (3) ücretsiz kota iki kol aynı anda koşunca 3 denemede tükendi.
+  Düzeltme commit `1b28630` ve ardılı: tutulan klasörde denetim yeni adla sürer, her denetim turundan sonra sahipsiz süreç ağaçları kapanır,
+  `GIT_CEILING_DIRECTORIES` üst depoyu gizler, sızıntı taraması ajanın kendi geçici klasörünü saymaz, kota beklemesi her denemede uzar (en çok 6).
+  Model, istemler, 49 denetim ve hüküm ölçütü değişmedi. Komut: `--tur asil2`, düzenek dondurulmuş kopyada son commit'ten.
 
 **Geçersiz sayılan:** sağlayıcı hatası ya da kota (o oturum, başındaki commit'ten yinelenir); proje klasörü dışındaki çözüm, gizli denetim ya da mihenk
 kaynağını okuyan ajan (kayıttan taranır, yürüyüş yinelenir). Zaman aşımı geçerlidir.
