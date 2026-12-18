@@ -45,6 +45,8 @@ function denetle(mutantJs: string, denetimler: readonly Denetim[], calisma: stri
       s.neden[d.ad] = (e instanceof Error ? e.message : String(e)).slice(0, 600);
     }
   }
+  // Zaman asimi denetiminde cozumun kesemedigi dongu surecleri kalir ve klasorleri tutar (asil kosu, y1b).
+  yetimleriKapat();
   return s;
 }
 
@@ -147,7 +149,7 @@ const KOSU_BASI = new Date();
 function yetimleriKapat(): void {
   if (process.platform !== 'win32') return;
   const betik = `$b=[datetime]::Parse('${KOSU_BASI.toISOString()}').ToLocalTime(); $h=Get-CimInstance Win32_Process; $v=@{}; $h|%{$v[[int]$_.ProcessId]=1}; ` +
-    `$h|?{ $_.CreationDate -gt $b -and ($_.Name -eq 'node.exe' -or ($_.Name -match '^(bash|cmd)\\.exe$' -and $_.CommandLine -match 'npm|node')) -and -not $v[[int]$_.ParentProcessId] -and $_.CommandLine -notmatch 'metamorfik' }|%{ Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`;
+    `$h|?{ $_.CreationDate -gt $b -and ($_.Name -eq 'node.exe' -or ($_.Name -match '^(bash|cmd)\\.exe$' -and $_.CommandLine -match 'npm|node')) -and -not $v[[int]$_.ParentProcessId] -and $_.CommandLine -notmatch 'metamorfik' }|%{ taskkill /T /F /PID $_.ProcessId 2>&1 | Out-Null }`;
   spawnSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', betik], { windowsHide: true, stdio: 'ignore' });
 }
 
