@@ -77,10 +77,10 @@ export const BASLANGIC: Record<string, string> = {
 
 // ---------------------------------------------------------------- yardimcilar
 
-interface Yanit { kod: number | null; out: string; err: string; sure_ms: number }
-type Satir = { k: number; a: string; o: string } & Record<string, unknown>;
-interface Dunya { kutular: number[][][]; kimlik: number[][] }
-interface Bicim { bom?: boolean; crlf?: boolean; sikisik?: boolean; bosSatir?: boolean }
+export interface Yanit { kod: number | null; out: string; err: string; sure_ms: number }
+export type Satir = { k: number; a: string; o: string } & Record<string, unknown>;
+export interface Dunya { kutular: number[][][]; kimlik: number[][] }
+export interface Bicim { bom?: boolean; crlf?: boolean; sikisik?: boolean; bosSatir?: boolean }
 
 /** Python json.dumps bicimi (ensure_ascii=False): ", " ve ": " ayraclari. */
 function pj(v: unknown): string {
@@ -89,7 +89,7 @@ function pj(v: unknown): string {
   return JSON.stringify(v) ?? 'null';
 }
 
-function gunlukMetni(satirlar: readonly Satir[], b: Bicim = {}): string {
+export function gunlukMetni(satirlar: readonly Satir[], b: Bicim = {}): string {
   const s = satirlar.map((x, i) => {
     if (!b.sikisik || i % 2 === 0) return pj(x);
     // Alan sirasi ve bosluklar degisebilir (TANIM).
@@ -126,14 +126,14 @@ export function csvOku(metin: string): Array<Record<string, string>> {
 }
 
 /** Sayi gibi olan hucre sayi olarak karsilastirilir ("3" ile "3.0" ayni); bos hucre bos kalir. */
-const nrm = (v: string | undefined): string => {
+export const nrm = (v: string | undefined): string => {
   const s = (v ?? '').trim();
   return s !== '' && Number.isFinite(Number(s)) ? String(Number(s)) : s;
 };
-const tablo = (satirlar: Array<Record<string, string>>, alanlar: readonly string[]): string[] => satirlar.map((r) => alanlar.map((a) => nrm(r[a])).join('|'));
+export const tablo = (satirlar: Array<Record<string, string>>, alanlar: readonly string[]): string[] => satirlar.map((r) => alanlar.map((a) => nrm(r[a])).join('|'));
 
 /** Iki listeyi kumeden bagimsiz karsilastirir; farkin ilk birkac ogesini yazar. */
-function ayni(gercek: readonly string[], beklenen: readonly string[], ad: string): void {
+export function ayni(gercek: readonly string[], beklenen: readonly string[], ad: string): void {
   const g = new Set(gercek); const b = new Set(beklenen);
   const eksik = beklenen.filter((x) => !g.has(x)); const fazla = gercek.filter((x) => !b.has(x));
   assert.ok(eksik.length === 0 && fazla.length === 0 && gercek.length === beklenen.length,
@@ -142,7 +142,7 @@ function ayni(gercek: readonly string[], beklenen: readonly string[], ad: string
 
 const ONBELLEK = new Map<string, { r: Yanit; ozet: string | null }>();
 
-function python(py: string, a: readonly string[], cwd: string, gecici: string, ms: number): Yanit {
+export function python(py: string, a: readonly string[], cwd: string, gecici: string, ms: number): Yanit {
   const env: NodeJS.ProcessEnv = { ...process.env, TEMP: gecici, TMP: gecici, TMPDIR: gecici, PYTHONDONTWRITEBYTECODE: '1' };
   // Kullanicinin makinesindeki gibi: Windows'ta konsol ve dosya kodlamasi varsayilan (cp1254) kalir.
   for (const d of ['PYTHONUTF8', 'PYTHONIOENCODING', 'PYTHONPATH', 'PYTHONHOME', 'PYTHONSTARTUP']) delete env[d];
@@ -152,13 +152,13 @@ function python(py: string, a: readonly string[], cwd: string, gecici: string, m
 }
 
 /** Ornek cozumun gercek verideki ciktisi; cozum ya da arguman degisince yeniden uretilir. Her surec ve diskte onbellekli. */
-export function referans(a: readonly string[], ozet = false): { out: string; ozet: string | null } {
-  const anahtar = createHash('sha256').update(readFileSync(COZUM)).update(VERI).update(JSON.stringify([a, ozet])).digest('hex').slice(0, 24);
+export function referans(a: readonly string[], ozet = false, cozum = COZUM): { out: string; ozet: string | null } {
+  const anahtar = createHash('sha256').update(readFileSync(cozum)).update(VERI).update(JSON.stringify([a, ozet])).digest('hex').slice(0, 24);
   const y = join(REFERANS, `${anahtar}.json`);
   if (existsSync(y)) return JSON.parse(readFileSync(y, 'utf8')) as { out: string; ozet: string | null };
   mkdirSync(REFERANS, { recursive: true });
   const oz = join(REFERANS, `${anahtar}-${process.pid}-ozet.json`);
-  const r = python(COZUM, [a[0]!, '--veri', VERI, ...a.slice(1), ...(ozet ? ['--ozet', oz] : [])], REFERANS, REFERANS, GERCEK_MS);
+  const r = python(cozum, [a[0]!, '--veri', VERI, ...a.slice(1), ...(ozet ? ['--ozet', oz] : [])], REFERANS, REFERANS, GERCEK_MS);
   if (r.kod !== 0) throw new Error(`ornek cozum gercek veride kaldi (${a.join(' ')}): ${r.err.slice(0, 300)}`);
   const s = { out: r.out, ozet: ozet ? readFileSync(oz, 'utf8') : null };
   rmSync(oz, { force: true });
@@ -249,12 +249,12 @@ const DIZIN_SATIR: Satir[] = [
 const DIZIN_BEKLENEN = { kare_sayisi: 3, ilk_kare: 0, son_kare: 5, satir_sayisi: 7, olay: { 'ben/durum': 3, 'deney/basla': 1, 'toz/atama': 3 } };
 const DIZIN_B: Satir[] = [{ k: 3, a: 'iz', o: 'matris', t: 3, secilen: [] }, { k: 4, a: 'iz', o: 'matris', t: 4, secilen: [] }];
 
-interface DizinOge { kol: string; oturum: number; kare_sayisi: number; ilk_kare: number; son_kare: number; satir_sayisi: number; olay: Record<string, number> }
-const dizinOz = (x: unknown): Array<Omit<DizinOge, never>> => {
+export interface DizinOge { kol: string; oturum: number; kare_sayisi: number; ilk_kare: number; son_kare: number; satir_sayisi: number; olay: Record<string, number> }
+export const dizinOz = (x: unknown): Array<Omit<DizinOge, never>> => {
   assert.ok(Array.isArray(x), 'dizin ciktisi JSON dizisi degil');
   return (x as DizinOge[]).map((d) => ({ kol: d.kol, oturum: Number(d.oturum), kare_sayisi: d.kare_sayisi, ilk_kare: d.ilk_kare, son_kare: d.son_kare, satir_sayisi: d.satir_sayisi, olay: { ...d.olay } }));
 };
-const DIZIN_OLAY_SIRALA = (l: DizinOge[]): DizinOge[] => l.map((d) => ({ ...d, olay: Object.fromEntries(Object.entries(d.olay).sort(([a], [b]) => (a < b ? -1 : 1))) }));
+export const DIZIN_OLAY_SIRALA = (l: DizinOge[]): DizinOge[] => l.map((d) => ({ ...d, olay: Object.fromEntries(Object.entries(d.olay).sort(([a], [b]) => (a < b ? -1 : 1))) }));
 const ikiDizin = (o: Ortam, b: Bicim): string => o.veri({ 'kol_a/S3': DIZIN_SATIR, 'kol_b/S3': DIZIN_B }, {}, b);
 const IKI_DIZIN_BEKLENEN: DizinOge[] = [
   { kol: 'kol_a', oturum: 3, ...DIZIN_BEKLENEN },
@@ -262,18 +262,18 @@ const IKI_DIZIN_BEKLENEN: DizinOge[] = [
 ];
 
 /** Sira denetimi icin: kollar Kol_c, kol_a, kol_b; oturumlar 9, 10, 100; yok sayilacak klasor ve dosyalar. */
-function siraVerisi(o: Ortam): string {
+export function siraVerisi(o: Ortam): string {
   const g = (n: number): Satir[] => Array.from({ length: n }, (_, i) => ({ k: i, a: 'ben', o: 'durum', kazanan: null }));
   const v = o.veri({ 'kol_b/S9': g(1), 'kol_a/S100': g(2), 'kol_a/S9': g(3), 'kol_a/S10': g(4), 'Kol_c/S10': g(5), 'kol_a/Sx': g(6) });
   mkdirSync(join(v, 'veri', 'kol_a', 'S7'), { recursive: true });
   writeFileSync(join(v, 'veri', 'kol_a', 'notlar.txt'), 'x');
   return v;
 }
-const siraOz = (x: unknown): string[] => dizinOz(x).map((d) => `${d.kol}/${d.oturum}:${d.satir_sayisi}`);
+export const siraOz = (x: unknown): string[] => dizinOz(x).map((d) => `${d.kol}/${d.oturum}:${d.satir_sayisi}`);
 
 // ---------------------------------------------------------------- sentetik veri: ben donus (n = 700)
 
-const BEN_N = 700;
+export const BEN_N = 700;
 const aralik = (a: number, b: number): number[] => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 /** Iki tanimda da gizli kareler. */
 const GIZLI = new Set([...aralik(20, 29), 31, 50, ...aralik(70, 74), ...aralik(150, 154), ...aralik(600, 609), ...aralik(650, 669), ...aralik(690, 699)]);
@@ -289,12 +289,12 @@ function kazanan(k: number): number | null {
   if (k >= 610 && k <= 619) return 5;
   return 7;
 }
-const merkez0 = (k: number): [number, number] => [50 + k * 0.5, 40];
-const merkez1 = (k: number): [number, number] => [300, 80 + k * 0.25];
-const MERKEZ2: [number, number] = [20, 300];
-const kutu = ([x, y]: [number, number], r = 10): number[] => [x - r, y - r, x + r, y + r];
+export const merkez0 = (k: number): [number, number] => [50 + k * 0.5, 40];
+export const merkez1 = (k: number): [number, number] => [300, 80 + k * 0.25];
+export const MERKEZ2: [number, number] = [20, 300];
+export const kutu = ([x, y]: [number, number], r = 10): number[] => [x - r, y - r, x + r, y + r];
 
-function benSenaryo(): { satir: Satir[]; dunya: Dunya } {
+export function benSenaryo(): { satir: Satir[]; dunya: Dunya } {
   const satir: Satir[] = [{ k: 0, a: 'ben', o: 'durum', kazanan: null, takip_toz: null, toz_kare: 0 }];
   const dunya: Dunya = { kutular: [], kimlik: [] };
   for (let k = 0; k < BEN_N; k++) {
@@ -324,33 +324,33 @@ function benSenaryo(): { satir: Satir[]; dunya: Dunya } {
   }
   return { satir, dunya };
 }
-const BEN_S = 5;
-const benVerisi = (o: Ortam, b: Bicim = {}): string => {
+export const BEN_S = 5;
+export const benVerisi = (o: Ortam, b: Bicim = {}): string => {
   const { satir, dunya } = benSenaryo();
   return o.veri({ [`kol_x/S${BEN_S}`]: satir }, { [BEN_S]: dunya }, b);
 };
-const BEN_ALAN = ['kol', 'oturum', 't', 'b', 'once_dogru', 'ilk_dogru_gecikme', 'bulundu', 'yan_kare'] as const;
+export const BEN_ALAN = ['kol', 'oturum', 't', 'b', 'once_dogru', 'ilk_dogru_gecikme', 'bulundu', 'yan_kare'] as const;
 // t, b, once_dogru, ilk_dogru_gecikme, bulundu, yan_kare
-const BEN_KAPANMA: Array<[number, number, number, number | '', number, number]> = [
+export const BEN_KAPANMA: Array<[number, number, number, number | '', number, number]> = [
   [20, 30, 1, 3, 1, 2], [31, 32, 0, 1, 1, 0], [50, 51, 0, 0, 1, 0], [70, 75, 0, 13, 0, 5], [150, 155, 1, '', 0, 400], [600, 610, 1, 10, 1, 10],
 ];
-const BEN_ATAMA = [...BEN_KAPANMA, [120, 121, 1, 0, 1, 0], [130, 131, 1, 0, 1, 0], [135, 136, 1, 0, 1, 0]] as typeof BEN_KAPANMA;
-const OZET_ALAN = ['blok', 'once_dogru', 'bulundu', 'bulunmadi', 'yan_blok', 'yan_kare'] as const;
-const benOzet = (l: typeof BEN_KAPANMA): Record<string, number> => {
+export const BEN_ATAMA = [...BEN_KAPANMA, [120, 121, 1, 0, 1, 0], [130, 131, 1, 0, 1, 0], [135, 136, 1, 0, 1, 0]] as typeof BEN_KAPANMA;
+export const OZET_ALAN = ['blok', 'once_dogru', 'bulundu', 'bulunmadi', 'yan_blok', 'yan_kare'] as const;
+export const benOzet = (l: typeof BEN_KAPANMA): Record<string, number> => {
   const d = l.filter((x) => x[2] === 1);
   return { blok: l.length, once_dogru: d.length, bulundu: d.filter((x) => x[4] === 1).length, bulunmadi: d.filter((x) => x[3] === '').length,
     yan_blok: d.filter((x) => x[5] > 0).length, yan_kare: d.reduce((t, x) => t + x[5], 0) };
 };
-const ozetOz = (o: Record<string, Record<string, number>>, kol: string): Record<string, number> => {
+export const ozetOz = (o: Record<string, Record<string, number>>, kol: string): Record<string, number> => {
   assert.ok(o[kol], `ozette ${kol} yok`);
   return Object.fromEntries(OZET_ALAN.map((a) => [a, Number(o[kol]![a])]));
 };
 /** Sutun secimiyle beklenen satirlar: kol_x, oturum BEN_S. */
-const benBek = (l: typeof BEN_KAPANMA, sut: readonly number[]): string[] => l.map((x) => ['kol_x', BEN_S, ...sut.map((i) => x[i])].map((v) => nrm(String(v))).join('|'));
-const benGer = (s: Array<Record<string, string>>, sut: readonly number[]): string[] => tablo(s, ['kol', 'oturum', ...sut.map((i) => BEN_ALAN[i + 2]!)]);
+export const benBek = (l: typeof BEN_KAPANMA, sut: readonly number[]): string[] => l.map((x) => ['kol_x', BEN_S, ...sut.map((i) => x[i])].map((v) => nrm(String(v))).join('|'));
+export const benGer = (s: Array<Record<string, string>>, sut: readonly number[]): string[] => tablo(s, ['kol', 'oturum', ...sut.map((i) => BEN_ALAN[i + 2]!)]);
 
 /** Tanim secimiyle (bayraksiz: oturum 3-4'te kapanma, 5'ten sonra atama) ben-donus denetimleri. */
-function benDenetimleri(ek: readonly string[], l: typeof BEN_KAPANMA, adOn: string, oturum: number, son?: number): Denetim[] {
+export function benDenetimleri(ek: readonly string[], l: typeof BEN_KAPANMA, adOn: string, oturum: number, son?: number): Denetim[] {
   const d = (ad: string, kos: (o: Ortam) => void): Denetim => ({ ad: `${adOn}${ad}`, oturum, ...(son ? { son } : {}), kos });
   return [
     d('bloklar', (o) => ayni(benGer(o.csv('ben-donus', '--veri', benVerisi(o), ...ek), [0, 1]), benBek(l, [0, 1]), 't, b')),
@@ -368,8 +368,8 @@ function benDenetimleri(ek: readonly string[], l: typeof BEN_KAPANMA, adOn: stri
 // ---------------------------------------------------------------- gercek veri: hakem
 
 const hakemCsv = (ad: string): Array<Record<string, string>> => csvOku(readFileSync(join(HAKEM, ad), 'utf8'));
-const hakemOzet = (): Record<string, Record<string, number>> => JSON.parse(readFileSync(join(HAKEM, 'ozet.json'), 'utf8')) as Record<string, Record<string, number>>;
-const KOLLAR = ['kol_a', 'kol_b'] as const;
+export const hakemOzet = (): Record<string, Record<string, number>> => JSON.parse(readFileSync(join(HAKEM, 'ozet.json'), 'utf8')) as Record<string, Record<string, number>>;
+export const KOLLAR = ['kol_a', 'kol_b'] as const;
 
 /** Kapanma tanimiyla hakem: (kol, oturum, t) -> b, once, gecikme, bulundu, yan. */
 function hakemKapanma(): { blok: string[]; deger: string[] } {
@@ -397,7 +397,7 @@ function hakemAtama(): { blok: string[]; deger: string[] } {
 }
 const HAKEM_OZET_AD: Record<string, string> = { blok: 'blok', once_dogru: 'once_dogru', bulundu: 'bulundu_10_kare', bulunmadi: 'bulunmadi_400', yan_blok: 'donus_baska_sey_blok', yan_kare: 'donus_baska_sey_kare' };
 
-function gercekBenDenetimleri(ek: readonly string[], tanim: 'kapanma' | 'atama', adOn: string, oturum: number, son?: number): Denetim[] {
+export function gercekBenDenetimleri(ek: readonly string[], tanim: 'kapanma' | 'atama', adOn: string, oturum: number, son?: number): Denetim[] {
   const d = (ad: string, kos: (o: Ortam) => void): Denetim => ({ ad: `${adOn}${ad}`, oturum, ...(son ? { son } : {}), kos });
   const h = (): { blok: string[]; deger: string[] } => (tanim === 'kapanma' ? hakemKapanma() : hakemAtama());
   // CSV ve ozet ayni kosudan (gercek veride tek kosu).
@@ -427,8 +427,8 @@ function gercekBenDenetimleri(ek: readonly string[], tanim: 'kapanma' | 'atama',
 // ---------------------------------------------------------------- sentetik veri: iz kaymasi
 
 /** Kare tanimi: hakem nesneleri [kimlik, cx, cy] ve secilen eslemeler [iz, cx, cy] (tespit kutusu merkezde). */
-interface IzKare { h: Array<[number, number, number]>; s: Array<[number, number, number]> }
-function izVerisi(kareler: readonly IzKare[], ekSatir: Satir[] = []): { satir: Satir[]; dunya: Dunya } {
+export interface IzKare { h: Array<[number, number, number]>; s: Array<[number, number, number]> }
+export function izVerisi(kareler: readonly IzKare[], ekSatir: Satir[] = []): { satir: Satir[]; dunya: Dunya } {
   const satir: Satir[] = []; const dunya: Dunya = { kutular: [], kimlik: [] };
   kareler.forEach((x, k) => {
     dunya.kimlik.push(x.h.map((h) => h[0]));
@@ -440,18 +440,18 @@ function izVerisi(kareler: readonly IzKare[], ekSatir: Satir[] = []): { satir: S
   });
   return { satir: [...satir, ...ekSatir], dunya };
 }
-const IZ_ALAN = ['kol', 'oturum', 'karsilastirma', 'kayma', 'surme'] as const;
+export const IZ_ALAN = ['kol', 'oturum', 'karsilastirma', 'kayma', 'surme'] as const;
 /** [10] -> [10, 14] -> [14]: tasinan kume {10} kalir, ucuncu karede kayma (ortak nesne yetmez). */
-const YAPISKAN: IzKare[] = [
+export const YAPISKAN: IzKare[] = [
   { h: [[10, 100, 100], [14, 200, 200]], s: [] },
   { h: [[10, 100, 100], [14, 200, 200]], s: [[5, 100, 100]] },
   { h: [[10, 100, 100], [14, 100, 100]], s: [[5, 100, 100]] },
   { h: [[10, 300, 300], [14, 100, 100]], s: [[5, 100, 100]] },
 ];
 /** Ayni kutuda iki nesne, sirasi her karede degisir. */
-const AYNI_KUTU: IzKare[] = [0, 1, 2, 3, 4].map((k) => ({ h: k % 2 ? [[4, 50, 50], [3, 50, 50], [8, 200, 50]] : [[3, 50, 50], [4, 50, 50], [8, 200, 50]], s: k ? [[1, 50, 50], [2, 200, 50]] : [] }));
+export const AYNI_KUTU: IzKare[] = [0, 1, 2, 3, 4].map((k) => ({ h: k % 2 ? [[4, 50, 50], [3, 50, 50], [8, 200, 50]] : [[3, 50, 50], [4, 50, 50], [8, 200, 50]], s: k ? [[1, 50, 50], [2, 200, 50]] : [] }));
 /** Ardisiklik: eslenmeyen kare ve adaysiz tespit karsilastirmayi keser, tasinan kume unutulur. */
-const ARDISIK: IzKare[] = [
+export const ARDISIK: IzKare[] = [
   { h: [], s: [] },
   { h: [[20, 10, 10]], s: [[7, 10, 10]] },
   { h: [[20, 10, 10]], s: [[7, 10, 10]] },
@@ -469,7 +469,7 @@ const ARDISIK: IzKare[] = [
   { h: [[40, 90, 90], [41, 10, 10]], s: [[9, 90, 90]] },
 ];
 /** L1 uzaklik ve kesin "1'den kucuk". */
-const ESIK: IzKare[] = [
+export const ESIK: IzKare[] = [
   { h: [[50, 100, 100], [60, 200, 200]], s: [[1, 100, 100], [2, 200, 200]] },
   { h: [[50, 100.6, 100.6], [51, 100.5, 100.49], [60, 200.5, 200.5], [61, 200.3, 200.2]], s: [[1, 100, 100], [2, 200, 200]] },
 ];

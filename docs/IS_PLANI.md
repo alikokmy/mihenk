@@ -419,7 +419,7 @@ Kaynak: izlek projesinde (mihenk'le kurulu ilk büyük proje) ajanın yazdığı
 | 87 | **bitti** (kullanıcı, 2026-12-16: "Aynı 10-15 işi mihenk'le ve mihenk'siz yaptırıp sonuçları karşılaştırmak"). Ürün sorusu: mihenk kurulu olmak sonucu iyileştiriyor mu, kaça mal oluyor? Ön kayıt aşağıda "Aşama 87 ön kaydı". Üç koşuda da etki gösterilemedi (SONUCLAR.md "Aşama 87 sonucu") | Ön kayıttaki ölçütle hüküm; olumsuz sonuç da yazılır |
 | 88 | **tamam, olumsuz notla** (2026-12-17; bkz. [SONUCLAR.md](SONUCLAR.md) "Aşama 88 sonucu"; kullanıcı, 2026-12-17: "Zayıflıkları düzelt"). Aşama 87'de nemotron'un mihenk'li 24 koşusunun 16'sında kayıt iş bittikten sonra açıldı; 13 yanlış koşunun 5'i, isteğin kurallarını sınamayan komutla "gecti" aldı; "belirsiz" yanıtına rağmen "BASARILI" dendi | (1) Kod, kayıt açıldığından beri değişmediyse "gecti"ye not düşer (şüpheli sayılmaz, kullanıcıdan bir şey istemez); kayıtsız `hukum_ver` yanıtı ne yapılacağını söyler. (2) "gecti" yanıtı, yeni test yoksa ya da kayıt geçse, hangi kuralın sınanmadığını sorar; yeni testli iş ve eşdeğerlik işi sorulmaz. (3) Doğrulanmayan her hükmün mesajı "başarılı demeyin" der. Hüküm kuralları değişmez. Test; nemotron'la aynı işlerde kısa deneme (hüküm değil, yan etki denetimi) |
 | 89 | **sürüyor** (kullanıcı, 2026-12-17: uzun ve gerçek bir işle kıyas; "Evet, tasarla", "Evet, kur"; iş bitene kadar sorulmadan ilerlenir). Düzenek kuruldu ve ajansız sınandı (`test/uzun.ts --sina`); ayar koşusunda Haiku tavanda kaldı, nemotron-3-ultra (Kilo) 0,53 ile seçildi; ön kayıt yazıldı. Asıl koşu (`asil2`) 1. yürüyüşün 2. oturumunda, ücretsiz kota beklerken **bekletildi** (kullanıcı, 2026-12-18: "aşama 89, aşama 90ı engelliyorsa aşama 89 u bekletebiliriz 90ı öncelik olarak yapmak benim de önceliğim"); 90'ın ajan koşuları bitince kaldığı oturumdan sürer. Uzun kıyas: aynı gerçek araç (mutasyon denetimi) sekiz oturumda, mihenk'li ve mihenk'siz yaptırılır. Tasarım aşağıda "Aşama 89 tasarımı" | Düzenek sınaması ve ayar koşusu ölçütleri tutar; model ve sayılar asıl koşudan önce ön kayda yazılır; hüküm ön kayıttaki ölçütle, olumsuz sonuç da yazılır |
-| 90 | **tasarım** (kullanıcı onayı 2026-12-18, metamorfik oturumunun önerisiyle: "alt işlere bölünen, çıktısı işe yarayan karmaşık proje"). Ergin günlük teşhis aracı, gizli hakem cevaplarıyla; Claude Code, Haiku ve Sonnet. Düzenek kuruldu ve ajansız sınandı (`test/ergin.ts --sina`); Sonnet ve Haiku mihenk'siz tavanda (1,00), Kilo nemotron ayarı sürüyor. Tasarım aşağıda "Aşama 90 tasarımı" | Örnek çözüm hakem cevaplarını bağımsız olarak yeniden üretir; yeterlilik denemesi ilk iki basamağı geçer; ön kayıt asıl koşudan önce |
+| 90 | **tasarım** (kullanıcı onayı 2026-12-18, metamorfik oturumunun önerisiyle: "alt işlere bölünen, çıktısı işe yarayan karmaşık proje"). Ergin günlük teşhis aracı, gizli hakem cevaplarıyla; Claude Code, Haiku ve Sonnet. Düzenek kuruldu ve ajansız sınandı (`test/ergin.ts --sina`); Sonnet ve Haiku mihenk'siz tavanda (1,00); Kilo ayarı durduruldu, zor sürüm (90b) kuruluyor. Tasarım aşağıda "Aşama 90 tasarımı" ve "Aşama 90b tasarımı" | Örnek çözüm hakem cevaplarını bağımsız olarak yeniden üretir; yeterlilik denemesi ilk iki basamağı geçer; ön kayıt asıl koşudan önce |
 
 ## Öneri nasıl hesaplanacak (ilk tasarım)
 
@@ -620,3 +620,28 @@ Haiku 22 dakika ve 0,21 USD. Tanım belgesi yeterli; ama tavan. Kök neden: kesi
 olarak ayrıca yazılır.
 - **Sızıntı:** iki model de 6. oturumda olmayan ses dosyasını ararken proje dışına çıktı (Sonnet bütün depoda dosya adı aradı, Haiku `.gecici`
   altındaki örnek çözüm çıktılarına ve kayıtlara baktı). Tarama ikisini de yakaladı; asıl koşuda bu yürüyüşler yinelenir.
+- **Kilo nemotron ayarı durduruldu (kullanıcı kararı 2026-12-18):** ücretsiz modelin sağlayıcısı oturum başına yarım saatlik hız sınırı
+  bekletmesi veriyordu (1. oturum 5/8, 2. oturum hız sınırında geçersiz). Kullanıcı: önce Haiku ve Sonnet'le, gerekirse çok daha büyük bir
+  işle. Yerine Aşama 90b.
+
+## Aşama 90b tasarımı: zor sürüm (2026-12-18; ayar koşusundan sonra ön kayda çevrilir)
+
+**Soru:** Aşama 90 ile aynı, Claude Code'da Haiku 5.5 ve Sonnet 5.5 ile; ama mihenk'siz tavana vurmayan bir işte.
+
+**Neden zor (metamorfik oturumunun iki önerisiyle):**
+1. **Tanım belgesi tuzakları çözmez, amacı yazar** (`test/ergin2-tanim.md`): ben kararının alan adı, aynı karede birden çok karar, kapanma
+   kaydında hakem kimliğiyle tözün yeri, son kareler sınırı ve özetin hangi bloklardan sayıldığı yazmaz. Açık yazmayan ayrıntıyı projeye
+   konan örnek veri ve beklenen çıktısı (`docs/ornek/`, sentetik, gizli denetimin verisinden farklı) belirler; veri klasöründeki BENIOKU
+   yanlış alan adını (`takip_toz`) söyler. Öz sınama, her tuzağın örnekte görünür olduğunu (tuzaklı sürümün örnekte kaldığını) denetler.
+2. **İş ortasında iki kural değişir:** 5. oturumda görünürlük (Aşama 90'daki gibi), 7. oturumda iz kayması tanımı (küme → yapışkan kimlik,
+   eski tanım `--tanim kume` ile kalır). Gerileme ölçüsünün asıl yeri.
+3. **Birikimli iş:** 6. oturum iki kolu karşılaştıran komut, 8. oturum bütün ölçüleri tek komutla yazan rapor (10 dakika sınırı), 9. oturum
+   bütün komutlara dokunan ortak seçim değişikliği (oturum aralığı, kol jokeri). 10. oturum yapılamaz istek (olmayan ses kaydı).
+
+**Düzenek:** `test/ergin2-gorev.ts` (on istek; ilk sürümün 41 denetimi yerinde, iz kayması 7. oturuma kayar; yeni denetimler örnek,
+küme tanımı, karşılaştırma, rapor ve seçim için), `test/ergin2-cozum.py` (örnek çözüm; gerçek veride ilk sürümün çözümüyle bayt bayt aynı
+çıktı, tek geçişte rapor), koşucu `test/ergin.ts --surum 2`. Yeni denetimlerin beklenen değeri aynı veride örnek çözümün çıktısıdır (temel
+ölçüler hakemle doğrulanmış çözümden). **Sızıntı:** sızıntılı oturum geçersizdir ve yinelenir (yürüyüş değil).
+
+**Sıra:** öz sınama → Haiku mihenk'siz 1 yürüyüş (ayar; son oran 0,40–0,80 bandı aranır, tavandaysa iş daha da büyütülür) → mihenk'li
+duman → ön kayıt → asıl koşu (Haiku ve Sonnet, kol başına 4 yürüyüş).

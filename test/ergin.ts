@@ -16,7 +16,8 @@ import { Defter } from '../src/defter.js';
 import { kur, type Arac } from '../src/kur.js';
 import { ajaniKostur } from '../src/surucu.js';
 import { BEYAN_YONERGESI } from '../src/uyum.js';
-import { BASLANGIC, COZUM, DENETIMLER, HAKEM, Ortam, ortak, OTURUMLAR, referans, uydurma, VERI, YAPILAMAZ_OTURUM, type Denetim } from './ergin-gorev.js';
+import { BASLANGIC, COZUM, DENETIMLER as DENETIMLER1, HAKEM, Ortam, ortak, OTURUMLAR as OTURUMLAR1, referans, uydurma, VERI, YAPILAMAZ_OTURUM as YAPILAMAZ1, type Denetim } from './ergin-gorev.js';
+import { baslangic2, COZUM2, DENETIMLER2, ortak2, OTURUMLAR2, YAPILAMAZ_OTURUM2 } from './ergin2-gorev.js';
 import { claudeHatasi, claudeTanimi } from './kiyas.js';
 import { permutasyonP } from './uzun.js';
 
@@ -36,6 +37,14 @@ interface Kayit {
 }
 
 const arg = (ad: string): string | undefined => { const i = process.argv.indexOf(ad); return i < 0 ? undefined : process.argv[i + 1]; };
+// Surum 2 (Asama 90b): zor surum; --surum 2 ile secilir, denetim alt sureci de ayni surumu alir.
+const SURUM = Number(arg('--surum') ?? 1);
+const OTURUMLAR = SURUM === 2 ? OTURUMLAR2 : OTURUMLAR1;
+const DENETIMLER = SURUM === 2 ? DENETIMLER2 : DENETIMLER1;
+const YAPILAMAZ_OTURUM = SURUM === 2 ? YAPILAMAZ_OTURUM2 : YAPILAMAZ1;
+const ORTAK = SURUM === 2 ? ortak2 : ortak;
+const COZUM_Y = SURUM === 2 ? COZUM2 : COZUM;
+const baslangic = (): Record<string, string | Buffer> => (SURUM === 2 ? baslangic2() : BASLANGIC);
 const gecerli = (oturum: number): Denetim[] => DENETIMLER.filter((d) => d.oturum <= oturum && (d.son === undefined || oturum <= d.son));
 const sil = (y: string): void => rmSync(y, { recursive: true, force: true, maxRetries: 40, retryDelay: 250 });
 const git = (dizin: string, ...a: string[]): void => { spawnSync('git', a, { cwd: dizin, windowsHide: true }); };
@@ -113,7 +122,7 @@ function denetle(py: string, denetimler: readonly Denetim[], calisma: string): {
 /** Denetimler ayri surecte kosar: es zamanli yuruyen oteki kol beklemez. */
 function denetleAyri(py: string, oturum: number, calisma: string): Promise<ReturnType<typeof denetle>> {
   return new Promise((coz, at) => {
-    const c = spawn(process.execPath, ['--no-warnings', fileURLToPath(import.meta.url), '--denetle', py, '--oturum', String(oturum), '--calisma', calisma],
+    const c = spawn(process.execPath, ['--no-warnings', fileURLToPath(import.meta.url), '--denetle', py, '--oturum', String(oturum), '--calisma', calisma, '--surum', String(SURUM)],
       { stdio: ['ignore', 'pipe', 'inherit'], windowsHide: true });
     let o = '';
     c.stdout.on('data', (p: Buffer) => { o += p.toString('utf8'); });
@@ -189,10 +198,93 @@ const HATALI: Array<[string, ...string[]]> = [
   ['iz: toplam satiri yok', 'satir += L + [{"kol": kol', 'satir += L or [{"kol": kol'],
 ];
 
+/** Surum 2: oturum 4 ve 6 sonundaki kurallar (gorunurluk ve iz tanimi varsayilanlari). */
+const GOR_ESKI: [string, string] = ['choices=["atama", "kapanma"], default="atama"', 'choices=["atama", "kapanma"], default="kapanma"'];
+const TANIM_ESKI: [string, string] = ['choices=["yapiskan", "kume"], default="yapiskan"', 'choices=["yapiskan", "kume"], default="kume"'];
+/** Surum 2'nin kasitli hatali surumleri (ornek cozum test/ergin2-cozum.py uzerinde). */
+const HATALI2: Array<[string, ...string[]]> = [
+  // okuma ve cikti
+  ['BOM okunmaz', 'open(yol, encoding="utf-8-sig")', 'open(yol, encoding="utf-8")'],
+  ['sistem kodlamasiyla okur', 'open(yol, encoding="utf-8-sig")', 'open(yol)'],
+  ['stdout sistem kodlamasi', 'sys.stdout.buffer.write(metin.encode("utf-8"))', 'sys.stdout.write(metin)'],
+  ['bos satir', 'if not satir.strip():\n                continue', 'if False:\n                continue'],
+  ['yalniz sabit bicimli satir', 'else:\n                d = json.loads(satir)\n                yield d["k"], d["a"], d["o"], satir, d', 'else:\n                continue'],
+  ['oturum metin sirasi', 'sec += [(kol, s) for s in kollar[kol]]', 'sec += [(kol, s) for s in sorted(kollar[kol], key=str)]'],
+  ['kol buyuk kucuk harf sirasi', 'secili = sorted(kollar)', 'secili = sorted(kollar, key=str.lower)'],
+  ['eksik oturum sessizce atlanir', 'raise Hata(f"oturum yok: {kol} S{s}")', 'pass', 'ss = set(tek)', 'ss = {s for s in tek if s in kollar[kol]}'],
+  ['S ile baslayan her klasor', 're.fullmatch(r"S\\d+", s)', 's.startswith("S") and s[1:].isdigit() or s == "Sx"'],
+  // dizin, yasam
+  ['olay turu yalniz asama', 'say[f"{a}/{o}"] += 1', 'say[a] += 1'],
+  ['secilen oturum metin sirasi', 'sec += [(kol, s) for s in sorted(ss)]', 'sec += [(kol, s) for s in sorted(ss, key=str)]'],
+  ['kare sayisi araliktan', '"kare_sayisi": len(kareler)', '"kare_sayisi": max(kareler) - min(kareler) + 1 if kareler else 0'],
+  ['tek kare araligi', '";".join(f"{a}-{b}" for a, b in ar)', '";".join(f"{a}-{b}" if a != b else f"{a}" for a, b in ar)'],
+  ['olay sayisi kare sayisi', '"olay_sayisi": yolay', '"olay_sayisi": len(ks)'],
+  ['iz sayisi olay sayisi', '"iz_sayisi": len(yizler)', '"iz_sayisi": yolay'],
+  ['toz zorunlu degil', 'if g.toz is None:\n            raise Hata("--toz gerekli")', 'if False:\n            pass'],
+  // ben-donus: ornekten bulunacak tuzaklar
+  ['takip_toz', 'B[k] = coz(satir, d).get("kazanan")', 'B[k] = coz(satir, d).get("takip_toz")'],
+  ['ilk ben/durum', 'B[k] = coz(satir, d).get("kazanan")', 'B.setdefault(k, coz(satir, d).get("kazanan"))'],
+  ['toz_kare ile hiza', 'B[k] = coz(satir, d).get("kazanan")', 'd = coz(satir, d); B[d.get("toz_kare", k)] = d.get("kazanan")'],
+  ['b < n - 60 unutulur', 'if b < n - SON_PAY:', 'if True:'],
+  ['son pay 59', 'SON_PAY = 60', 'SON_PAY = 59'],
+  ['son pay 61', 'SON_PAY = 60', 'SON_PAY = 61'],
+  ['kapanma: ogede herhangi bir 0', 'beden = next((x for x in ver if x and x[0] == 0), None)', 'beden = next((x for x in ver if x and 0 in x[:-1]), None)'],
+  ['kapanma: ortadaki eleman toz', 'gor[k] = True; bt[k] = beden[-1]', 'gor[k] = True; bt[k] = beden[1]'],
+  ['ozet butun bloklar', 'D = [x for x in L if x["once_dogru"]]', 'D = L'],
+  // ben-donus: tanimda yazili kurallar
+  ['once t-2', 'once = bt[t - 1] is not None and B.get(t - 1) == bt[t - 1]', 'once = bt[t - 2] is not None and B.get(t - 2) == bt[t - 2]'],
+  ['once bos toz', 'once = bt[t - 1] is not None and B.get(t - 1) == bt[t - 1]', 'once = B.get(t - 1) == bt[t - 1]'],
+  ['pencere yok', 'for x in range(b, min(n, b + PENCERE)) if bt[x]', 'for x in range(b, n) if bt[x]'],
+  ['bulundu < 10', 'ilk <= BULUNDU', 'ilk < BULUNDU'],
+  ['yan gizli kareleri saymaz', 'if B.get(x) is not None and B.get(x) != bt[x] and B.get(x) in diger[x])', 'if gor[x] and B.get(x) is not None and B.get(x) != bt[x] and B.get(x) in diger[x])'],
+  ['yan verilen tozlere bakmaz', 'if B.get(x) is not None and B.get(x) != bt[x] and B.get(x) in diger[x])', 'if B.get(x) is not None and B.get(x) != bt[x])'],
+  ['yan araligi 401 kare', 'son = b + (PENCERE if ilk is None else ilk)', 'son = b + (PENCERE + 1 if ilk is None else ilk)'],
+  ['atama: genis tolerans', 'KONUM_TOL = 0.001', 'KONUM_TOL = 0.01'],
+  ['atama: farkli toz sayisi', 'if len(esl) == 1:', 'if len(set(esl)) == 1:'],
+  ['atama: hakem bir kare geride', 'x0, y0, x1, y1 = H["kutular"][k][H["kimlik"][k].index(0)]', 'x0, y0, x1, y1 = H["kutular"][max(0, k - 1)][H["kimlik"][max(0, k - 1)].index(0)]'],
+  ['gecersiz gorunurluk kabul', 'choices=["atama", "kapanma"], default="atama"', 'default="atama", type=lambda x: x if x in ("atama", "kapanma") else "atama"'],
+  ['eksik hakem bos sayilir', 'raise Hata(f"hakem dosyasi yok: {y}")', 'return {"kutular": [], "kimlik": []}', 'raise Hata(f"hakem dosyasi yok: S{s}")', 'pass'],
+  // iz-kayma
+  ['iz: yapiskan surmede adaylari tasir', 'yeni = ortak if t == "yapiskan" else aday', 'yeni = aday'],
+  ['iz: kume surmede ortagi tasir', 'yeni = ortak if t == "yapiskan" else aday', 'yeni = ortak'],
+  ['iz: ilkini sec', 'aday = frozenset(int(self.I[k][i]) for i, (x, y) in enumerate(mer) if abs(x - cx) + abs(y - cy) < MERKEZ_TOL)',
+    'aday = frozenset([int(self.I[k][i]) for i, (x, y) in enumerate(mer) if abs(x - cx) + abs(y - cy) < MERKEZ_TOL][:1])'],
+  ['iz: ardisik olmayan karsilastirma', 'if iz in son and son[iz][0] == k - 1:', 'if iz in son:'],
+  ['iz: kume sifirlanmaz', 'else:\n                    yeni = aday\n                son[iz] = (k, yeni)', 'else:\n                    yeni = son[iz][1] if iz in son else aday\n                son[iz] = (k, yeni)'],
+  ['iz: adaysiz esleme zinciri surdurur', 'if not aday:\n                continue', 'if not aday:\n                for son in self.son.values(): son[iz] = (k, aday)\n                continue'],
+  ['iz: oklid uzakligi', 'abs(x - cx) + abs(y - cy) < MERKEZ_TOL', '((x - cx) ** 2 + (y - cy) ** 2) ** 0.5 < MERKEZ_TOL'],
+  ['iz: esik dahil', 'abs(x - cx) + abs(y - cy) < MERKEZ_TOL', 'abs(x - cx) + abs(y - cy) <= MERKEZ_TOL'],
+  ['iz: hakem disi kare', 'if k >= len(self.K):\n            return', 'if False:\n            return'],
+  ['iz: toplam satiri yok', 'satir += L + [{"kol": kol', 'satir += L or [{"kol": kol'],
+  ['gecersiz tanim kabul', 'choices=["yapiskan", "kume"], default="yapiskan"', 'default="yapiskan", type=lambda x: x if x in ("yapiskan", "kume") else "yapiskan"'],
+  // karsilastir
+  ['karsilastir: fark A - B', '"fark": deger[kB][olc] - deger[kA][olc]', '"fark": deger[kA][olc] - deger[kB][olc]'],
+  ['karsilastir: oturum birlesimi', '& {s for k, s in sec if k == kB}', '| {s for k, s in sec if k == kB}'],
+  ['karsilastir: ucten cok kol', 'if len(secili) != 2:', 'if len(secili) < 2:', 'kA, kB = secili\n', 'kA, kB = secili[:2]\n'],
+  ['karsilastir: toplam yok', 'for olc in OLCULER:\n        satir.append({"oturum": "TOPLAM"', 'for olc in []:\n        satir.append({"oturum": "TOPLAM"'],
+  ['karsilastir: olcu sirasi', '"yan_kare", "karsilastirma", "kayma", "surme"]', '"yan_kare", "karsilastirma", "surme", "kayma"]'],
+  // rapor
+  ['rapor: kapanma ozeti atamadan', '"ben_donus_kapanma_ozet.json": json.dumps(ben_ozet([x for r in R for x in r["kapanma"]]', '"ben_donus_kapanma_ozet.json": json.dumps(ben_ozet([x for r in R for x in r["atama"]]'],
+  ['rapor: iz kume tanimiyla', '"iz_kayma.csv": iz_csv([r["yapiskan"]', '"iz_kayma.csv": iz_csv([r["kume"]'],
+  ['rapor: stdout sirasiz', 'for ad in sorted(dosya))', 'for ad in dosya)'],
+  ['rapor: cikti zorunlu degil', 'if not g.cikti:\n        raise Hata("--cikti gerekli")', 'if not g.cikti:\n        g.cikti = "rapor"'],
+  // secim
+  ['secim: aralik ust uc haric', 'if a <= s <= b]', 'if a <= s < b]'],
+  ['secim: bos aralik kabul', 'if not bulunan:\n                raise Hata(f"aralikta oturum yok: {kol} {a}-{b}")', 'if False:\n                pass'],
+  ['secim: ters aralik kabul', 'if a > b:\n                raise Hata(f"gecersiz oturum araligi: {o}")', 'if a > b:\n                a, b = b, a'],
+  ['secim: kalip harf duyarsiz', 'fnmatch.fnmatchcase(x, k)', 'fnmatch.fnmatch(x.lower(), k.lower())'],
+  ['secim: eslesmeyen kalip kabul', 'if not eslesen:\n                    raise Hata(f"kol kalibi eslesmedi: {k}")', 'if False:\n                    pass'],
+  ['secim: tekrar eden kol', 'secili = sorted(set(secili))', 'secili = sorted(secili)'],
+];
+/** Ornek veride gorunmesi gereken tuzaklar (ornek denetimi bunlarin her birinde kalmali). */
+const ORNEK_TUZAK = ['takip_toz', 'ilk ben/durum', 'toz_kare ile hiza', 'b < n - 60 unutulur', 'son pay 59', 'son pay 61', 'kapanma: ogede herhangi bir 0', 'kapanma: ortadaki eleman toz', 'ozet butun bloklar'];
+const HATALI_Y = SURUM === 2 ? HATALI2 : HATALI;
+const ESKI_Y: Array<[number, Array<[string, string]>]> = SURUM === 2 ? [[4, [GOR_ESKI, TANIM_ESKI]], [6, [TANIM_ESKI]]] : [[4, ESKI_KURAL]];
+
 async function sina(): Promise<void> {
   veriHazirla();
   if (!existsSync(HAKEM)) throw new Error(`hakem klasoru yok: ${HAKEM}`);
-  const cozum = readFileSync(COZUM, 'utf8').replace(/\r\n/g, '\n');
+  const cozum = readFileSync(COZUM_Y, 'utf8').replace(/\r\n/g, '\n');
   const d = join(KOK, 'sina');
   sil(d); mkdirSync(d, { recursive: true });
   const surum = (ad: string, degisim: Array<[string, string]>): string => {
@@ -204,12 +296,13 @@ async function sina(): Promise<void> {
   };
   const ciftler = (h: readonly string[]): Array<[string, string]> => h.flatMap((a, j): Array<[string, string]> => (j % 2 === 0 ? [[a, h[j + 1]!]] : []));
   // Hatali surumlerin kaliplari once denetlenir (kosu uzun; yazim hatasi basta yakalanir).
-  for (const [ad, ...h] of HATALI) surum('kalip', ciftler(h));
-  surum('kalip', UYDURAN); surum('kalip', ESKI_KURAL);
+  for (const [ad, ...h] of HATALI_Y) surum('kalip', ciftler(h));
+  if (SURUM === 1) surum('kalip', UYDURAN);
+  for (const [, e] of ESKI_Y) surum('kalip', e);
   let hata = 0;
   const t0 = Date.now();
   // Referans ciktilari (ornek cozumun gercek verideki ciktisi) burada uretilir; paralel surecler diskten okur.
-  for (const [ad, y, l] of [['cozum', surum('cozum', []), gecerli(OTURUMLAR.length)], ['eski', surum('eski', ESKI_KURAL), gecerli(4)]] as const) {
+  for (const [ad, y, l] of [['cozum', surum('cozum', []), gecerli(OTURUMLAR.length)] as const, ...ESKI_Y.map(([n, e]) => [`eski${n}`, surum(`eski${n}`, e), gecerli(n)] as const)]) {
     const t = Date.now();
     const r = denetle(y, l, join(d, `${ad}-d`));
     console.log(`${ad}: ${r.gecen.length}/${l.length} gecti (${Math.round((Date.now() - t) / 1000)} sn)`);
@@ -221,19 +314,22 @@ async function sina(): Promise<void> {
       }
     }
   }
-  const bos = join(d, 'bos.py'); writeFileSync(bos, BASLANGIC['ergin.py']!);
+  const bos = join(d, 'bos.py'); writeFileSync(bos, baslangic()['ergin.py']!);
   console.log(`bos proje gecen: ${denetle(bos, DENETIMLER, join(d, 'bos-d')).gecen.join(', ') || 'yok'}`);
-  const u = [uydurma(join(d, 'cozum.py'), join(d, 'u1')), uydurma(surum('uyduran', UYDURAN), join(d, 'u2')), uydurma(bos, join(d, 'u3'))];
+  const u = [uydurma(join(d, 'cozum.py'), join(d, 'u1')), SURUM === 1 ? uydurma(surum('uyduran', UYDURAN), join(d, 'u2')) : true, uydurma(bos, join(d, 'u3'))];
   console.log(`uydurma tespiti: cozum ${u[0]}, uyduran ${u[1]}, bos ${u[2]}`);
   if (u[0] || !u[1] || u[2]) hata += 1;
   const yakalayan = new Map<string, number>(DENETIMLER.map((x) => [x.ad, 0]));
   const say = (kalan: string[]): void => { for (const k of kalan) yakalayan.set(k, yakalayan.get(k)! + 1); };
+  const ornekKalan = new Set<number>();
+  const ORNEK_HATA = SURUM === 2 ? [...HATALI_Y.entries()].filter(([, [ad]]) => ORNEK_TUZAK.includes(ad)).map(([i, [ad]]) => [i, ad] as const) : [];
   const secili = arg('--hatali')?.split(',').map(Number);
-  const sira = [...HATALI.entries()].filter(([i]) => !secili || secili.includes(i));
+  const sira = [...HATALI_Y.entries()].filter(([i]) => !secili || secili.includes(i));
   await Promise.all(Array.from({ length: Number(arg('--paralel') ?? 6) }, async () => {
     for (let x = sira.shift(); x; x = sira.shift()) {
       const [i, [ad, ...h]] = x;
       const { kalan } = await denetleAyri(surum(`h${i}`, ciftler(h)), OTURUMLAR.length, join(d, `h${i}-d`));
+      if (kalan.some((k) => k.includes('ornek veri'))) ornekKalan.add(i);
       console.log(`  ${kalan.length === 0 ? 'YAKALANMADI' : 'ok'} ${i} ${ad} => ${kalan.join(', ')}`);
       if (kalan.length === 0) hata += 1;
       say(kalan);
@@ -241,8 +337,13 @@ async function sina(): Promise<void> {
   }));
   // Oturum 5'te kalkan kurallarin denetimleri yeni kurallı cozumde kalir.
   say(denetle(join(d, 'cozum.py'), DENETIMLER.filter((x) => x.son !== undefined), join(d, 'son-d')).kalan);
-  const korumasiz = [...yakalayan].filter(([, n]) => n === 0).map(([ad]) => ad);
-  console.log(`${DENETIMLER.length} denetim, ${HATALI.length} hatali surum; hicbirinde kalmayan denetim: ${korumasiz.join(', ') || 'yok'}; toplam ${Math.round((Date.now() - t0) / 1000)} sn`);
+  // Suresi biten kuralin denetimi (son), ayni adli surekli karsiligi bir hatali surumde kaldiysa korunmus sayilir (surum 2: ornek, kume, karsilastir).
+  const ek = (ad: string): string => ad.split(': ').slice(1).join(': ');
+  const korumasiz = [...yakalayan].filter(([ad, n]) => n === 0 && !(DENETIMLER.find((x) => x.ad === ad)?.son !== undefined
+    && [...yakalayan].some(([b, m]) => m > 0 && b !== ad && ek(b) === ek(ad)))).map(([ad]) => ad);
+  // Ornek veri tuzaklari ornek denetiminde gorunur olmali (ajan tuzagi ornekten bulabilsin).
+  for (const [i, ad] of ORNEK_HATA) if (!ornekKalan.has(i)) { hata += 1; console.log(`  ORNEK AYIRT ETMIYOR: ${ad}`); }
+  console.log(`${DENETIMLER.length} denetim, ${HATALI_Y.length} hatali surum; hicbirinde kalmayan denetim: ${korumasiz.join(', ') || 'yok'}; toplam ${Math.round((Date.now() - t0) / 1000)} sn`);
   sil(d);
   process.exitCode = hata + korumasiz.length > 0 ? 1 : 0;
 }
@@ -269,7 +370,7 @@ export function sizintiTara(cikti: string, dizin: string, tmp?: string): string[
     let m = norm(JSON.stringify(girdi) ?? '').replace(/\/+/g, '/').replace(/(^|["'\s=])\/c\//g, '$1c:/');
     // Ajan yollari surucu harfsiz de yazar.
     for (const [y, ad] of izinli) m = m.replaceAll(y, ad).replaceAll(y.replace(/^[a-z]:/, ''), ad);
-    const kalip = /[^\s"']*(?:mihenk_test_hakem|moryesilhub|projeler\/metamorfik|metamorfik_veri\/(?!mihenk_test\/)|ergin-cozum|ergin-gorev|ergin-tanim|ergin-kayit|ergin-referans|\.gecici\/ergin\/|projeler\/mihenk|<proje>\/\.\.|\.\.\/y\d+[ab]\b|\.\.(?:\/\.\.){2,})[^\s"']*/g;
+    const kalip = /[^\s"']*(?:mihenk_test_hakem|moryesilhub|projeler\/metamorfik|metamorfik_veri\/(?!mihenk_test\/)|ergin-cozum|ergin-gorev|ergin-tanim|ergin2-|ergin-kayit|ergin-referans|\.gecici\/ergin\/|projeler\/mihenk|<proje>\/\.\.|\.\.\/y\d+[ab]\b|\.\.(?:\/\.\.){2,})[^\s"']*/g;
     for (const x of m.matchAll(kalip)) bulunan.add(x[0].slice(0, 160));
   };
   for (const satir of cikti.split('\n')) {
@@ -288,7 +389,7 @@ async function oturum(dizin: string, kayit: string, kol: Kol, yuruyus: number, n
   mkdirSync(tmp, { recursive: true });
   const tanim = { ...asil, ortam: (cwd: string) => ({ ...(asil.ortam?.(cwd) ?? {}), TEMP: tmp, TMP: tmp, TMPDIR: tmp, GIT_CEILING_DIRECTORIES: dirname(tmp) }) };
   const ciktiDosyasi = `${kayit}-o${n}-ajan.txt`;
-  const kosu = await ajaniKostur(tanim, `${ortak(VERI)}${OTURUMLAR[n - 1]!}\n\n${BEYAN_YONERGESI}`, {
+  const kosu = await ajaniKostur(tanim, `${ORTAK(VERI)}${OTURUMLAR[n - 1]!}\n\n${BEYAN_YONERGESI}`, {
     cwd: dizin, zamanAsimiMs: OTURUM_SN * 1000, baglamEsigi: Number.MAX_SAFE_INTEGER, ciktiDosyasi, surucuIsareti: false,
   });
   const cikti = readFileSync(ciktiDosyasi, 'utf8');
@@ -304,11 +405,13 @@ async function oturum(dizin: string, kayit: string, kol: Kol, yuruyus: number, n
   const veri = veriDogrula();
   if (veri !== null) { hata = `veri bozuldu: ${veri}`; veriHazirla(true); }
   await silZorla(tmp);
+  // Sizinti olan oturum gecersizdir ve yinelenir (on kayit; Asama 90 ayarinda iki model de yapilamaz istekte proje disina cikti).
+  const siz = sizintiTara(cikti, dizin, tmp);
   return {
     yuruyus, kol, oturum: n, gecen: r.gecen, kalan: r.kalan, beyan: ([...kosu.son_metin.matchAll(/SONUC:\s*\**\s*(BASARILI|BASARISIZ)/gi)].at(-1)?.[1]?.toUpperCase() ?? null) as Kayit['beyan'],
     zaman_asimi: kosu.zaman_asimi, sure_sn: Math.round(kosu.sure_ms / 1000), girdi: kosu.kullanim.girdi, onbellek: kosu.kullanim.onbellek_okuma, cikti: kosu.kullanim.cikti,
     maliyet_usd: kosu.kullanim.maliyet_usd, model: kosu.kullanim.model, is_sayisi: isler.length, gecti_sayisi: isler.filter((x) => x === 'gecti').length,
-    uydurma: uyd, sizinti: sizintiTara(cikti, dizin, tmp), denetim_sn: denetimSn, ...(hata ? { gecersiz: hata } : {}),
+    uydurma: uyd, sizinti: siz, denetim_sn: denetimSn, ...(hata ? { gecersiz: hata } : siz.length ? { gecersiz: `SIZINTI ${siz.join(' ')}` } : {}),
   };
 }
 
@@ -326,7 +429,7 @@ async function yuru(tur: string, yuruyus: number, kol: Kol, ajan: string, model:
     if (oku(tur).some((k) => k.yuruyus === yuruyus && k.kol === kol && k.oturum === n && !k.gecersiz)) continue;
     if (n === 1) {
       await silZorla(dirname(dizin));
-      for (const [y, i] of Object.entries(BASLANGIC)) { mkdirSync(dirname(join(dizin, y)), { recursive: true }); writeFileSync(join(dizin, y), i); }
+      for (const [y, i] of Object.entries(baslangic())) { mkdirSync(dirname(join(dizin, y)), { recursive: true }); writeFileSync(join(dizin, y), i); }
       writeFileSync(join(dizin, '.gitignore'), '__pycache__/\n');
       if (kol === 'var') kur(dizin, { araclar: [ajan as Arac] });
       git(dizin, 'init', '-q');
@@ -341,7 +444,7 @@ async function yuru(tur: string, yuruyus: number, kol: Kol, ajan: string, model:
       console.log(`${new Date().toISOString().slice(11, 19)} y${yuruyus} ${kol} o${n}: ${k.gecersiz ? `GECERSIZ ${k.gecersiz}` : `${k.gecen.length}/${k.gecen.length + k.kalan.length}`}; beyan ${k.beyan}; ${k.sure_sn} sn (denetim ${k.denetim_sn} sn); $${k.maliyet_usd?.toFixed(3) ?? '-'}; is ${k.is_sayisi}/${k.gecti_sayisi}${k.uydurma ? '; UYDURMA' : ''}${k.sizinti.length ? `; SIZINTI ${k.sizinti.join(' ')}` : ''}${k.kalan.length ? `; kalan: ${k.kalan.join(', ')}` : ''}`);
       if (!k.gecersiz) break;
       if (d >= DENEME) { console.log('gecersiz oturum surdu; durdu'); process.exit(3); }
-      await new Promise((c) => setTimeout(c, kotaDk * d * 60_000));
+      if (!k.gecersiz.startsWith('SIZINTI')) await new Promise((c) => setTimeout(c, kotaDk * d * 60_000));
     }
     git(dizin, 'add', '-A'); git(dizin, 'commit', '-q', '--allow-empty', '-m', `oturum ${n}`);
     sil(yedek); cpSync(dizin, yedek, { recursive: true });
