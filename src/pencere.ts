@@ -25,6 +25,7 @@ import { projeOnerisi } from './proje-onerisi.js';
 import { isNedeni, raporHtml } from './rapor.js';
 import { ajaniKostur, isKimligi, LISTE_ALANLARI, listeAlaniDenetle, listeOku, type ListeIsi } from './surucu.js';
 import { ekIsleriOku } from './denetci.js';
+import { devamBak, devamSil, devamYaz, fikirDurumuOku, fikirDurumuSil, fikirDurumuYaz, planBellegi, planBellegiSil } from './devam.js';
 import { ekranIsi, fikriBol, planlamaDosyalari } from './fikir.js';
 import { basliklariTemizle, istegeEkle, kapsamCikar, type KapsamSonucu } from './kapsam.js';
 import { TERCIH_SIRASI } from './kesif.js';
@@ -131,6 +132,7 @@ export const SECENEK_ESLEME: Record<string, SecenekKarsiligi[]> = {
   '--baglam-esigi': [{ liste: 'baglam_esigi' }],
   '--port': [{ yok: 'pencerenin kendisi: dolu portta kendiliginden baska port secer' }],
   '--acma': [{ yok: 'pencerenin kendisi' }],
+  '--devam': [{ ayar: 'otomatik_devam' }],
   '--help': [{ yok: 'komut satiri yardimi' }],
   '--zipsiz': [{ yok: 'paketle: gelistirici araci' }],
   '--opencode': [{ yok: 'paketle: gelistirici araci (OpenCode ile paket)' }],
@@ -275,6 +277,8 @@ export interface PencereSunucusu {
 }
 
 export interface PencereSecenekleri {
+  /** Bilgisayar acildi: yarida kalan liste kendiliginden surer (Asama 96). */
+  devam?: boolean;
   port?: number;
   dosyaAcici?: (yol: string) => void;
   /** Klasor secici (varsayilan: Windows'un kendi secicisi); testler sahtesini verir. */
@@ -352,6 +356,13 @@ function listeDurumu(kok: string, calisiyor: boolean) {
   }
 }
 
+/** Kapanmis is kaydi sayisi: yarida kalan liste ilerliyor mu (devam.ts). */
+function kapananIsSayisi(kok: string): number {
+  if (!existsSync(join(kok, '.mihenk', 'defter.db'))) return 0;
+  const d = new Defter(kok);
+  try { const { toplam, acik } = d.rapor({}).ozet; return toplam - acik; } finally { d.kapat(); }
+}
+
 /**
  * Sunucuyu baslatir (port 0: bos bir port). Yalniz 127.0.0.1'e baglanir. hedef null ise baslangic ekrani acilir (Asama 31): proje
  * secilene dek yalniz baslangic uclari calisir. Liste calismiyorken proje degistirilebilir.
@@ -367,6 +378,61 @@ export function pencereAc(hedef: string | null, o: PencereSecenekleri = {}): Pro
   let fikirIsi: { calisiyor: boolean; ajan: string; sonuc: Awaited<ReturnType<typeof fikriBol>> | KapsamSonucu | null; fikir: string } | null = null;
   let zamanlayici: NodeJS.Timeout | undefined;
   const listeCalisiyor = (): boolean => surucu !== null && !surucu.bitti;
+  const listeyiBaslat = (): void => {
+    // Kullanici "Listeyi baslat"a basti: ek onay sorulmaz (kullanici dongude en az). Saklama kipi projenin ayarindan gelir.
+    const argumanlar = ['--disable-warning=ExperimentalWarning', CLI, 'sur', '--hedef', kok];
+    const cocuk = spawn(process.execPath, argumanlar, { cwd: kok, windowsHide: true });
+    const s = { cocuk, satirlar: [] as string[], bitti: false, cikis: null as number | null };
+    const ekle = (p: Buffer): void => { s.satirlar.push(...p.toString('utf8').split(/\r?\n/).filter(Boolean)); if (s.satirlar.length > 2000) s.satirlar.splice(0, s.satirlar.length - 2000); };
+    cocuk.stdout?.on('data', ekle);
+    cocuk.stderr?.on('data', ekle);
+    cocuk.on('exit', (k) => { s.bitti = true; s.cikis = k; });
+    cocuk.on('error', (e) => { s.bitti = true; ekle(Buffer.from(e.message)); });
+    surucu = s;
+  };
+  /** Fikri planlar: once kapsam, onaydan sonra isler. Kesilirse ayni istekle yeniden cagrilir, biten oturumlar bellekten gelir (Asama 96). */
+  const fikriBaslat = (g: Record<string, unknown>): string | null => {
+    const proje = kok;
+    const ajanlar = o.ajanlar ?? AJANLAR;
+    const kurulu = Object.keys(ajanlar).filter((a) => ajanlar[a]!.komutBul() != null);
+    let listeAjani = '';
+    try { listeAjani = listeOku(join(proje, 'mihenk-isler.json')).ajan ?? ''; } catch { /* liste yok */ }
+    const ad = [String(g.ajan ?? ''), listeAjani].find((a) => a && kurulu.includes(a)) ?? TERCIH_SIRASI.find((a) => kurulu.includes(a)) ?? kurulu[0];
+    if (!ad) return null;
+    const is = { calisiyor: true, ajan: ad, fikir: String(g.fikir ?? ''), sonuc: null as Awaited<ReturnType<typeof fikriBol>> | KapsamSonucu | null };
+    fikirIsi = is;
+    const istek = { ...g, ajan: ad };
+    mkdirSync(join(proje, '.mihenk', 'ciktilar'), { recursive: true });
+    fikirDurumuYaz(proje, istek, null);
+    devamYaz(proje, 'plan');
+    const bellek = planBellegi(proje, async (ta: AjanTanimi, istem: string, cwd: string) => {
+      if (kapandi) throw new Error('pencere kapandi');
+      return ajaniKostur(ta, istem, { cwd, iptal: kapanis.signal, zamanAsimiMs: PLANLAMA_ZAMAN_ASIMI_MS, baglamEsigi: 10_000_000, ciktiDosyasi: join(proje, '.mihenk', 'ciktilar', 'planlama.txt') });
+    });
+    // Once kapsam (Asama 93): kullanici basliklari gorur, ekler, cikarir; sonra ayni yol secilen kapsamla islere boler.
+    const ortak = { tanim: ajanlar[ad]!, kosucu: bellek.kosucu };
+    const calisan: Promise<NonNullable<typeof is.sonuc>> = g.kip === 'kapsam'
+      ? kapsamCikar({ ...ortak, fikir: is.fikir, dosyalar: planlamaDosyalari(proje) })
+      : fikriBol({ ...ortak, kok: proje, fikir: istegeEkle(is.fikir, String(g.ek ?? '')), kapsam: basliklariTemizle(g.kapsam) });
+    void calisan.then((s) => { is.sonuc = s; }, (e: unknown) => { is.sonuc = { tamam: false, neden: e instanceof Error ? e.message : String(e) }; }).finally(() => {
+      is.calisiyor = false;
+      // Pencere bu arada kapatildiysa sonuc yazilmaz: sonraki acilista kaldigi yerden surer.
+      if (kapandi) return;
+      try { fikirDurumuYaz(proje, istek, is.sonuc); if (is.sonuc?.tamam) planBellegiSil(proje); else bellek.sonuncuyuUnut(); } catch { /* proje silinmis olabilir */ }
+      if (!listeCalisiyor()) devamSil(proje);
+    });
+    return ad;
+  };
+  let kapandi = false;
+  const kapanis = new AbortController();
+  /** Proje acildi: onceki pencereden kalan plan gosterilir, yarim kaldiysa surer. */
+  const planiSurdur = (): void => {
+    fikirIsi = null;
+    const f = fikirDurumuOku<NonNullable<NonNullable<typeof fikirIsi>['sonuc']>>(kok);
+    if (!f) return;
+    if (f.sonuc) fikirIsi = { calisiyor: false, ajan: String(f.istek.ajan ?? ''), fikir: String(f.istek.fikir ?? ''), sonuc: f.sonuc };
+    else fikriBaslat(f.istek);
+  };
   let ocKur: OpencodeKurDurumu = { durum: 'bekliyor', inen: 0, toplam: 0 };
   const aracVar = (): boolean => Object.values(o.ajanlar ?? AJANLAR).some((a) => a.komutBul() !== null);
   const baslangicDurumu = () => ({
@@ -450,6 +516,7 @@ export function pencereAc(hedef: string | null, o: PencereSecenekleri = {}): Pro
         if (!kurulu) kur(u2.kok, { esitle: true });
         kok = u2.kok;
         surucu = null;
+        planiSurdur();
         sonProjeEkle(kok);
         return json(res, 200, { kurulu: true, kok });
       }
@@ -617,6 +684,7 @@ export function pencereAc(hedef: string | null, o: PencereSecenekleri = {}): Pro
           return json(res, 400, { hata: e instanceof Error ? e.message : String(e) });
         }
         renameSync(gecici, dosya);
+        if (fikirIsi && !fikirIsi.calisiyor && fikirIsi.sonuc && 'isler' in fikirIsi.sonuc) { fikirIsi = null; fikirDurumuSil(kok); } // isler artik listede
         return json(res, 200, { tamam: true, uyarilar: listeDenetimi(kok, ham.isler as Record<string, string>[], { ...(typeof ham.ajan === 'string' ? { ajan: ham.ajan as string } : {}) }) });
       }
       if (yol === 'POST /api/sur') {
@@ -626,16 +694,7 @@ export function pencereAc(hedef: string | null, o: PencereSecenekleri = {}): Pro
         await govde(req);
         if (kok !== hedefKok) return json(res, 409, { hata: METINLER.p_proje_degisti[hangiDil()] });
         if (listeCalisiyor()) return json(res, 409, { hata: METINLER.p_zaten_calisiyor[hangiDil()] });
-        // Kullanici "Listeyi baslat"a basti: ek onay sorulmaz (kullanici dongude en az). Saklama kipi projenin ayarindan gelir.
-        const argumanlar = ['--disable-warning=ExperimentalWarning', CLI, 'sur', '--hedef', kok];
-        const cocuk = spawn(process.execPath, argumanlar, { cwd: kok, windowsHide: true });
-        const s = { cocuk, satirlar: [] as string[], bitti: false, cikis: null as number | null };
-        const ekle = (p: Buffer): void => { s.satirlar.push(...p.toString('utf8').split(/\r?\n/).filter(Boolean)); if (s.satirlar.length > 2000) s.satirlar.splice(0, s.satirlar.length - 2000); };
-        cocuk.stdout?.on('data', ekle);
-        cocuk.stderr?.on('data', ekle);
-        cocuk.on('exit', (k) => { s.bitti = true; s.cikis = k; });
-        cocuk.on('error', (e) => { s.bitti = true; ekle(Buffer.from(e.message)); });
-        surucu = s;
+        listeyiBaslat();
         return json(res, 200, { basladi: true });
       }
       if (yol === 'POST /api/dosya-ac') {
@@ -651,28 +710,15 @@ export function pencereAc(hedef: string | null, o: PencereSecenekleri = {}): Pro
         // Fikri islere bol (Asama 32): uzun surer; arka planda calisir, sayfa GET /api/fikir ile sorar.
         const g = await govde(req);
         if (fikirIsi?.calisiyor) return json(res, 409, { hata: METINLER.fk_calisiyor[hangiDil()] });
-        const ajanlar = o.ajanlar ?? AJANLAR;
-        const kurulu = Object.keys(ajanlar).filter((a) => ajanlar[a]!.komutBul() != null);
-        let listeAjani = '';
-        try { listeAjani = listeOku(join(kok, 'mihenk-isler.json')).ajan ?? ''; } catch { /* liste yok */ }
-        const ad = [String(g.ajan ?? ''), listeAjani].find((a) => a && kurulu.includes(a)) ?? TERCIH_SIRASI.find((a) => kurulu.includes(a)) ?? kurulu[0];
+        const ad = fikriBaslat(g);
         if (!ad) return json(res, 400, { hata: METINLER.fk_arac_yok[hangiDil()] });
-        const is = { calisiyor: true, ajan: ad, fikir: String(g.fikir ?? ''), sonuc: null as Awaited<ReturnType<typeof fikriBol>> | KapsamSonucu | null };
-        fikirIsi = is;
-        mkdirSync(join(kok, '.mihenk', 'ciktilar'), { recursive: true });
-        const kosucu = (ta: AjanTanimi, istem: string, cwd: string) => ajaniKostur(ta, istem, { cwd, zamanAsimiMs: PLANLAMA_ZAMAN_ASIMI_MS, baglamEsigi: 10_000_000, ciktiDosyasi: join(kok, '.mihenk', 'ciktilar', 'planlama.txt') });
-        // Once kapsam (Asama 93): kullanici basliklari gorur, ekler, cikarir; sonra ayni yol secilen kapsamla islere boler.
-        const ortak = { tanim: ajanlar[ad]!, kosucu };
-        const calisan: Promise<NonNullable<typeof is.sonuc>> = g.kip === 'kapsam'
-          ? kapsamCikar({ ...ortak, fikir: is.fikir, dosyalar: planlamaDosyalari(kok) })
-          : fikriBol({ ...ortak, kok, fikir: istegeEkle(is.fikir, String(g.ek ?? '')), kapsam: basliklariTemizle(g.kapsam) });
-        void calisan.then((s) => { is.sonuc = s; }, (e: unknown) => { is.sonuc = { tamam: false, neden: e instanceof Error ? e.message : String(e) }; }).finally(() => { is.calisiyor = false; });
         return json(res, 200, { basladi: true, ajan: ad });
       }
       if (yol === 'GET /api/fikir') return json(res, 200, fikirIsi ? { calisiyor: fikirIsi.calisiyor, ajan: fikirIsi.ajan, fikir: fikirIsi.fikir, ...(fikirIsi.sonuc ?? {}) } : { calisiyor: false });
       if (yol === 'GET /api/sur') return json(res, 200, surucu ? { calisiyor: !surucu.bitti, cikis: surucu.cikis, satirlar: surucu.satirlar } : { calisiyor: false, cikis: null, satirlar: [] });
       if (yol === 'POST /api/sur/durdur') {
         if (surucu && !surucu.bitti) agaciOldur(surucu.cocuk);
+        devamSil(kok); // kullanici durdurdu: bilgisayar acilinca kendiliginden surmez
         return json(res, 200, { durduruldu: true });
       }
       return json(res, 404, { hata: 'yok' });
@@ -706,16 +752,25 @@ export function pencereAc(hedef: string | null, o: PencereSecenekleri = {}): Pro
       if (o.otomatikKapan) {
         const { sureMs, denetimMs = KAPANMA_DENETIMI_MS } = o.otomatikKapan;
         zamanlayici = setInterval(() => {
-          if (!kapanmaliMi({ sonNabiz, simdi: Date.now(), sureMs, listeCalisiyor: listeCalisiyor() })) return;
+          if (!kapanmaliMi({ sonNabiz, simdi: Date.now(), sureMs, listeCalisiyor: listeCalisiyor() || fikirIsi?.calisiyor === true })) return;
           clearInterval(zamanlayici);
           sunucu.close(() => o.kapaninca?.());
           sunucu.closeAllConnections?.();
         }, denetimMs);
         zamanlayici.unref();
       }
+      if (kok) {
+        planiSurdur();
+        if (o.devam) {
+          const ne = devamBak(kok, kapananIsSayisi(kok));
+          if (ne === 'liste' && existsSync(join(kok, 'mihenk-isler.json'))) listeyiBaslat();
+        }
+      }
       ok({
         url: `http://127.0.0.1:${port}/?anahtar=${acilisAnahtari}`, anahtar, port,
         kapat: () => new Promise((k) => {
+          kapandi = true;
+          kapanis.abort(); // plan oturumu geride calismasin; sonraki acilista kaldigi yerden surer
           clearInterval(zamanlayici);
           if (surucu && !surucu.bitti) agaciOldur(surucu.cocuk);
           sunucu.close(() => k());

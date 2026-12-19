@@ -113,6 +113,13 @@ export const AYARLAR: readonly AyarTanimi[] = [
     varsayilan_aciklama: { tr: 'Uyku aciksa surucu yalniz uyarir.', en: 'If sleep is enabled, the driver only warns.' },
   },
   {
+    ad: 'otomatik_devam', baslik: { tr: 'Bilgisayar açılınca yarım listeyi sürdür', en: 'Resume an unfinished list when the computer starts' }, varsayilan: true, etki: 'calisma',
+    aciklama: { tr: 'Liste ya da plan surerken bilgisayar kapanirsa, Windows oturumu acilinca mihenk kaldigi yerden surdurur (yalniz Windows; yonetici izni istemez).', en: 'If the computer shuts down during a list or planning, mihenk resumes when you sign in to Windows (Windows only; no admin rights).' },
+    amac: { tr: 'Uzun listenin elektrik kesintisi ya da guncelleme yuzunden saatlerce beklememesi icin.', en: 'So a long list does not wait for hours after a power cut or an update.' },
+    sonuc: { tr: 'Is surerken Baslangic klasorune kucuk bir dosya konur, is bitince ya da siz durdurunca silinir. Ust uste uc acilista hicbir is ilerlemezse birakilir.', en: 'A small file is placed in the Startup folder while work runs and removed when it ends or you stop it. After three starts in a row without progress it gives up.' },
+    varsayilan_aciklama: { tr: 'Acik. Kapatirsaniz listeyi pencereden kendiniz yeniden baslatirsiniz.', en: 'On. If off, you restart the list from the window yourself.' },
+  },
+  {
     ad: 'bildirim', baslik: { tr: 'Liste bitince bildir', en: 'Notify when a list ends' }, varsayilan: true, etki: 'calisma',
     aciklama: { tr: 'Is listesi bitince ya da durunca Windows bildirimi goster.', en: 'Show a Windows notification when a job list finishes or stops.' },
     amac: { tr: 'Basinda olmadiginiz uzun bir listenin bittigini ya da durdugunu hemen ogrenmek icin.', en: 'To learn right away that a long list you are not watching has finished or stopped.' },

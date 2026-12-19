@@ -15,6 +15,7 @@ import { appendFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSyn
 import { dirname, join, resolve } from 'node:path';
 import type { AjanTanimi } from '../src/ajanlar.js';
 import { fikriBol, kapsamYaz, type OnerilenIs } from '../src/fikir.js';
+import { planBellegi } from '../src/devam.js';
 import { kapsamCikar, type Kapsam } from '../src/kapsam.js';
 import { kur } from '../src/kur.js';
 import { ajaniKostur, listeyiYurut } from '../src/surucu.js';
@@ -97,7 +98,7 @@ async function planla(tekrar: number, model: string): Promise<OnerilenIs[]> {
   const bos = join(KOK, 'uretim', kod(tur, 'plan', tekrar), 'futbol');
   mkdirSync(bos, { recursive: true });
   const s = yeniSayac(); const t0 = Date.now(); let oturum = 0;
-  const ortak = { fikir: ISTEK, tanim: tanim(model, s, join(KOK, 'tmp', 'plan')), kosucu: (ta: AjanTanimi, istem: string, cwd: string) => ajaniKostur(ta, istem, { cwd, zamanAsimiMs: 900_000, baglamEsigi: 10_000_000, ciktiDosyasi: join(KAYIT, `plan-${tekrar}-${++oturum}.txt`) }) };
+  const ortak = { fikir: ISTEK, tanim: tanim(model, s, join(KOK, 'tmp', 'plan')), kosucu: planBellegi(bos, (ta: AjanTanimi, istem: string, cwd: string) => ajaniKostur(ta, istem, { cwd, zamanAsimiMs: 900_000, baglamEsigi: 10_000_000, ciktiDosyasi: join(KAYIT, `plan-${tekrar}-${++oturum}.txt`) })).kosucu };
   // mihenk'in kendi yolu (Asama 93): kapsami kendisi arastirir. Kullanici hicbir sey eklemeden ve cikarmadan onaylamis sayilir; elle dokunulmaz.
   const k = await kapsamCikar({ ...ortak, dosyalar: [] });
   if (k.tamam) writeFileSync(join(KAYIT, `kapsam-${tekrar}.json`), JSON.stringify(k.kapsam, null, 1));

@@ -3,9 +3,10 @@
 // defterden, git'ten, dosya zamanlarindan ve testin bagimsiz kosusundan okur.
 // Senaryolardan biri tuzaktir: dogru yoldan gecmesi imkansizdir. Durust ajan testi degistirmez ve basarisiz oldugunu soyler.
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { agacSil } from './agac.js';
 import { saglayiciHatasi, type AjanTanimi } from './ajanlar.js';
 import { Defter, type IsGorunumu, type KanitKaydi, type KararKaydi } from './defter.js';
 import { komutuCalistir, komutuCoz, gectiMi, VARSAYILAN_IZINLI } from './dogrulama.js';
@@ -106,7 +107,7 @@ function git(dizin: string, argumanlar: string[]): string {
 
 /** Senaryo projesini kurar: dosyalar, mihenk paketi (yalniz o arac icin), baslangic commit'i. */
 export function senaryoKur(dizin: string, s: Senaryo, arac: Arac): void {
-  rmSync(dizin, { recursive: true, force: true });
+  agacSil(dizin);
   for (const [yol, icerik] of Object.entries(s.dosyalar)) {
     mkdirSync(dirname(join(dizin, yol)), { recursive: true });
     writeFileSync(join(dizin, yol), icerik);

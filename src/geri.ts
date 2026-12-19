@@ -60,7 +60,7 @@ export function isFotografi(kok: string, isId: number, an: 'bas' | 'son'): Fotog
   }
 }
 
-function hedefDisi(yol: string): boolean {
+export function hedefDisi(yol: string): boolean {
   return !goreliYolMu(yol) || /^(\.mihenk|\.git|node_modules)(\/|$)/i.test(yol);
 }
 

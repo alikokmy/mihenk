@@ -2,9 +2,10 @@
 // acilir: gercek hayatta o alanda ne var, bu isi yapan programlar ne yapiyor, kullanicinin yasayacagi sey hangi olculere cevrilir, hangisi
 // once gelir. Kullanici basliklari gorur, cikarir, kendi sozleriyle ekler; sonra isler bu kapsamdan cikar.
 // Arac web'de arayabiliyorsa bakar; arayamiyorsa bildigiyle yazar ve bunu soyler (uydurma kaynak istenmez).
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { agacSil } from './agac.js';
 import type { AjanTanimi } from './ajanlar.js';
 import { t } from './dil.js';
 import type { HazirlikKosusu } from './test-once.js';
@@ -106,7 +107,7 @@ export async function planlamaKos(tanim: AjanTanimi, istem: string, kosucu: (tan
     return await kosucu(tanim.planlamaArgumanlari ? { ...tanim, argumanlar: tanim.planlamaArgumanlari } : tanim, istem, bos);
   } finally {
     // Gecici planlama klasoru is bitince silinir (kullanim olcutu, Asama 39); kilitliyse kalir, isi bozmaz.
-    try { rmSync(bos, { recursive: true, force: true, maxRetries: 3 }); } catch { /* kilitli */ }
+    try { agacSil(bos); } catch { /* kilitli */ }
   }
 }
 

@@ -5,8 +5,9 @@
 // okuyabilir; sonuc "supheli olabilir" diye yazilir, karar verilmez.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, rmSync, symlinkSync, unlinkSync } from 'node:fs';
+import { copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, symlinkSync, unlinkSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { agacSil } from './agac.js';
 import { TEST_DOSYASI } from './bekci.js';
 import { komutuCalistir, komutuCoz, type KosuSonucu } from './dogrulama.js';
 import { projeYolu } from './proje-yolu.js';
@@ -107,7 +108,7 @@ export async function eskiKoddaKos(g: {
       }
     }
     git(g.kok, ['worktree', 'remove', '--force', kopya]);
-    rmSync(kopya, { recursive: true, force: true });
+    agacSil(kopya);
     git(g.kok, ['worktree', 'prune']);
   }
 }

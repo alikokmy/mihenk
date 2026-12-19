@@ -4,9 +4,11 @@
 //   - kullanici kurulumdan sonra degistirdiyse: yalniz mihenk'in parcasi (isaretli blok, mihenk anahtari, kapi kancasi) cikarilir.
 // Defter (.mihenk/) kullanicinin is kaydidir: varsayilan olarak proje disina (yerel uygulama verisi) tasinir, proje temiz kalir.
 import { createHash } from 'node:crypto';
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmdirSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmdirSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
+import { agacKopyala, agacSil } from './agac.js';
+import { devamSil } from './devam.js';
 import { t } from './dil.js';
 import { goreliYolMu, projeYolu } from './proje-yolu.js';
 
@@ -53,7 +55,7 @@ export function kayitYaz(kok: string, k: KurulumKaydi): void {
     for (const g of ['.mihenk/kurulum-yedek', '.mihenk']) {
       try {
         const d = projeYolu(kok, g, 'dizin');
-        if (existsSync(d) && bosAgacMi(d)) rmSync(d, { recursive: true });
+        if (existsSync(d) && bosAgacMi(d)) agacSil(d);
       } catch {
         // birakilir
       }
@@ -257,26 +259,27 @@ export function kaldir(hedefDizin: string, secenek: KaldirSecenekleri = {}): Kal
     return sonuc;
   }
 
+  devamSil(kok); // yarida kalan listeyi surduren Baslangic dosyasi (Asama 96)
   // Kurulumun olusturdugu ve artik bos olan dizinler (en derinden).
   bosDizinleriSil(kok, kayit);
 
   // Defter.
   if (existsSync(mihenkDizini)) {
-    rmSync(yedekDizini, { recursive: true, force: true });
+    agacSil(yedekDizini);
     rmSync(kayitYolu(kok), { force: true });
     const kalan = readdirSync(mihenkDizini);
     if (kalan.length === 0) {
       rmdirSync(mihenkDizini);
       sonuc.defter = t('k_defter_yoktu');
     } else if (secenek.defterDahil) {
-      rmSync(mihenkDizini, { recursive: true, force: true });
+      agacSil(mihenkDizini);
       sonuc.defter = t('k_defter_silindi');
     } else {
       const zaman = new Date().toISOString().replace(/[:.]/g, '-');
       const arsiv = join(secenek.arsivDizini ?? varsayilanArsiv(), `${basename(kok)}-${zaman}`);
       mkdirSync(dirname(arsiv), { recursive: true });
-      cpSync(mihenkDizini, arsiv, { recursive: true });
-      rmSync(mihenkDizini, { recursive: true, force: true });
+      agacKopyala(mihenkDizini, arsiv);
+      agacSil(mihenkDizini);
       sonuc.defter = t('k_defter_tasindi', { yol: arsiv });
     }
   } else {

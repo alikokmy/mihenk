@@ -72,6 +72,9 @@ Hangi aracın ne kadar denendiği aşağıdaki "Ayrıntılar" bölümünde.
 Bilgisayarı kapatmadan uzun bir listeyi gece boyu çalıştırabilirsiniz. **Ayarlar** sekmesindeki "Liste sürerken bilgisayarı uyanık
 tut" uykuyu önler.
 
+Bilgisayar kapanır ya da yeniden başlarsa, Windows oturumunuzu açtığınızda mihenk kaldığı yerden kendiliğinden sürdürür; biten işler
+yeniden yapılmaz. İstemezseniz **Ayarlar** sekmesindeki "Bilgisayar açılınca yarım listeyi sürdür" anahtarını kapatın.
+
 Tarayıcı sekmesini kapatınca mihenk birkaç dakika içinde kendiliğinden kapanır; liste çalışıyorsa bitmesini bekler.
 
 ### Sık sorulanlar
@@ -257,6 +260,7 @@ açılır ya da kapanır ve hemen uygulanır, yalnız Enter çıkar. (Komut sat�
 | `arac_<araç>` | o araç için defter bağlantısı (ve varsa kapı kancası) | açık |
 | `saklama` | geçen işten sonra: `yerel` commit, `yok`, `yerel_gonder` | `yerel` |
 | `uyanik_tut` | liste yürürken bilgisayarı uyanık tut | kapalı |
+| `otomatik_devam` | bilgisayar kapanırsa oturum açılınca yarım listeyi sürdür | açık |
 | `dil` | iletilerin dili: `tr`, `en` ya da `sistem` (bilgisayarın dili) | `tr` |
 | `bildirim` | liste bitince ya da durunca Windows bildirimi | açık |
 | `bilgi_notlari` | ayarların altında amaç, sonuç ve varsayılan bilgisi | açık |

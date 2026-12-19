@@ -1,10 +1,11 @@
 // Yontem paketini bir projeye kurar: skiller, AGENTS.md blogu ve defterin MCP kaydi.
 // Yollar araclarin kendi belgelerinden dogrulandi (2026-11-19; kaynaklar docs/SONUCLAR.md "Asama 2").
 // Kurulum var olan icerigi ezmez ve tekrarlanabilir: ikinci kosu hicbir sey degistirmez.
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { agacKopyala } from './agac.js';
 import { OPENCODE } from './ajanlar.js';
 import { ayarlariOku } from './ayar.js';
 import { t } from './dil.js';
@@ -151,7 +152,7 @@ export function kur(hedefDizin: string, secenek: KurSecenekleri = {}): KurSonucu
         } else {
           yazmadanOnce(goreli, yol);
           mkdirSync(dirname(yol), { recursive: true });
-          cpSync(kaynak, yol);
+          agacKopyala(kaynak, yol);
           yazdiktanSonra(goreli, icerik);
           sonuc.yazilan.push(egik(goreli));
         }

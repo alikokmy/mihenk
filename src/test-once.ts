@@ -22,6 +22,8 @@ import { projeYolu } from './proje-yolu.js';
 export interface HazirlikKosusu {
   son_metin: string;
   baslatma_hatasi?: string;
+  /** null: oturum durduruldu. */
+  cikis_kodu?: number | null;
   sure_ms: number;
   kullanim: { girdi: number; onbellek_okuma: number; onbellek_yazma: number; cikti: number; maliyet_usd: number | null; model: string | null };
 }

@@ -7,9 +7,10 @@
 //     silinir (hazirlik basarisizsa kusurun kaniti olarak durur); planlama ciktisi silinir.
 // Defterdeki atif kalir; rapor araci dosya yoksa "silindi" der. Ayar "cikti_temizligi" kapatir.
 import { createHash } from 'node:crypto';
-import { existsSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { agacSil } from './agac.js';
 
 export function ciktilariTemizle(kok: string): { silinen: string[]; kalan: number } {
   const dizin = join(kok, '.mihenk', 'ciktilar');
@@ -41,7 +42,7 @@ export function ciktilariTemizle(kok: string): { silinen: string[]; kalan: numbe
     }
     if (sil) {
       try {
-        rmSync(join(dizin, ad), { force: true, recursive: true });
+        agacSil(join(dizin, ad));
         silinen.push(ad);
       } catch {
         kalan++;

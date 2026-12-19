@@ -8,9 +8,10 @@
 //   KURULUM.txt               duz dille kurulum
 // Kurulumun yazdigi ayarlar (MCP, kanca, .cmd) paketin node.exe'sini mutlak yolla cagirir: paket acildigi yerde kalmalidir.
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { agacKopyala, agacSil } from './agac.js';
 
 const DEPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -49,29 +50,29 @@ export function paketle(cikis: string, o: { zip?: boolean; depo?: string; openco
   const surum = (JSON.parse(readFileSync(join(depo, 'package.json'), 'utf8')) as { version: string }).version;
   const ad = `mihenk${o.opencode ? '-opencode' : ''}-${surum}-${process.platform}-${process.arch}`;
   const klasor = resolve(cikis, ad);
-  rmSync(klasor, { recursive: true, force: true });
+  agacSil(klasor);
   mkdirSync(join(klasor, 'node'), { recursive: true });
 
   // 1. Node.js: calisan node.exe ve lisansi.
-  cpSync(process.execPath, join(klasor, 'node', process.platform === 'win32' ? 'node.exe' : 'node'));
+  agacKopyala(process.execPath, join(klasor, 'node', process.platform === 'win32' ? 'node.exe' : 'node'));
   const nodeLisans = join(dirname(process.execPath), 'LICENSE');
-  if (existsSync(nodeLisans)) cpSync(nodeLisans, join(klasor, 'node', 'LICENSE'));
+  if (existsSync(nodeLisans)) agacKopyala(nodeLisans, join(klasor, 'node', 'LICENSE'));
   // npm (2026-12-06): Node kurulu olmayan bilgisayarda projenin "npm test"i (butun testler denetimi) ve ajanin npm komutlari icin.
   // Node kurulumunun kendi npm'i ve kisayollari; Node'un klasoru PATH'e eklendiginde (node-yolu) "npm" bulunur.
   const npmKaynak = join(dirname(process.execPath), 'node_modules', 'npm');
   if (existsSync(npmKaynak)) {
-    cpSync(npmKaynak, join(klasor, 'node', 'node_modules', 'npm'), { recursive: true });
+    agacKopyala(npmKaynak, join(klasor, 'node', 'node_modules', 'npm'));
     for (const k of ['npm.cmd', 'npm']) {
       const y = join(dirname(process.execPath), k);
-      if (existsSync(y)) cpSync(y, join(klasor, 'node', k));
+      if (existsSync(y)) agacKopyala(y, join(klasor, 'node', k));
     }
   }
 
   // 2. mihenk: derlenmis kod (testler haric), yontem paketi, belgeler.
   const app = join(klasor, 'app');
-  cpSync(join(depo, 'dist', 'src'), join(app, 'dist', 'src'), { recursive: true });
-  cpSync(join(depo, 'paket'), join(app, 'paket'), { recursive: true });
-  for (const b of ['README.md', 'README.en.md']) if (existsSync(join(depo, b))) cpSync(join(depo, b), join(app, b));
+  agacKopyala(join(depo, 'dist', 'src'), join(app, 'dist', 'src'));
+  agacKopyala(join(depo, 'paket'), join(app, 'paket'));
+  for (const b of ['README.md', 'README.en.md']) if (existsSync(join(depo, b))) agacKopyala(join(depo, b), join(app, b));
   const pj = JSON.parse(readFileSync(join(depo, 'package.json'), 'utf8')) as Record<string, unknown>;
   delete pj.devDependencies;
   delete pj.scripts;
@@ -79,7 +80,7 @@ export function paketle(cikis: string, o: { zip?: boolean; depo?: string; openco
 
   // 3. Uretim bagimliliklari (npm install gerekmez; internet gerekmez).
   const paketler = uretimPaketleri(depo);
-  for (const p of paketler) cpSync(join(depo, p), join(app, p), { recursive: true });
+  for (const p of paketler) agacKopyala(join(depo, p), join(app, p));
 
   // 4. Cift tiklanan dosyalar (yonetici izni yok; paket nereye acildiysa oradan calisir).
   const nodeYolu = '"%~dp0node\\node.exe" --disable-warning=ExperimentalWarning "%~dp0app\\dist\\src\\cli.js"';
@@ -104,7 +105,7 @@ export function paketle(cikis: string, o: { zip?: boolean; depo?: string; openco
     'pause',
     '',
   ].join('\r\n'));
-  if (o.opencode) cpSync(o.opencode, join(klasor, 'opencode'), { recursive: true });
+  if (o.opencode) agacKopyala(o.opencode, join(klasor, 'opencode'));
   writeFileSync(join(klasor, 'KURULUM.txt'), [
     `mihenk ${surum}`,
     '',

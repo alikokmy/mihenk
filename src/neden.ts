@@ -7,8 +7,9 @@
 //             cikardi (kesin degil: yeni cagiran yanlis deger de vermis olabilir); yine kendi isi olarak kokunden giderilir;
 //   olcu    : yeniden kosunca geciyor -> testin kendisi kararsiz; is suclanmaz, not duser.
 // Is oncesi kod, isin basinda cekilen fotograftan (geri.ts) gecici klasore acilir; proje klasorune dokunulmaz.
-import { existsSync, lstatSync, mkdirSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, readFileSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { agacSil } from './agac.js';
 import { projeDosyalari, TEST_DOSYASI } from './bekci.js';
 import { hataOzu, type EkranSonucu } from './ekran.js';
 import { isFotografi, nesneOku } from './geri.js';
@@ -49,7 +50,7 @@ export async function isOncesindeKos<T>(kok: string, once: Map<string, Buffer>, 
   } finally {
     // Once baglar kopar (hedefin icine inilmez), sonra kopya silinir.
     for (const b of baglar) { try { if (lstatSync(b).isSymbolicLink()) unlinkSync(b); } catch { /* bag yok */ } }
-    try { rmSync(kopya, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch { /* kilitli */ }
+    try { agacSil(kopya); } catch { /* kilitli */ }
   }
 }
 

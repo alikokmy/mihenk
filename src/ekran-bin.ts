@@ -4,8 +4,9 @@
 //   ekran-bin.js --json <sayfa> [--uzun]    surucu icin: sonucu JSON yazar, 0 ile cikar
 //   ekran-bin.js --dene <sayfa> [--tikla "Dugme"]... [--goruntu dosya.png]   ajan icin: adim adim dener, ekrandaki yaziyi yazar
 // Tarayicinin gecici profili sistemin gecici klasorune degil projenin .mihenk klasorune yazilir ve silinir.
-import { mkdirSync, rmSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { agacSil } from './agac.js';
 import { ekranBulgulari, ekranDene, ekranGez, KISA_GEZINTI, UZUN_GEZINTI } from './ekran.js';
 
 const a = process.argv.slice(2);
@@ -37,6 +38,6 @@ try {
     }
   }
 } finally {
-  try { rmSync(gecici, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch { /* kilitli: cikti temizligi alir */ }
+  try { agacSil(gecici); } catch { /* kilitli: cikti temizligi alir */ }
 }
 process.exit(kod);

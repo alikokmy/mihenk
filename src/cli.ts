@@ -6,13 +6,14 @@
 // Iletiler kisa ve duzdur; Windows konsolunda bozulmamasi icin Turkce'ye ozgu harfler kullanilmaz.
 import './node-yolu.js';
 import { join, resolve } from 'node:path';
+import { agacSil } from './agac.js';
 import { AJANLAR } from './ajanlar.js';
 import { ARACLAR, kur, type Arac } from './kur.js';
 import { SAKLAMA_KIPLERI, type SaklamaKipi } from './saklama.js';
 import { listeOku, listeyiYurut, uyanikIstendiMi } from './surucu.js';
 import { uyanikTut, uykuAyariniOku, uykuUyarisi } from './uyanik.js';
 import { KONTROL_ACIKLAMASI, raporMetni, SENARYOLAR, senaryoKostur, uyumOzeti, type SenaryoSonucu } from './uyum.js';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { Defter } from './defter.js';
 import { kaldir } from './kaldir.js';
 import { geriAl } from './geri.js';
@@ -29,6 +30,7 @@ import { spawnSync } from 'node:child_process';
 import { isabetSatiri } from './sonradan.js';
 import { ayarKomutu } from './ayar-cli.js';
 import { arkaPlanBitti } from './arka-plan.js';
+import { devamSil, devamYaz } from './devam.js';
 import { kuyrukBekleyenler } from './kapi.js';
 import { ayarlariOku } from './ayar.js';
 import { dilAyarla, sistemDili, t } from './dil.js';
@@ -277,6 +279,9 @@ async function surKomutu(): Promise<number> {
     if (uyari) console.log(uyari);
   }
 
+  // Kesilirse bilgisayar acilinca surdurulur; Ctrl+C kullanicinin durdurmasidir.
+  if (devamYaz(kok, 'liste')) console.log(t('dv_acik'));
+  process.once('SIGINT', () => { devamSil(kok); process.exit(130); });
   try {
     const denemeSiniri = sayi('--deneme');
     const ajanZamanAsimiSn = sayi('--oturum-sn');
@@ -293,6 +298,7 @@ async function surKomutu(): Promise<number> {
     console.log(t('sur_ayrinti', { yol: join(kok, '.mihenk', 'defter.jsonl') }));
     return rapor.ozet.gecti === rapor.ozet.toplam ? 0 : 1;
   } finally {
+    devamSil(kok);
     durdur();
   }
 }
@@ -328,7 +334,7 @@ try {
       console.log(t('pk_opencode', { surum: r.surum }));
     }
     const p = paketle(cikis, { zip: !gerisi.includes('--zipsiz'), opencode });
-    if (opencode) rmSync(opencode, { recursive: true, force: true });
+    if (opencode) agacSil(opencode);
     console.log(t('pk_sonuc', { klasor: p.klasor, zip: p.zip ?? '-', paket: p.paket_sayisi, mb: p.boyut_mb }));
   }
   else if (komut === 'hata-paketi') console.log(t('hp_yazildi', { yol: hataPaketi(resolve(secenek('--hedef') ?? process.cwd())) }));
@@ -337,7 +343,7 @@ try {
     // (liste calisiyorsa kapanmaz).
     const hedef = komut === 'ac' ? (secenek('--hedef') ?? null) : resolve(secenek('--hedef') ?? process.cwd());
     const p = await pencereAc(hedef === null ? null : resolve(hedef), {
-      port: sayi('--port') ?? VARSAYILAN_PORT, otomatikKapan: { sureMs: OTOMATIK_KAPANMA_MS }, kapaninca: () => process.exit(0),
+      port: sayi('--port') ?? VARSAYILAN_PORT, devam: gerisi.includes('--devam'), otomatikKapan: { sureMs: OTOMATIK_KAPANMA_MS }, kapaninca: () => process.exit(0),
     });
     console.log(t('pencere_acildi', { url: gerisi.includes('--acma') ? p.url : new URL(p.url).origin }));
     console.log(t('pencere_kapat'));

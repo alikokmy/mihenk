@@ -2233,3 +2233,20 @@ temel başlık bırakıldı, 15 iş çıktı. 15/15 "geçti", 80 dk (iş başın
   Paketten çıkan mihenk kendi Node'uyla gerçek bir sayfayı tarayıcıda açtı. `npm test` 389/389.
 - Önceki sürümün (v0.14.1) zip'leri yayın kuralı gereği silindi; notunun başına "indirme dosyaları kaldırıldı" satırı eklendi.
 - Futbol isteğinin yeniden ölçümü bu sürümle yapılacak; büyük listedeki yararı henüz bilinmiyor.
+
+## Aşama 96 sonucu: yarıda kesilen iş (2026-12-19)
+
+- **Önce:** biten iş korunuyor, yarım iş listeyi kullanıcı yeniden başlatınca sürüyordu; plan adımı baştan yapılıyor, yeni oturum işin yarım
+  olduğunu bilmiyor, kesilen hazırlığın koda dokunduğu geri alınmıyordu.
+- **Kanıt:** `test/devam.test.ts` süreç ağacını gerçekten öldürür. Gerçek ajanla (Claude) uçtan uca: iki işlik liste ikinci işin ortasında
+  öldürüldü, Başlangıç dosyası elle çalıştırıldı; birinci iş yinelenmedi, ikincisi bitti, dosya kendiliğinden silindi (23 sn).
+  Bilgisayar gerçekten yeniden başlatılarak denenmedi.
+- **Yan bulgu 1 (ciddi):** Node 24.13'ün Windows'taki toplu silme ve kopyalama işlevleri, yolunda ASCII dışı harf varsa (`C:\Users\Ömer`) sessizce
+  hiçbir şey yapmıyor ya da süreci çökertiyor. `mihenk kaldir` böyle bir projede yarıda çöküyordu. Hepsi `src/agac.ts`'e toplandı (`test/agac.test.ts`).
+- **Yan bulgu 2:** pencere kapanınca plan oturumu geride çalışmayı sürdürüyordu; plan sürerken sayfa kapalıysa pencere kendini kapatabiliyordu.
+- **Bilinen sınırlar:** Windows parola ekranında bekler, oturum açılınca sürer. Plan adımı kullanım sınırına takılırsa beklemez, hata verir;
+  yeniden denenince yalnız eksik oturumlar koşar.
+
+## Sürüm 0.15.1 (2026-12-19)
+
+- Aşama 96 ve `--help` düzeltmesiyle yayımlandı. `npm test` 397/397. Önceki sürümün (v0.15.0) zip'leri yayın kuralı gereği silindi.

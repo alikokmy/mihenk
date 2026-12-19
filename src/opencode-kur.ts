@@ -8,6 +8,7 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { createWriteStream, existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { agacSil } from './agac.js';
 import { mihenkOpencodeDizini } from './ajanlar.js';
 
 /** Kurulan OpenCode'un "--version" ile denetiminde en cok bekleme (ms); ilk acilis yavas olabilir. */
@@ -64,7 +65,7 @@ export async function opencodeKur(o: OpencodeKurSecenekleri = {}): Promise<{ sur
   const zip = `${hedef}.indirilen.zip`;
   const yeni = `${hedef}.yeni`;
   rmSync(zip, { force: true });
-  rmSync(yeni, { recursive: true, force: true });
+  agacSil(yeni);
   try {
     const yanit = await fetch(varlik.browser_download_url, { headers: { 'user-agent': 'mihenk' } });
     if (!yanit.ok || !yanit.body) throw new Error(`OpenCode indirilemedi (${yanit.status}).`);
@@ -102,13 +103,13 @@ export async function opencodeKur(o: OpencodeKurSecenekleri = {}): Promise<{ sur
       if (!l.ok) throw new Error('OpenCode lisans metni indirilemedi; lisanssiz dagitim yapilmaz.');
       writeFileSync(join(yeni, 'LICENSE'), await l.text());
     }
-    rmSync(hedef, { recursive: true, force: true });
+    agacSil(hedef);
     renameSync(yeni, hedef);
     const yol = join(hedef, process.platform === 'win32' ? 'opencode.exe' : 'opencode');
     bildir({ durum: 'tamam', inen, toplam, surum: gercekSurum, yol });
     return { surum: gercekSurum, yol };
   } finally {
     rmSync(zip, { force: true });
-    rmSync(yeni, { recursive: true, force: true });
+    agacSil(yeni);
   }
 }

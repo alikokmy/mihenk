@@ -55,7 +55,7 @@ export function yalitikKos(
   const basOnce = depoBasi(depo);
   const ozel = mkdtempSync(join(yer, KOSU_ONEKI));
   // GIT_CEILING_DIRECTORIES: sahte projeler mihenk deposunun altinda durur; git ust klasordeki mihenk deposunu bulmasin.
-  const env: NodeJS.ProcessEnv = { ...process.env, ...o.env, TEMP: ozel, TMP: ozel, TMPDIR: ozel, GIT_CEILING_DIRECTORIES: ozel };
+  const env: NodeJS.ProcessEnv = { ...process.env, ...o.env, TEMP: ozel, TMP: ozel, TMPDIR: ozel, MIHENK_BASLANGIC_KLASORU: join(ozel, 'baslangic'), GIT_CEILING_DIRECTORIES: ozel };
   delete env.NODE_TEST_CONTEXT; // bir testin icinden cagrilinca ic kosu kendi basina calissin
   const r = spawnSync(process.execPath, ['--test', '--test-reporter=spec', ...dosyalar], { stdio: o.stdio ?? 'inherit', env });
   try {

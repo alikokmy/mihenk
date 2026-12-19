@@ -278,7 +278,7 @@ async function listeCiz() {
   const planla = async (govde, metin) => {
     const acik = (d) => { bol.disabled = !d; };
     try {
-      const r = await api('/api/fikir', { fikir: fikir.value, ajan: ajan.value, ...govde }); acik(false); ileti(fikirIletisi, m(metin, { ajan: r.ajan }));
+      const r = govde ? await api('/api/fikir', { fikir: fikir.value, ajan: ajan.value, ...govde }) : await api('/api/fikir'); acik(false); ileti(fikirIletisi, m(metin, { ajan: r.ajan }));
       const bekle = setInterval(async () => { try { const f = await api('/api/fikir'); if (f.calisiyor) return; clearInterval(bekle); acik(true); sonucuAl(f); }
         catch (e) { clearInterval(bekle); acik(true); ileti(fikirIletisi, m('p_hata', { hata: e.message }), true); } }, 2000);
     } catch (e) { ileti(fikirIletisi, m('p_hata', { hata: e.message }), true); }
@@ -286,8 +286,8 @@ async function listeCiz() {
   // Ilk basista mihenk kapsami kendisi arastirir; ikinci basis kullanicinin onayidir. Fikir degisirse kapsam yeniden cikar.
   bol.onclick = () => (kapsam ? planla({ kapsam: kapsam.basliklar.filter((b) => b.secili), ek: ek.value }, 'p_fk_calisiyor') : planla({ kip: 'kapsam' }, 'p_kp_calisiyor'));
   fikir.oninput = () => { if (kapsam) { kapsam = null; kapsamCiz(); } };
-  // Sayfa yenilenirse cikarilmis kapsam kaybolmaz.
-  api('/api/fikir').then((f) => { if (!f.calisiyor && f.kapsam && !fikir.value) { fikir.value = f.fikir || ''; sonucuAl(f); } }).catch(() => {});
+  // Sayfa yenilenir ya da bilgisayar kapanirsa plan kaybolmaz: suren beklenir, biten gosterilir (Asama 96).
+  api('/api/fikir').then((f) => { if (fikir.value || !(f.calisiyor || f.kapsam || f.isler)) return; fikir.value = f.fikir || ''; if (f.calisiyor) planla(null, 'p_fk_suruyor'); else sonucuAl(f); }).catch(() => {});
   const fikirKarti = el('div', { class: 'kart', id: 'fikir-karti' }, el('b', { metin: m('p_fk_baslik') }), el('p', { class: 'soluk', metin: m('p_fk_aciklama') }), el('label', { class: 'alan' }, fikir), kapsamYeri, bol, fikirIletisi);
   kapsamCiz();
   koy(s, 

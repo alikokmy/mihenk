@@ -73,6 +73,8 @@ How much each tool has been tested is in "Details" below.
 
 You can leave a long list running overnight; "keep the computer awake while the list runs" in **Settings** stops the computer from
 sleeping.
+If the computer shuts down or restarts, mihenk resumes by itself when you sign in to Windows; finished jobs are not repeated. You can
+turn this off in **Settings**.
 
 When you close the browser tab, mihenk closes by itself within a few minutes; if a list is running, it waits for it to finish.
 

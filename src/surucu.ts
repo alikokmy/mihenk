@@ -36,6 +36,7 @@ import { EKRAN_BETIGI, EKRAN_MODULU, EKRAN_ZAMAN_ASIMI_SN, ekranBulgulari, giris
 import { butunMetni, ekranIsi, isleriAyikla, kapsamOku } from './fikir.js';
 import { denetciIstemi, EKRAN_TEST_KOPRUSU, eksikleriAyikla, ekIsleriOku, ekIsYaz, kabulIstemi, kabulParcalari, kalanKomutlar, parcalamaIstemi, yayilmaIstemi, type EkIs } from './denetci.js';
 import { planlamaKos } from './kapsam.js';
+import { yardimciOturum, yarimYardimciyiGeriAl } from './devam.js';
 import { ekranNedeni, etkiAnalizi, etkiMetni, isOncesi, isOncesindeKos, testNedeni } from './neden.js';
 
 export interface ListeIsi {
@@ -308,7 +309,7 @@ export interface AjanKosusu {
 export function ajaniKostur(
   tanim: AjanTanimi,
   istem: string,
-  o: { cwd: string; zamanAsimiMs: number; baglamEsigi: number; ciktiDosyasi: string; surucuIsareti?: boolean; defterKapali?: boolean; sessizlikMs?: number },
+  o: { cwd: string; zamanAsimiMs: number; baglamEsigi: number; ciktiDosyasi: string; surucuIsareti?: boolean; defterKapali?: boolean; sessizlikMs?: number; iptal?: AbortSignal },
 ): Promise<AjanKosusu> {
   const t0 = Date.now();
   const sonuc: AjanKosusu = {
@@ -363,6 +364,8 @@ export function ajaniKostur(
       bitir(null, e instanceof Error ? e.message : String(e));
       return;
     }
+
+    o.iptal?.addEventListener('abort', () => { if (!bitti) agaciOldur(cocuk); }, { once: true });
 
     const satirIsle = (satir: string): void => {
       if (satir.trim() === '') return;
@@ -609,6 +612,8 @@ async function kilitliListeyiYurut(s: SurucuSecenekleri, kok: string): Promise<S
   try {
     olay('liste_basla', { is_sayisi: s.liste.isler.length, saklama: kip, baglam_esigi: baglamEsigi });
     bekciOnar(kok, yaz, olay);
+    const yarim = yarimYardimciyiGeriAl(kok);
+    if (yarim.length) { olay('yarim_yardimci', { dosyalar: yarim }); yaz(t('dv_yardimci', { dosyalar: yarim.slice(0, 5).join(', ') })); }
     const gerileme = await gerilemeTabani(kok, s.liste, kip, defter, yaz, listeSonu);
     olay('gerileme_tabani', { komut: gerileme?.komut ?? null, etkin: gerileme !== null });
     const bekciler = ayarlariOku(kok);
@@ -674,11 +679,11 @@ async function kilitliListeyiYurut(s: SurucuSecenekleri, kok: string): Promise<S
     const denetle = async (ta: AjanTanimi, ad: string, istem: string, son: number) => {
       const cikti = projeYolu(kok, `.mihenk/ciktilar/denetci-${ad}.txt`, 'dosya');
       ekranKoprusuYaz(kok);
-      const d = await testOnceYazdir({
+      const d = await yardimciOturum(kok, () => testOnceYazdir({
         kok, tanim: ta, is: { tur: 'denetim', soru: '', beklenti: '', yanlissa: '' }, istem, izinli, ciktiDosyasi: cikti,
         dogrulamaCiktisi: projeYolu(kok, `.mihenk/ciktilar/denetci-${ad}-test.txt`, 'dosya'), geriAlmaDizini: projeYolu(kok, `.mihenk/ciktilar/denetci-${ad}-geri`, 'dosya'),
         sonZamanMs: son, kosucu: (x, i) => kotaliKostur(x, i, cikti, son),
-      });
+      }));
       const eksikler = eksikleriAyikla(d.kosu?.son_metin ?? '');
       olay('denetci', { ad, eksikler, komut: d.komut ?? null, neden: d.tamam ? null : d.neden ?? null });
       return { ...d, eksikler };
@@ -866,6 +871,7 @@ async function kilitliListeyiYurut(s: SurucuSecenekleri, kok: string): Promise<S
       // Komutsuz is (Asama 32): kayit acilmadan once ajan kabul testini yazar; kayit o testin komutuyla acilir.
       let komut = (listeIsi.dogrulama_komutu ?? '').trim();
       let hazirlik: TestOnceSonucu | null = null;
+      const kesilen = is;
       if (!is && !komut) {
         if (!tanim) {
           const neden = t('to_ajan_yok', { ajan: ajanAdi || t('yok') });
@@ -876,14 +882,15 @@ async function kilitliListeyiYurut(s: SurucuSecenekleri, kok: string): Promise<S
         }
         yaz(t('to_basliyor', { baslik, ajan: ajanAdi, soru: tekSatir(listeIsi.soru, 70) }));
         const etiketDosyasi = createHash('sha1').update(kimlik).digest('hex').slice(0, 8);
-        hazirlik = await testOnceYazdir({
-          kok, tanim, is: listeIsi, izinli: defter.ayarlar.izinli_programlar, butun: butunu(listeIsi), denemeSayisi: denemeSiniri, gecenKabul: Boolean(listeIsi.fikir),
+        const ta = tanim;
+        hazirlik = await yardimciOturum(kok, () => testOnceYazdir({
+          kok, tanim: ta, is: listeIsi, izinli: defter.ayarlar.izinli_programlar, butun: butunu(listeIsi), denemeSayisi: denemeSiniri, gecenKabul: Boolean(listeIsi.fikir),
           ciktiDosyasi: projeYolu(kok, `.mihenk/ciktilar/hazirlik-${etiketDosyasi}.txt`, 'dosya'),
           dogrulamaCiktisi: projeYolu(kok, `.mihenk/ciktilar/hazirlik-${etiketDosyasi}-test.txt`, 'dosya'),
           geriAlmaDizini: projeYolu(kok, `.mihenk/ciktilar/hazirlik-${etiketDosyasi}-geri`, 'dosya'),
           sonZamanMs,
-          kosucu: (ta, istem) => kotaliKostur(ta, istem, projeYolu(kok, `.mihenk/ciktilar/hazirlik-${etiketDosyasi}.txt`, 'dosya'), sonZamanMs),
-        });
+          kosucu: (x, istem) => kotaliKostur(x, istem, projeYolu(kok, `.mihenk/ciktilar/hazirlik-${etiketDosyasi}.txt`, 'dosya'), sonZamanMs),
+        }));
         olay('test_once', { kimlik, tamam: hazirlik.tamam, komut: hazirlik.komut ?? null, neden: hazirlik.neden ?? null, test_dosyalari: hazirlik.test_dosyalari,
           geri_alinan: hazirlik.geri_alinan ?? [], geri_alinamayan: hazirlik.geri_alinamayan ?? [] });
         if (!hazirlik.tamam) {
@@ -941,9 +948,16 @@ async function kilitliListeyiYurut(s: SurucuSecenekleri, kok: string): Promise<S
         yaz(t('bos_kanit_uyarisi', { baslik }));
       }
 
-      let deneme = 0;
+      // Yarida kesilen is (Asama 96): harcanan denemeler sayilir (en az bir hak kalir), yeni oturum dosyalarin yarim olabilecegini bilir.
+      let deneme = kesilen ? Math.min(kesilen.deneme_sayisi ?? 0, Math.max(0, denemeSiniri - 1)) : 0;
       let devir = 0;
       let devirNotu: string | null = null;
+      if (kesilen) {
+        devirNotu = 'Bu is yarida kesildi (bilgisayar ya da mihenk kapandi); onceki oturum ne yaptigini yazamadi. Dosyalarda yarim ya da tutarsiz degisiklik olabilir. '
+          + 'Once var olan hali incele (git varsa "git status" ve "git diff"), ise yarayani koru, yarim kalani tamamla ya da duzelt; sifirdan baslama.';
+        surucuNotu(isId, t('dv_surdu'));
+        yaz(t('satir_not', { baslik, not: t('dv_surdu') }));
+      }
       let gecersiz = false;
       let not = '';
       let gerilemeNotu = '';
