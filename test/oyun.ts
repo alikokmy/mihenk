@@ -14,8 +14,8 @@ import { createHash } from 'node:crypto';
 import { appendFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import type { AjanTanimi } from '../src/ajanlar.js';
-import { fikriBol, type OnerilenIs } from '../src/fikir.js';
-import { kapsamCikar } from '../src/kapsam.js';
+import { fikriBol, kapsamYaz, type OnerilenIs } from '../src/fikir.js';
+import { kapsamCikar, type Kapsam } from '../src/kapsam.js';
 import { kur } from '../src/kur.js';
 import { ajaniKostur, listeyiYurut } from '../src/surucu.js';
 import { claudeHatasi, claudeTanimi } from './kiyas.js';
@@ -129,6 +129,9 @@ async function varKolu(tekrar: number, model: string, isler: OnerilenIs[]): Prom
   if (gecerli('var', tekrar).length) return;
   const d = proje('var', tekrar);
   if (!existsSync(join(d, '.mihenk'))) { yeniProje(d); kur(d, { araclar: ['claude'] }); sakla(d, 'baslangic'); }
+  // Pencerede onaylanan plan projeye yazilir; son kabul onu dener (Asama 94).
+  const plan = join(KAYIT, `kapsam-${tekrar}.json`);
+  if (existsSync(plan)) kapsamYaz(d, ISTEK, (JSON.parse(readFileSync(plan, 'utf8')) as Kapsam).basliklar);
   const liste = { ajan: 'claude', isler };
   writeFileSync(join(d, 'mihenk-isler.json'), JSON.stringify(liste, null, 2));
   const s = yeniSayac(); const t0 = Date.now();

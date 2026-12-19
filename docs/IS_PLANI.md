@@ -726,3 +726,15 @@ koşulur. Hakem sınaması: kaydı ve transferi bozulmuş kopya, o maddelerde 0 
 
 **Karşı görüş:** hakem de bir yapay zekâdır, "zevk" puanı insan zevki değildir; son söz kullanıcının kör sıralamasıdır. `bol` kolunda iş başına tek
 oturum vardır, sürücü üç kez dener; bu fark denetimin payına yazılır. `devam` istemi günlük kullanıcının yazacağından iyidir, mihenk'in aleyhinedir.
+
+### Yeniden ölçüm ön kaydı (2026-12-19, koşudan önce; tur `s015`)
+
+Aynı istek, 0.15.0'ın denetimiyle, Haiku 5.5, önce yalnız `var` kolu, tek tekrar. Plan sınırsızdır, kullanıcı hiçbir şey çıkarmamış sayılır.
+
+- **Ölçülenler:** (1) oyun açılıyor, bir maç ve sezon oynanıyor mu; kör hakem puanı, kullanıcı oynarsa onun puanı esastır. (2) "geçti" denen işlerden rastgele
+  20'si elle denenir: kaçı çalışmıyor. (3) denetçinin durdurduğu işler, haksız olanları; neden adımının sınıfları ve yanlışları; bölünen işler; yayılma ve
+  son kabul bulguları. (4) toplam süre, iş başına süre, maliyet, testlerin ve denetimin payı.
+- **Beklenti:** oyun açılır ve oynanır (önceki çalışmıyordu); "geçti"lerin en çok beşte biri elle denemede kalır; süre 30 saati aşabilir.
+- **Yanlışsa:** oyun yine açılmaz ya da "geçti"lerin yarısı çalışmaz; o zaman `bol` kolu koşulmaz, önce neden düzeltilir.
+- **Kıyas:** 12 işlik eski oyunlarla fark uzun listeden de gelir; mihenk'in payı ancak aynı listeyi mihenk'siz yapan `bol` koluyla söylenir.
+
