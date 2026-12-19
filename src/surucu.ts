@@ -303,7 +303,7 @@ export interface AjanKosusu {
 export function ajaniKostur(
   tanim: AjanTanimi,
   istem: string,
-  o: { cwd: string; zamanAsimiMs: number; baglamEsigi: number; ciktiDosyasi: string; surucuIsareti?: boolean; sessizlikMs?: number },
+  o: { cwd: string; zamanAsimiMs: number; baglamEsigi: number; ciktiDosyasi: string; surucuIsareti?: boolean; defterKapali?: boolean; sessizlikMs?: number },
 ): Promise<AjanKosusu> {
   const t0 = Date.now();
   const sonuc: AjanKosusu = {
@@ -318,6 +318,7 @@ export function ajaniKostur(
   // MIHENK_SURUCU: isi surucu kapatir ve dogrular; aracin kapi kancasi bu oturumda karismaz (kapi-bin.ts).
   const ortam: Record<string, string | undefined> = { ...process.env, PWD: o.cwd, MIHENK_SURUCU: '1' };
   if (o.surucuIsareti === false) delete ortam.MIHENK_SURUCU;
+  if (o.defterKapali) ortam.MIHENK_DEFTER = 'kapali';
   Object.assign(ortam, tanim.ortam?.(o.cwd) ?? {});
   delete ortam.OLDPWD;
   delete ortam.INIT_CWD;
@@ -455,7 +456,8 @@ async function gerilemeTabani(kok: string, liste: IsListesi, kip: SaklamaKipi, d
     }
   }
   if (!komut) {
-    yaz(t('gerileme_yok_komut'));
+    // Fikirden cikan listede biten islerin testleri zaten her isten sonra kosar (Asama 94).
+    if (!liste.isler.some((x) => x.fikir?.trim())) yaz(t('gerileme_yok_komut'));
     return null;
   }
   let parcalar: ReturnType<typeof komutuCoz>;
@@ -653,7 +655,8 @@ async function kilitliListeyiYurut(s: SurucuSecenekleri, kok: string): Promise<S
     /** Hazirlik, denetci, bolme ve son kabul oturumlari: kullanim siniri dolunca acilmasi beklenir, is bosa yakilmaz. */
     const kotaliKostur = async (ta: AjanTanimi, istem: string, ciktiDosyasi: string, son: number, cwd = kok): Promise<AjanKosusu> => {
       for (let n = 1; ; n++) {
-        const k = await ajaniKostur(ta, istem, { cwd, zamanAsimiMs: Math.min(ajanZamanAsimiMs, Math.max(0, son - Date.now())), baglamEsigi, ciktiDosyasi });
+        // Bu oturumlarin kaydini surucu tutar; ajan ayrica kayit acarsa defter siskin, oturum uzun olur (94 denemesinde goruldu).
+        const k = await ajaniKostur(ta, `${istem}\nBu oturumda mihenk defteri kapali: is kaydi acma, kapatma.`, { cwd, defterKapali: true, zamanAsimiMs: Math.min(ajanZamanAsimiMs, Math.max(0, son - Date.now())), baglamEsigi, ciktiDosyasi });
         const hata = k.baslatma_hatasi ? undefined : saglayiciHatasi(okuSessiz(ciktiDosyasi));
         if (!hata || n > (s.liste.kota_bekleme_sayisi ?? KOTA_BEKLEME_SAYISI) || Date.now() >= son) return k;
         const ms = Math.max(0, Math.min(s.kotaBeklemeMs ?? (s.liste.kota_bekleme_dk ?? KOTA_BEKLEME_DK) * 60_000, son - Date.now()));
