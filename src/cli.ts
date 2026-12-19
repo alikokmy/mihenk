@@ -298,7 +298,9 @@ async function surKomutu(): Promise<number> {
 }
 
 try {
-  if (komut === 'kur') process.exitCode = kurKomutu();
+  // Yardim istemek hicbir komutta is yapmaz (2026-12-19: "kur --help" bulunulan klasore kuruyordu).
+  if (gerisi.includes('--help') || gerisi.includes('-h')) kullanim();
+  else if (komut === 'kur') process.exitCode = kurKomutu();
   else if (komut === 'sur') process.exitCode = await surKomutu();
   else if (komut === 'uyum') process.exitCode = await uyumKomutu();
   else if (komut === 'oneri') process.exitCode = oneriKomutu();

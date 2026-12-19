@@ -131,6 +131,7 @@ export const SECENEK_ESLEME: Record<string, SecenekKarsiligi[]> = {
   '--baglam-esigi': [{ liste: 'baglam_esigi' }],
   '--port': [{ yok: 'pencerenin kendisi: dolu portta kendiliginden baska port secer' }],
   '--acma': [{ yok: 'pencerenin kendisi' }],
+  '--help': [{ yok: 'komut satiri yardimi' }],
   '--zipsiz': [{ yok: 'paketle: gelistirici araci' }],
   '--opencode': [{ yok: 'paketle: gelistirici araci (OpenCode ile paket)' }],
 };

@@ -174,3 +174,13 @@ test('baska bir git deposunun yok sayilan alt klasorundeki proje: fotograf dosya
   assert.equal(readFileSync(join(kok, 'a.txt'), 'utf8'), 'once');
   assert.equal(typeof kapiDenetimi, 'function');
 });
+
+test('KABUL yardim istemek is yapmaz: kur --help ve kaldir -h hicbir dosyaya dokunmaz', () => {
+  const kok = mkdtempSync(join(tmpdir(), 'mihenk-yardim-'));
+  for (const a of [['kur', '--help'], ['kaldir', '-h'], ['sur', '--help']]) {
+    const r = spawnSync(process.execPath, [CLI, ...a], { cwd: kok, encoding: 'utf8', windowsHide: true });
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout + r.stderr, /mihenk kur/);
+    assert.deepEqual(readdirSync(kok), []);
+  }
+});
