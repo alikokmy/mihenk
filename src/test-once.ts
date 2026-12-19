@@ -13,6 +13,7 @@ import type { AjanTanimi } from './ajanlar.js';
 import { projeDosyalari, TEST_DOSYASI } from './bekci.js';
 import { t } from './dil.js';
 import { DOGRULAMA_ZAMAN_ASIMI_SN } from './defter.js';
+import { EKRAN_TEST_TARIFI, yaziArayanTestler } from './denetci.js';
 import { gectiMi, komutuCalistir, komutuCoz } from './dogrulama.js';
 import { kayitOku } from './kaldir.js';
 import { projeYolu } from './proje-yolu.js';
@@ -29,6 +30,8 @@ export interface TestOnceSonucu {
   tamam: boolean;
   /** Ajanin yazdigi ve simdi kalan testi kosan komut. */
   komut?: string;
+  /** Test is yapilmadan da geciyor: istenen sey onceki islerde yapilmis (yalniz gecenKabul ile). */
+  zaten_geciyor?: boolean;
   /** Basarisizsa duz dille neden. */
   neden?: string;
   test_dosyalari: string[];
@@ -109,7 +112,7 @@ export function komutuAyikla(metin: string): string | null {
   }
 }
 
-export function hazirlikIstemi(is: { tur: string; soru: string; beklenti: string; yanlissa: string }, izinli: readonly string[], butun: readonly string[] = []): string {
+export function hazirlikIstemi(is: { tur: string; soru: string; beklenti: string; yanlissa: string }, izinli: readonly string[], butun: readonly string[] = [], oncekiRed = ''): string {
   return [
     'Bu bir mihenk HAZIRLIK adimidir. Isi YAPMA; yalniz isin kabul testini yaz.',
     `Is turu: ${is.tur}`,
@@ -121,6 +124,9 @@ export function hazirlikIstemi(is: { tur: string; soru: string; beklenti: string
     ...(butun.length ? ['- Test yalniz ayri bir parcayi degil, parcanin programa baglandigini da olcmeli: kullanici programin girisinden ona ulasabilmeli. Listedeki oteki islerin testini yazma.'] : []),
     '- Projenin kendi test aracini kullan; proje bossa ya da test araci yoksa Node.js\'in yerlesik test kosucusunu (node:test) kullan.',
     '- Testi test/ klasorune ya da adi .test. iceren bir dosyaya yaz. Uygulama kodunu yazma ya da degistirme; yalniz test dosyasi.',
+    ...EKRAN_TEST_TARIFI,
+    ...(oncekiRed ? [`ONCEKI DENEMEN KABUL EDILMEDI ve dosyalarin geri alindi. Neden: ${oncekiRed}. Ayni hatayi yineleme.`] : []),
+    '- Test davranisi sinamali: programi calistirip sonucuna baksin. Uygulama dosyasini metin olarak okuyup icinde soz arayan test reddedilir.',
     '- Test, beklentiyi gercekten olcmeli ve su an KALMALI (is henuz yapilmadi). Test sonradan degistirilmeyecek; iyi dusun.',
     `- Testi kosan tek komutu son iletinde tam olarak su bicimde yaz: {"dogrulama_komutu": "node --test test/ornek.test.js"}`,
     `- Komut kabuk karakteri (&&, |, >, $) icermez; yalniz su programlardan biriyle baslar: ${izinli.join(', ')}.`,
@@ -128,10 +134,34 @@ export function hazirlikIstemi(is: { tur: string; soru: string; beklenti: string
   ].join('\n');
 }
 
+type Hazirlik = Parameters<typeof tekHazirlik>[0] & { /** Reddedilirse nedeniyle birlikte yeniden istenir. */ denemeSayisi?: number };
+
+/** Hazirlik: reddedilen test, nedeni soylenerek yeniden yazdirilir; is tek kotu test yuzunden kaybolmaz (Asama 94). */
+export async function testOnceYazdir(o: Hazirlik): Promise<TestOnceSonucu> {
+  const sinir = o.denemeSayisi ?? 1;
+  let red = '';
+  let onceki: HazirlikKosusu | undefined;
+  for (let i = 1; ; i++) {
+    const r = await tekHazirlik({ ...o, gecenKabul: o.gecenKabul === true && i >= sinir }, red);
+    if (r.kosu && onceki) r.kosu = kosulariTopla(onceki, r.kosu);
+    if (r.tamam || i >= sinir || r.kosu?.baslatma_hatasi || (o.sonZamanMs !== undefined && Date.now() >= o.sonZamanMs)) return r;
+    red = r.neden ?? '';
+    onceki = r.kosu;
+  }
+}
+
+function kosulariTopla(a: HazirlikKosusu, b: HazirlikKosusu): HazirlikKosusu {
+  const x = a.kullanim, y = b.kullanim;
+  return { ...b, sure_ms: a.sure_ms + b.sure_ms, kullanim: {
+    girdi: x.girdi + y.girdi, onbellek_okuma: x.onbellek_okuma + y.onbellek_okuma, onbellek_yazma: x.onbellek_yazma + y.onbellek_yazma, cikti: x.cikti + y.cikti,
+    maliyet_usd: x.maliyet_usd === null && y.maliyet_usd === null ? null : (x.maliyet_usd ?? 0) + (y.maliyet_usd ?? 0), model: y.model ?? x.model,
+  } };
+}
+
 /**
  * Hazirlik adimi. kosucu: ajani bassiz kipte calistiran islev (surucunun ajaniKostur'u; testler sahtesini verir).
  */
-export async function testOnceYazdir(o: {
+async function tekHazirlik(o: {
   kok: string;
   tanim: AjanTanimi;
   is: { tur: string; soru: string; beklenti: string; yanlissa: string; zaman_asimi_sn?: number };
@@ -143,10 +173,14 @@ export async function testOnceYazdir(o: {
   /** Reddedilen hazirligin dosyalarinin saklandigi klasor; verilmezse hazirlik geri alinmaz. */
   geriAlmaDizini?: string;
   sonZamanMs?: number;
+  /** Hazirlik istemi yerine baska istem (denetci); kurallar aynidir: yalniz test yazilir ve o test simdi kalmalidir. */
+  istem?: string;
+  /** Simdi gecen test de kabul edilir: istenen sey zaten varsa is kaybolmaz, kayda not duser. */
+  gecenKabul?: boolean;
   kosucu: (tanim: AjanTanimi, istem: string) => Promise<HazirlikKosusu>;
-}): Promise<TestOnceSonucu> {
+}, oncekiRed = ''): Promise<TestOnceSonucu> {
   const once = fotograf(o.kok, o.geriAlmaDizini !== undefined);
-  const kosu = await o.kosucu(o.tanim, hazirlikIstemi(o.is, o.izinli, o.butun));
+  const kosu = await o.kosucu(o.tanim, o.istem ?? hazirlikIstemi(o.is, o.izinli, o.butun, oncekiRed));
   if (kosu.baslatma_hatasi) return { tamam: false, neden: t('to_baslamadi', { hata: kosu.baslatma_hatasi }), test_dosyalari: [], kosu };
   const sonra = fotograf(o.kok);
   const degisen = [...new Set([...once.keys(), ...sonra.keys()])].filter((y) => once.get(y)?.ozet !== sonra.get(y)?.ozet).sort();
@@ -158,6 +192,8 @@ export async function testOnceYazdir(o: {
   };
   if (testDisi.length > 0) return red(t('to_test_disi', { dosyalar: testDisi.slice(0, 5).join(', ') }), testler);
   if (testler.length === 0) return red(t('to_test_yok'), []);
+  const yazi = o.is.tur === 'belge' ? [] : yaziArayanTestler(o.kok, testler);
+  if (yazi.length > 0) return red(t('to_yazi_testi', { dosyalar: yazi.slice(0, 5).join(', ') }), testler);
   const komut = komutuAyikla(kosu.son_metin);
   if (!komut) return red(t('to_komut_yok'), testler);
   let cozulmus;
@@ -167,6 +203,7 @@ export async function testOnceYazdir(o: {
     return red(t('to_komut_red', { komut, neden: e instanceof Error ? e.message.split('\n')[0]! : String(e) }), testler);
   }
   const k = await komutuCalistir(cozulmus, { cwd: o.kok, zamanAsimiMs: (o.is.zaman_asimi_sn ?? DOGRULAMA_ZAMAN_ASIMI_SN) * 1000, sonZamanMs: o.sonZamanMs, ciktiDosyasi: o.dogrulamaCiktisi });
+  if (gectiMi(k) && o.gecenKabul) return { tamam: true, zaten_geciyor: true, komut, test_dosyalari: testler, kosu };
   if (gectiMi(k)) return red(t('to_test_geciyor', { komut }), testler);
   return { tamam: true, komut, test_dosyalari: testler, kosu };
 }

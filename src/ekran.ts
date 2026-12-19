@@ -24,6 +24,7 @@ const SAYFA_ZAMAN_ASIMI_MS = 10000;
 /** Ustu ortulu ya da surekli kayan dugme icin en cok bekleme (ms). */
 const TIK_ZAMAN_ASIMI_MS = 1500;
 
+export const EKRAN_MODULU = fileURLToPath(new URL('./ekran.js', import.meta.url));
 export const EKRAN_BETIGI = fileURLToPath(new URL('./ekran-bin.js', import.meta.url));
 
 export interface EkranSonucu {
@@ -34,6 +35,8 @@ export interface EkranSonucu {
   etkisiz: string[];
   bagsiz: string[];
   tiklanan: number;
+  /** Hatanin gectigi proje satirlari (hata -> dosya, satir metni): nedenin yeni mi eski mi oldugu buradan anlasilir (neden.ts). */
+  yerler?: Record<string, Array<{ dosya: string; metin: string }>>;
 }
 
 const SAYFA = /\.html?$/i;
@@ -128,13 +131,13 @@ const DOLDUR = `(() => { for (const e of document.querySelectorAll('input:not([t
 
 const sayi = (p: Page): Promise<number> => p.evaluate('window.__mihenk ? window.__mihenk.n : -1').then(Number, () => -1);
 
-async function sayfaHazirla(b: Browser, hataYaz: (m: string) => void): Promise<{ sayfa: Page; iletiSayisi(): number }> {
+async function sayfaHazirla(b: Browser, hataYaz: (m: string, yigin?: string) => void): Promise<{ sayfa: Page; iletiSayisi(): number }> {
   const baglam = await b.newContext({ viewport: { width: 1366, height: 768 } });
   await baglam.addInitScript(SAYAC);
   const sayfa = await baglam.newPage();
   sayfa.setDefaultTimeout(SAYFA_ZAMAN_ASIMI_MS);
   let ileti = 0;
-  sayfa.on('pageerror', (e) => hataYaz(tek(String(e))));
+  sayfa.on('pageerror', (e) => hataYaz(tek(String(e)), e.stack));
   sayfa.on('requestfailed', (r) => { if (r.url().startsWith('file:')) hataYaz(`dosya yuklenemedi: ${basename(decodeURIComponent(r.url().split(/[?#]/)[0]!))}`); });
   sayfa.on('dialog', (d) => { ileti++; void d.accept(d.defaultValue() || 'Deneme').catch(() => {}); });
   sayfa.on('popup', (y) => { ileti++; void y.close().catch(() => {}); });
@@ -144,6 +147,20 @@ async function sayfaHazirla(b: Browser, hataYaz: (m: string) => void): Promise<{
 
 const adres = (kok: string, giris: string): string => pathToFileURL(join(kok, giris)).href;
 const sayfaAdi = (p: Page): string => basename(decodeURIComponent(p.url().split(/[?#]/)[0]!));
+
+/** Hata yiginindaki proje satirlari; sayfa yerel dosyadan acildigi icin satir metni diskten okunur. */
+function yiginSatirlari(kok: string, yigin: string): Array<{ dosya: string; metin: string }> {
+  const taban = `${pathToFileURL(kok).href}/`;
+  return [...yigin.matchAll(/(file:\/\/\/[^\s()]+?):(\d+):\d+/g)].flatMap((m) => {
+    if (!m[1]!.startsWith(taban)) return [];
+    const dosya = decodeURIComponent(m[1]!.slice(taban.length).split(/[?#]/)[0]!);
+    try {
+      return [{ dosya, metin: (readFileSync(join(kok, dosya), 'utf8').split('\n')[Number(m[2]) - 1] ?? '').trim().slice(0, 300) }];
+    } catch {
+      return [];
+    }
+  });
+}
 
 /** Programi acar, en az basilmis dugmeden baslayarak gezer. Belirlenimci bir sira izler; program rastgeleyse yol degisebilir. */
 export async function ekranGez(kok: string, giris: string, sinir: { tik: number; sure: number }): Promise<EkranSonucu> {
@@ -160,7 +177,12 @@ export async function ekranGez(kok: string, giris: string, sinir: { tik: number;
   const etkiliSayfalar = new Set<string>();
   let sonEtkili: string | null = null;
   try {
-    const { sayfa, iletiSayisi } = await sayfaHazirla(b, (m) => hatalar.add(`${m} [${nerede}]`));
+    const { sayfa, iletiSayisi } = await sayfaHazirla(b, (m, yigin) => {
+      const h = `${m} [${nerede}]`;
+      hatalar.add(h);
+      const y = yiginSatirlari(kok, yigin ?? '');
+      if (y.length) (sonuc.yerler ??= {})[h] = y;
+    });
     const basaDon = async (): Promise<void> => { nerede = `${giris} acilirken`; await sayfa.goto(adres(kok, giris)); await sayfa.waitForTimeout(ACILIS_BEKLEME_MS); };
     await basaDon();
     if (await sayfa.evaluate(BOS_MU)) hatalar.add(`sayfa bos gorunuyor [${giris}]`);
@@ -268,4 +290,50 @@ export async function ekranDene(kok: string, giris: string, tiklar: string[], go
   }
   if (hatalar.length) { tamam = false; cikti.push('EKRAN HATALARI:', ...new Set(hatalar)); }
   return { tamam, metin: cikti.join('\n') };
+}
+
+/** Testlerin programi kullanici gibi kullanmasi icin (Asama 94): projede ".mihenk/ekran-test.mjs" uzerinden gelir. */
+export interface AcikProgram {
+  /** Ekranda gorunen yazi. */
+  metin(): Promise<string>;
+  /** Adi (ya da adinin parcasi) verilen dugmeye / ogeye basar; yoksa ekrandaki ogeleri yazarak hata verir. */
+  tikla(ad: string): Promise<void>;
+  /** Etiketi, ipucu yazisi ya da adiyla bulunan alana yazar. */
+  yaz(alan: string, deger: string): Promise<void>;
+  /** Kapatip acmis gibi yeniden yukler; kayitlar durur. */
+  yenile(): Promise<void>;
+  /** Simdiye dek gorulen JavaScript hatalari. */
+  hatalar: string[];
+  /** Playwright sayfasi: gerisi icin (evaluate, locator...). */
+  sayfa: Page;
+  kapat(): Promise<void>;
+}
+
+export async function programAc(giris = girisSayfasi(process.cwd()) ?? 'index.html', kok = process.cwd()): Promise<AcikProgram> {
+  const b = await tarayiciAc();
+  if (typeof b === 'string') throw new Error(b);
+  try {
+    const hatalar: string[] = [];
+    const { sayfa } = await sayfaHazirla(b, (m) => hatalar.push(m));
+    await sayfa.goto(adres(kok, giris));
+    await sayfa.waitForTimeout(ACILIS_BEKLEME_MS);
+    return {
+      hatalar, sayfa,
+      metin: async () => String(await sayfa.evaluate('document.body.innerText')),
+      tikla: async (ad) => {
+        const ogeler = (await sayfa.evaluate(OGELER)) as Oge[];
+        const k = ad.toLocaleLowerCase('tr');
+        const o = ogeler.find((x) => x.ad.toLocaleLowerCase('tr') === k) ?? ogeler.find((x) => x.ad.toLocaleLowerCase('tr').includes(k));
+        if (!o) throw new Error(`ekranda "${ad}" yok. Olanlar: ${[...new Set(ogeler.map((x) => x.ad))].slice(0, 40).join(' | ') || '(yok)'}`);
+        await sayfa.click(`[data-mihenk-no="${o.no}"]`);
+        await sayfa.waitForTimeout(TIK_BEKLEME_MS);
+      },
+      yaz: async (alan, deger) => { await sayfa.getByLabel(alan).or(sayfa.getByPlaceholder(alan)).or(sayfa.locator(`[name=${JSON.stringify(alan)}]`)).first().fill(deger); },
+      yenile: async () => { await sayfa.goto(adres(kok, giris)); await sayfa.waitForTimeout(ACILIS_BEKLEME_MS); },
+      kapat: async () => { await b.close(); },
+    };
+  } catch (e) {
+    await b.close().catch(() => {});
+    throw e;
+  }
 }

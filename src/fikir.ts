@@ -4,7 +4,10 @@
 // Planlama proje klasorunde degil bos gecici bir klasorde calisir: ajan bolme sirasinda projeye dokunamaz. Projenin dosya adlari istemde
 // verilir. Karsi gorus: proje klasorunde calisan ajan kodu okuyup daha iyi bolerdi; ama bu adimda degisiklik yapmasi engellenemezdi.
 import { createHash } from 'node:crypto';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type { AjanTanimi } from './ajanlar.js';
+import { projeYolu } from './proje-yolu.js';
 import { projeDosyalari } from './bekci.js';
 import { t } from './dil.js';
 import { kapsamMetni, nesneler, planlamaKos, type KapsamBasligi } from './kapsam.js';
@@ -86,6 +89,20 @@ export function planlamaDosyalari(kok: string): string[] {
   }
 }
 
+/** Onaylanan kapsam projede durur: liste bitince program bu plana gore denenir (son kabul, denetci.ts). */
+export function kapsamYaz(kok: string, fikir: string, basliklar: readonly KapsamBasligi[]): void {
+  mkdirSync(join(kok, '.mihenk'), { recursive: true });
+  writeFileSync(projeYolu(kok, '.mihenk/kapsam.json', 'dosya'), JSON.stringify({ fikir, basliklar }, null, 1));
+}
+export function kapsamOku(kok: string, fikir: string): KapsamBasligi[] {
+  try {
+    const k = JSON.parse(readFileSync(projeYolu(kok, '.mihenk/kapsam.json', 'dosya'), 'utf8')) as { fikir?: string; basliklar?: KapsamBasligi[] };
+    return k.fikir === fikir && Array.isArray(k.basliklar) ? k.basliklar : [];
+  } catch {
+    return [];
+  }
+}
+
 /** Fikri islere boler. kosucu: ajani verilen klasorde bassiz calistiran islev (testler sahtesini verir). */
 export async function fikriBol(o: {
   kok: string;
@@ -110,13 +127,15 @@ export async function fikriBol(o: {
     const kosu = await planlamaKos(o.tanim, fikirIstemi(kisa, dosyalar, grup.map((x) => x.b), isler), o.kosucu);
     const cikan = kosu.baslatma_hatasi ? null : baslikliAyikla(kosu.son_metin);
     if (!cikan && !isler.length && !grup.some((x) => x.deneme === 0 && kapsam.length)) return { tamam: false, neden: kosu.baslatma_hatasi ? t('to_baslamadi', { hata: kosu.baslatma_hatasi }) : t('fk_ayiklanamadi') };
-    isler.push(...(cikan ?? []).map((x) => x.is));
+    const ayni = new Set(isler.map((x) => x.soru)); // ayni is iki basliktan cikarsa bir kez yapilir
+    isler.push(...(cikan ?? []).map((x) => x.is).filter((x) => !ayni.has(x.soru)));
     const karsilanan = new Set((cikan ?? []).flatMap((x) => x.basliklar));
     const eksik = grup.filter((_x, i) => !karsilanan.has(i + 1)).map((x) => ({ b: x.b, deneme: x.deneme + 1 }));
     acikta.push(...eksik.filter((x) => x.deneme >= 2).map((x) => x.b.ad));
     kalan = [...eksik.filter((x) => x.deneme < 2), ...kalan.filter((x) => !grup.includes(x))];
   } while (kalan.length);
   if (!isler.length) return { tamam: false, neden: t('fk_ayiklanamadi') };
+  if (kapsam.length) kapsamYaz(o.kok, kisa, kapsam);
   return { tamam: true, isler: isler.map((x) => ({ ...x, fikir: kisa })), acikta };
 }
 

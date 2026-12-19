@@ -2184,3 +2184,32 @@ Kullanıcı oyunları hangi kol olduklarını bilmeden oynayıp puanladı.
   çalışmayan temel özellikler ve genel kanı yanında yazılır (asıl koşudan önce konan ölçüt değişikliği).
 - **Körlük kusurları:** koşu sırasında kullanıcıya giden bir ara ileti `var` kolunun küçük ana sayfasını ele vermiş olabilir. `yok` ile
   `devam`ın giriş sayfası aynı olduğundan akrabalıkları görünüyordu (kullanıcı fark etti).
+
+## Aşama 92 ve 93: ilk sınamalar (2026-12-19)
+
+- **Ekran gezintisi dört duman oyununda:** kullanıcının bozuk dediği ikisi (`yok`, `var`) kalıyor (açılışta hata, etkisiz düğmeler, bağsız
+  sayfalar), oynadığı ikisi (`bol`, `devam`) geçiyor.
+- **Kapsam, gerçek pencereden, tek cümleyle, Haiku 5.5:**
+
+| İstek | Kapsam | Süre | Çıkan iş | Bölme süresi |
+|---|---|---|---|---|
+| Futbol menajerliği | 10 alan, 83 başlık | 483 sn | 350 | 1510 sn |
+| Veteriner kliniği | 11 alan, 95 başlık | 437 sn | 380 | 1300 sn |
+
+- Kullanıcının saydığı beş alan (maç içi müdahale, antrenman ve altyapı, ekonomi, transfer dönemleri, istatistik) elle söylenmeden çıktı.
+- **Olumsuz:** gruplar ayrı ayrı bölündüğü için işler yineleniyor (aynı "yayın payı ile prim ödülü" işi futbol listesinde iki kez,
+  49. ve 145. sırada; birebir yinelenen futbolda 8, veterinerde 23). Bunlar artık atılıyor; yakın anlamlı olanı durur. Listeler henüz yaptırılmadı.
+- İkinci duman koşusu (`duman2`) sayılmaz: koşarken depo değişti, bir iş geçersiz oldu; düzenek düzeltildi.
+
+## Aşama 94 ve 95: denetçi, neden adımı, etki analizi (2026-12-19)
+
+Önceki durumun kusurları çalıştırılarak gösterildi: futbol koşusundaki testlerden biri yalnız `index.html` içinde "Kadro" yazısını arıyordu; ikinci
+iş birincinin testini bozduğu halde ikisi de "geçti"; Claude'un kullanım sınırı iletisi tanınmıyordu; 1001 karakterlik beklenti işi
+düşürüyordu; iki futbol koşusunda da gerileme denetimi kapalıydı (proje boş başlıyor, koşacak test betiği yok).
+
+- Yapılan: IS_PLANI 94 ve 95. Kanıt: `test/denetci.test.ts` (8), `test/neden.test.ts` (3). `npm test` 388/388.
+- **Metamorfik'ten alınan:** YD-84 (etki analizi) ve YD-93 (neden adımı). Orada ajanın uyacağı kural metnidir; burada sürücü koşar.
+  **Alınmayan:** Aristoteles aile sayfası (YD-86, YD-92: alana özgü), test sonuç önbelleği (mihenk'in projelerinde testler kısa).
+- **Bilinen sınırlar:** "açığa çıktı" kararı hatanın çıktığı satırın eskiliğine bakar, kesin değildir; etki listesi dolaylı
+  kullanımı kaçırabilir; ekran denetimi yalnız çift tıkla açılan sayfalarda çalışır.
+- Bu kanıtlar sahte ajanladır. Gerçek ajanla yararı ve ek süresi henüz ölçülmedi.

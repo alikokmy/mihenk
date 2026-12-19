@@ -24,6 +24,7 @@ import { oneriMetni, projeOneriAyarlari } from './oneri.js';
 import { projeOnerisi } from './proje-onerisi.js';
 import { isNedeni, raporHtml } from './rapor.js';
 import { ajaniKostur, isKimligi, LISTE_ALANLARI, listeAlaniDenetle, listeOku, type ListeIsi } from './surucu.js';
+import { ekIsleriOku } from './denetci.js';
 import { ekranIsi, fikriBol, planlamaDosyalari } from './fikir.js';
 import { basliklariTemizle, istegeEkle, kapsamCikar, type KapsamSonucu } from './kapsam.js';
 import { TERCIH_SIRASI } from './kesif.js';
@@ -319,8 +320,13 @@ function listeDurumu(kok: string, calisiyor: boolean) {
   const d = existsSync(join(kok, '.mihenk', 'defter.db')) ? new Defter(kok) : null;
   let yapiliyorVerildi = false;
   try {
+    // Surucunun actigi parcalar ve son kabul isleri (Asama 94): parca, bolunen isin hemen altinda.
+    const ekler = ekIsleriOku(kok).filter((e) => isler.some((x) => x.fikir === e.fikir));
+    const ac = (x: ListeIsi): ListeIsi[] => [x, ...ekler.filter((e) => e.ust === isKimligi(x)).flatMap(ac)];
+    const ekranListesi = isler;
+    isler = [...isler, ...ekler.filter((e) => !e.ust)].flatMap(ac);
     // Surucunun liste sonunda kendi actigi ekran onarimi isi listede yazmaz; sonuncusu burada gosterilir (Asama 92).
-    const ek = isler.some((x) => x.fikir) ? ekranIsi(isler, (k) => d?.etiketleBul(k)?.durum ?? null).son : null;
+    const ek = isler.some((x) => x.fikir) ? ekranIsi(ekranListesi, (k) => d?.etiketleBul(k)?.durum ?? null).son : null;
     const ekKayit = ek ? d!.rapor({ is_id: d!.etiketleBul(ek)!.id }).is! : null;
     if (ekKayit) isler = [...isler, { kimlik: ek!, tur: ekKayit.tur, soru: ekKayit.soru, beklenti: ekKayit.beklenti, yanlissa: ekKayit.yanlissa }];
     return isler.map((is, i) => {

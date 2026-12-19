@@ -32,8 +32,11 @@ import { kur } from './kur.js';
 import { kisalt } from './sinir.js';
 import { sinirliEkle } from './sinirli-gunluk.js';
 import { beklenenAcik, isKimligi } from './liste-kimlik.js';
-import { EKRAN_BETIGI, EKRAN_ZAMAN_ASIMI_SN, ekranBulgulari, girisSayfasi, hataOzu, type EkranSonucu } from './ekran.js';
-import { butunMetni, ekranIsi } from './fikir.js';
+import { EKRAN_BETIGI, EKRAN_MODULU, EKRAN_ZAMAN_ASIMI_SN, ekranBulgulari, girisSayfasi, hataOzu, type EkranSonucu } from './ekran.js';
+import { butunMetni, ekranIsi, isleriAyikla, kapsamOku } from './fikir.js';
+import { denetciIstemi, EKRAN_TEST_KOPRUSU, eksikleriAyikla, ekIsleriOku, ekIsYaz, kabulIstemi, kabulParcalari, kalanKomutlar, parcalamaIstemi, type EkIs } from './denetci.js';
+import { planlamaKos } from './kapsam.js';
+import { ekranNedeni, etkiAnalizi, etkiMetni, isOncesi, isOncesindeKos, testNedeni } from './neden.js';
 
 export interface ListeIsi {
   /** Listedeki kalici kimlik; verilmezse soru ve dogrulama komutundan turetilir. */
@@ -133,13 +136,17 @@ export const DISK_TABANI = 1024 * 1024 * 1024;
 /** Bir is icin en cok deneme ve oturum devri (liste ayari ezer). */
 export const DENEME_SINIRI = 3;
 export const DEVIR_SINIRI = 3;
-/** Ajan oturumunun varsayilan zaman asimi (saniye; liste "oturum_dk" ezer). */
-export const AJAN_ZAMAN_ASIMI_SN = 900;
+/** Ajan oturumunun varsayilan en uzun suresi (saniye; liste "oturum_dk" ezer) ve hic cikti gelmezse asili sayilma suresi. */
+export const AJAN_ZAMAN_ASIMI_SN = 7200;
+export const AJAN_SESSIZLIK_SN = 900;
 /** Baglam bu kadar tokena ulasinca oturum devredilir (liste "baglam_esigi" ezer). */
 export const BAGLAM_ESIGI = 120000;
 /** Model saglayicisi hatasinda (kota, hiz siniri) en cok bekleme sayisi ve bekleme suresi (dakika). */
-export const KOTA_BEKLEME_SAYISI = 4;
+export const KOTA_BEKLEME_SAYISI = 672;
 export const KOTA_BEKLEME_DK = 15;
+/** Takilan is kac kez daha kucuge bolunebilir; son kabulun bulduklari kac tur is olarak doner. */
+export const BOLME_DERINLIGI = 2;
+export const KABUL_TURU = 3;
 /** Butun testler (gerileme) komutunun varsayilan zaman asimi (saniye). */
 export const GERILEME_ZAMAN_ASIMI_SN = 600;
 /** Gerileme denetimi listenin bu payindan ve bu sureden fazlasini aldiysa seyreltme onerilir. */
@@ -225,6 +232,9 @@ export function listeOku(dosya: string): IsListesi {
 
 export { isKimligi } from './liste-kimlik.js';
 
+/** Deftere sigmayan uzun tarif isi dusurmez, kisaltilir (Asama 94). */
+const kisaltAlan = (x: string): string => (typeof x === 'string' && x.length > 3900 ? kisalt(x, 3900).metin : x);
+
 /** Ileti ve commit basligi icin: tek satir, en fazla n karakter. */
 function tekSatir(metin: string, n: number): string {
   const duz = metin.replace(/\s+/g, ' ').trim();
@@ -235,6 +245,7 @@ function tekSatir(metin: string, n: number): string {
 const EKRAN_KOPRUSU = '.mihenk/ekran.mjs';
 function ekranKoprusuYaz(kok: string): void {
   writeFileSync(projeYolu(kok, EKRAN_KOPRUSU, 'dosya'), `// mihenk ekran denetimi (surucu yazar)\nawait import(${JSON.stringify(pathToFileURL(EKRAN_BETIGI).href)});\n`);
+  writeFileSync(projeYolu(kok, EKRAN_TEST_KOPRUSU, 'dosya'), `// mihenk: testler programi bununla acar (surucu yazar)\nexport { programAc } from ${JSON.stringify(pathToFileURL(EKRAN_MODULU).href)};\n`);
 }
 const ekranKomutu = (giris: string): string => `node ${EKRAN_KOPRUSU} --denet "${giris}"`;
 
@@ -292,7 +303,7 @@ export interface AjanKosusu {
 export function ajaniKostur(
   tanim: AjanTanimi,
   istem: string,
-  o: { cwd: string; zamanAsimiMs: number; baglamEsigi: number; ciktiDosyasi: string; surucuIsareti?: boolean },
+  o: { cwd: string; zamanAsimiMs: number; baglamEsigi: number; ciktiDosyasi: string; surucuIsareti?: boolean; sessizlikMs?: number },
 ): Promise<AjanKosusu> {
   const t0 = Date.now();
   const sonuc: AjanKosusu = {
@@ -320,12 +331,19 @@ export function ajaniKostur(
     let olculenBaglam: number | undefined;
     let zamanlayici: NodeJS.Timeout | undefined;
     let pay: NodeJS.Timeout | undefined;
+    let sessizlik: NodeJS.Timeout | undefined;
+    // Calisan oturum suresi uzun diye kesilmez; hic cikti vermeyen oturum asili sayilir.
+    const sesVar = (): void => {
+      clearTimeout(sessizlik);
+      sessizlik = setTimeout(() => { sonuc.zaman_asimi = true; agaciOldur(cocuk); }, o.sessizlikMs ?? AJAN_SESSIZLIK_SN * 1000);
+    };
 
     const bitir = (kod: number | null, hata?: string): void => {
       if (bitti) return;
       bitti = true;
       clearTimeout(zamanlayici);
       clearTimeout(pay);
+      clearTimeout(sessizlik);
       closeSync(fd);
       coz({ ...sonuc, cikis_kodu: kod, baglam: olculenBaglam ?? Math.round(bayt / 4), sure_ms: Date.now() - t0, ...(hata ? { baslatma_hatasi: hata } : {}) });
     };
@@ -374,6 +392,7 @@ export function ajaniKostur(
 
     cocuk.stdout?.on('data', (parca: Buffer) => {
       if (bitti) return;
+      sesVar();
       if (sonuc.ilk_cikti_ms === undefined || sonuc.ilk_cikti_ms === null) sonuc.ilk_cikti_ms = Date.now() - t0;
       bayt += parca.length;
       writeSync(fd, parca);
@@ -398,6 +417,7 @@ export function ajaniKostur(
       if (tampon !== '') satirIsle(tampon);
       bitir(kod);
     });
+    sesVar();
     zamanlayici = setTimeout(() => {
       sonuc.zaman_asimi = true;
       agaciOldur(cocuk);
@@ -629,21 +649,113 @@ async function kilitliListeyiYurut(s: SurucuSecenekleri, kok: string): Promise<S
       if (sirali.some((x) => defter.etiketleBul(isKimligi(x))?.durum !== 'gecti')) bilinenHatalar = new Set((await ekranaBak(false))?.hatalar.map(hataOzu) ?? []);
     }
     let toplamIs = sirali.length;
-    /** Listenin isleri; fikirden cikan listede sonda butun program denenir, sorun varsa surucu onarim isini kendisi ekler (Asama 92). */
-    const akis = async function* (): AsyncGenerator<ListeIsi> {
-      yield* sirali;
-      if (durdu || !ekranli) return;
+    const izinli = defter.ayarlar.izinli_programlar;
+    /** Hazirlik, denetci, bolme ve son kabul oturumlari: kullanim siniri dolunca acilmasi beklenir, is bosa yakilmaz. */
+    const kotaliKostur = async (ta: AjanTanimi, istem: string, ciktiDosyasi: string, son: number, cwd = kok): Promise<AjanKosusu> => {
+      for (let n = 1; ; n++) {
+        const k = await ajaniKostur(ta, istem, { cwd, zamanAsimiMs: Math.min(ajanZamanAsimiMs, Math.max(0, son - Date.now())), baglamEsigi, ciktiDosyasi });
+        const hata = k.baslatma_hatasi ? undefined : saglayiciHatasi(okuSessiz(ciktiDosyasi));
+        if (!hata || n > (s.liste.kota_bekleme_sayisi ?? KOTA_BEKLEME_SAYISI) || Date.now() >= son) return k;
+        const ms = Math.max(0, Math.min(s.kotaBeklemeMs ?? (s.liste.kota_bekleme_dk ?? KOTA_BEKLEME_DK) * 60_000, son - Date.now()));
+        yaz(t('parantez', { metin: `model saglayicisi hatasi (${tekSatir(hata, 120)}); ${Math.round(ms / 1000)} sn beklenip yeniden denenecek` }));
+        olay('kota_bekleme', { is_id: null, bekleme_ms: ms, sayi: n, hata });
+        await new Promise((c) => setTimeout(c, ms));
+      }
+    };
+    /** Denetci oturumu: yalniz kalan bir test birakabilir (test-once.ts kurallari); bulamazsa ya da gosteremezse komut yoktur. */
+    const denetle = async (ta: AjanTanimi, ad: string, istem: string, son: number) => {
+      const cikti = projeYolu(kok, `.mihenk/ciktilar/denetci-${ad}.txt`, 'dosya');
+      ekranKoprusuYaz(kok);
+      const d = await testOnceYazdir({
+        kok, tanim: ta, is: { tur: 'denetim', soru: '', beklenti: '', yanlissa: '' }, istem, izinli, ciktiDosyasi: cikti,
+        dogrulamaCiktisi: projeYolu(kok, `.mihenk/ciktilar/denetci-${ad}-test.txt`, 'dosya'), geriAlmaDizini: projeYolu(kok, `.mihenk/ciktilar/denetci-${ad}-geri`, 'dosya'),
+        sonZamanMs: son, kosucu: (x, i) => kotaliKostur(x, i, cikti, son),
+      });
+      const eksikler = eksikleriAyikla(d.kosu?.son_metin ?? '');
+      olay('denetci', { ad, eksikler, komut: d.komut ?? null, neden: d.tamam ? null : d.neden ?? null });
+      return { ...d, eksikler };
+    };
+    const ajanBul = (ad?: string): AjanTanimi | undefined => [ad, s.liste.ajan, s.varsayilanAjan, ...Object.keys(ajanlar)].flatMap((x) => (x && ajanlar[x] && !kotasiDolan.has(x) && ajanlar[x]!.komutBul() != null ? [ajanlar[x]!] : []))[0];
+    /** Bu listede "gecti" kapanan islerin ve denetcinin komutlari: sonraki is bunlari bozamaz (Asama 94). */
+    let gecenKomutlar = new Set<string>();
+    const oncekileriKos = async (son: number, haric?: string): Promise<string[]> => {
+      const k = [...gecenKomutlar].filter((x) => x !== haric);
+      if (!k.length || ayarlariOku(kok).gerileme === 'kapali' || Date.now() >= son) return [];
+      return kalanKomutlar(kok, k, izinli, { zamanAsimiSn: GERILEME_ZAMAN_ASIMI_SN, sonZamanMs: son });
+    };
+    if (ekranli) {
+      for (const x of [...sirali, ...ekIsleriOku(kok)]) {
+        const k = defter.etiketleBul(isKimligi(x));
+        if (x.fikir && k?.durum === 'gecti' && k.dogrulama_komutu) gecenKomutlar.add(k.dogrulama_komutu);
+      }
+      const kalan = await oncekileriKos(listeSonu);
+      gecenKomutlar = new Set([...gecenKomutlar].filter((k) => !kalan.includes(k)));
+    }
+    /** Bitirilemeyen fikir isi kucuk parcalara bolunur; parcalar onun hemen ardindan yapilir. */
+    const parcala = async (x: ListeIsi): Promise<void> => {
+      const k = isKimligi(x), sonuc = sonuclar.at(-1);
+      if (durdu || !x.fikir || k.startsWith('ekran-') || k.split('/p').length > BOLME_DERINLIGI || !sonuc || sonuc.kimlik !== k || sonuc.atlandi || sonuc.durum === 'gecti') return;
+      const neden = sonuc.is_id ? (defter.rapor({ is_id: sonuc.is_id }).is?.gerekce ?? '') : sonuc.not;
+      const ta = ajanBul(x.ajan);
+      if (!/^(takildi|test once)/.test(neden) || !ta) return;
+      const cikti = projeYolu(kok, '.mihenk/ciktilar/parcalama.txt', 'dosya');
+      const kosu = await planlamaKos(ta, parcalamaIstemi(x, neden, butunu(x)), (y, i, cwd) => kotaliKostur(y, i, cikti, listeSonu, cwd));
+      const parcalar = isleriAyikla(kosu.son_metin) ?? [];
+      olay('parcalama', { kimlik: k, sayi: parcalar.length });
+      if (parcalar.length < 2) return;
+      ekIsYaz(kok, parcalar.map((p, i) => ({ ...p, kimlik: `${k}/p${i + 1}`, fikir: x.fikir!, ust: k })));
+      yaz(t('satir_not', { baslik: '', not: t('pb_bolundu', { sayi: parcalar.length }) }));
+    };
+    const verilen = new Set<string>();
+    const dal = async function* (x: ListeIsi): AsyncGenerator<ListeIsi> {
+      verilen.add(isKimligi(x));
+      yield x;
+      await parcala(x);
+      for (const y of ekIsleriOku(kok).filter((e) => e.ust === isKimligi(x) && !verilen.has(e.kimlik))) { toplamIs += 1; yield* dal(y); }
+    };
+    /** Butun programin uzun gezintisi; sorun varsa onarim isi (Asama 92). */
+    const ekranOnarimi = async (): Promise<ListeIsi | null> => {
       const e = await ekranaBak(true);
       const bulgular = e ? ekranBulgulari(e) : [];
       if (e) yaz(bulgular.length ? t('ekran_sorun', { sayi: bulgular.length }) : t('ekran_temiz', { sayi: e.tiklanan }));
-      if (!bulgular.length) return;
-      const giris = girisSayfasi(kok)!;
-      toplamIs += 1;
-      yield {
+      if (!bulgular.length) return null;
+      return {
         kimlik: ekranIsi(s.liste.isler, (k) => defter.etiketleBul(k)?.durum ?? null).yeni, tur: 'hata_duzeltme', fikir: sirali.find((x) => x.fikir?.trim())!.fikir!,
-        soru: kisalt(`${t('ekran_is')} ${bulgular.join('; ')}`, 900).metin, beklenti: t('ekran_is_beklenti'), yanlissa: t('ekran_is_yanlissa'),
-        dogrulama_komutu: ekranKomutu(giris), zaman_asimi_sn: EKRAN_ZAMAN_ASIMI_SN,
+        soru: kisalt(`${t('ekran_is')} ${bulgular.join('; ')}`, 3900).metin, beklenti: t('ekran_is_beklenti'), yanlissa: t('ekran_is_yanlissa'),
+        dogrulama_komutu: ekranKomutu(girisSayfasi(kok)!), zaman_asimi_sn: EKRAN_ZAMAN_ASIMI_SN,
       };
+    };
+    /** Listenin isleri; fikirden cikan listede sonda program ekranda ve plana gore denenir, eksikler yeni is olur (Asama 92, 94). */
+    const akis = async function* (): AsyncGenerator<ListeIsi> {
+      for (const x of sirali) yield* dal(x);
+      for (const x of ekIsleriOku(kok).filter((e) => !e.ust && !verilen.has(e.kimlik) && sirali.some((y) => y.fikir === e.fikir))) { toplamIs += 1; yield* dal(x); }
+      if (!ekranli) return;
+      const calisildi = sonuclar.some((x) => !x.atlandi);
+      const fikirler = [...new Set(sirali.flatMap((x) => (x.fikir?.trim() ? [x.fikir] : [])))];
+      let parcalar = calisildi ? fikirler.flatMap((f) => kabulParcalari(kapsamOku(kok, f)).map((basliklar) => ({ f, basliklar }))) : [];
+      for (let tur = 1; tur <= KABUL_TURU && !durdu; tur++) {
+        const onarim = await ekranOnarimi();
+        if (onarim) { toplamIs += 1; yield onarim; }
+        const ta = ajanBul();
+        if (!parcalar.length || !ta || durdu) { if (onarim && tur === 1) return; break; }
+        yaz(t('kb_basliyor', { sayi: parcalar.length }));
+        const eksikParcalar: typeof parcalar = [];
+        const yeni: EkIs[] = [];
+        for (const [i, p] of parcalar.entries()) {
+          if (Date.now() >= listeSonu) break;
+          const d = await denetle(ta, `kabul-${tur}-${i + 1}`, kabulIstemi(p.f, p.basliklar, izinli), listeSonu);
+          if (!d.tamam || !d.komut) { if (d.eksikler.length) yaz(t('parantez', { metin: t('dn_atlandi', { neden: d.neden ?? '' }) })); continue; }
+          const liste = kisalt(d.eksikler.join('; ') || p.basliklar.map((b) => b.ad).join('; '), 3500).metin;
+          eksikParcalar.push(p);
+          yeni.push({ kimlik: `kabul-${createHash('sha1').update(`${d.komut}\n${liste}`).digest('hex').slice(0, 10)}`, tur: 'ozellik', fikir: p.f,
+            soru: t('kb_is', { liste }), beklenti: t('kb_beklenti', { liste }), yanlissa: t('kb_yanlissa'), dogrulama_komutu: d.komut });
+        }
+        yaz(yeni.length ? t('kb_eksik', { sayi: yeni.length }) : t('kb_temiz'));
+        if (!yeni.length) break;
+        ekIsYaz(kok, yeni);
+        for (const x of yeni) { toplamIs += 1; yield* dal(x); }
+        parcalar = eksikParcalar;
+      }
     };
     let sira = -1;
     for await (const listeIsi of akis()) {
@@ -729,12 +841,12 @@ async function kilitliListeyiYurut(s: SurucuSecenekleri, kok: string): Promise<S
         yaz(t('to_basliyor', { baslik, ajan: ajanAdi, soru: tekSatir(listeIsi.soru, 70) }));
         const etiketDosyasi = createHash('sha1').update(kimlik).digest('hex').slice(0, 8);
         hazirlik = await testOnceYazdir({
-          kok, tanim, is: listeIsi, izinli: defter.ayarlar.izinli_programlar, butun: butunu(listeIsi),
+          kok, tanim, is: listeIsi, izinli: defter.ayarlar.izinli_programlar, butun: butunu(listeIsi), denemeSayisi: denemeSiniri, gecenKabul: Boolean(listeIsi.fikir),
           ciktiDosyasi: projeYolu(kok, `.mihenk/ciktilar/hazirlik-${etiketDosyasi}.txt`, 'dosya'),
           dogrulamaCiktisi: projeYolu(kok, `.mihenk/ciktilar/hazirlik-${etiketDosyasi}-test.txt`, 'dosya'),
           geriAlmaDizini: projeYolu(kok, `.mihenk/ciktilar/hazirlik-${etiketDosyasi}-geri`, 'dosya'),
           sonZamanMs,
-          kosucu: (ta, istem) => ajaniKostur(ta, istem, { cwd: kok, zamanAsimiMs: Math.min(ajanZamanAsimiMs, kalanSure()), baglamEsigi, ciktiDosyasi: projeYolu(kok, `.mihenk/ciktilar/hazirlik-${etiketDosyasi}.txt`, 'dosya') }),
+          kosucu: (ta, istem) => kotaliKostur(ta, istem, projeYolu(kok, `.mihenk/ciktilar/hazirlik-${etiketDosyasi}.txt`, 'dosya'), sonZamanMs),
         });
         olay('test_once', { kimlik, tamam: hazirlik.tamam, komut: hazirlik.komut ?? null, neden: hazirlik.neden ?? null, test_dosyalari: hazirlik.test_dosyalari,
           geri_alinan: hazirlik.geri_alinan ?? [], geri_alinamayan: hazirlik.geri_alinamayan ?? [] });
@@ -754,7 +866,7 @@ async function kilitliListeyiYurut(s: SurucuSecenekleri, kok: string): Promise<S
       if (!is) {
         try {
           is = defter.isAc({
-            tur: listeIsi.tur, soru: listeIsi.soru, beklenti: listeIsi.beklenti, yanlissa: listeIsi.yanlissa,
+            tur: listeIsi.tur, soru: kisaltAlan(listeIsi.soru), beklenti: kisaltAlan(listeIsi.beklenti), yanlissa: kisaltAlan(listeIsi.yanlissa),
             dogrulama_komutu: komut, ajan: ajanAdi === '' ? 'belirtilmedi' : ajanAdi, model: 'aracin varsayilani',
             istemci: SURUCU_ISTEMCISI, etiket: kimlik,
             ...(listeIsi.zaman_asimi_sn === undefined ? {} : { zaman_asimi_sn: listeIsi.zaman_asimi_sn }),
@@ -801,6 +913,7 @@ async function kilitliListeyiYurut(s: SurucuSecenekleri, kok: string): Promise<S
       let gerilemeNotu = '';
       let ekranNotu = '';
       let sonHatalar: string[] | null = null;
+      let denet: { komut: string | null; eksikler: string[]; dosyalar: Map<string, Buffer> } | null = null;
       let butceNotu = '';
       let kotaBekleme = 0;
       let oncekiHata: string | null = null;
@@ -880,10 +993,7 @@ async function kilitliListeyiYurut(s: SurucuSecenekleri, kok: string): Promise<S
             tanim = ajanlar[y]!;
             continue;
           }
-          not = `ucretsiz kota doldu (${tekSatir(saglayici, 120)}); gecilecek baska ucretsiz arac yok`;
-          surucuNotu(isId, not);
-          butceNotu = `kota: ${not}`;
-          break;
+          // Gecilecek arac yoksa is yakilmaz: asagidaki beklemeye duser.
         }
         if (saglayici && (defter.rapor({ is_id: isId }).is as IsGorunumu).durum === 'acik') {
           // Kapasite tahmini icin: o an pencere icinde olculen tuketim kaydedilir (Asama 27). Kayit yazilamazsa liste durmaz.
@@ -906,6 +1016,7 @@ async function kilitliListeyiYurut(s: SurucuSecenekleri, kok: string): Promise<S
           not = `model saglayicisi ${sinir} beklemeden sonra da reddetti: ${tekSatir(saglayici, 160)}`;
           surucuNotu(isId, not);
           butceNotu = `kota: ${not}`;
+          durdu = not; // sonraki isler ayni sinira carpip bosa kapanmasin
           break;
         }
         if (kosu.esik_asildi && devir < devirSiniri) {
@@ -936,22 +1047,77 @@ async function kilitliListeyiYurut(s: SurucuSecenekleri, kok: string): Promise<S
           }
           gerilemeNotu = '';
         }
-        // Ekran bekcisi (Asama 92): is kendi testini gecse de program ekranda yeni hata veriyorsa bu denemede gecemez.
-        // Surucunun kendi actigi onarim isinde dogrulama zaten ekranin uzun gezintisidir.
-        if (listeIsi.fikir?.trim() && listeIsi.dogrulama_komutu !== ekranKomutu(girisSayfasi(kok) ?? '')) {
-          const e = await ekranaBak(false, sonZamanMs);
-          const yeni = e?.hatalar.filter((h) => !bilinenHatalar.has(hataOzu(h))) ?? [];
-          if (yeni.length > 0) {
-            ekranNotu = `ekran: program tarayicida acilinca hata veriyor: ${tekSatir(yeni.join('; '), 400)}`;
-            surucuNotu(isId, `${deneme}. deneme: ${ekranNotu}`);
-            yaz(t('deneme_notu', { baslik, deneme, not: ekranNotu }));
-            devirNotu = kisalt(`Bu is daha once denendi (${deneme}. deneme). Testin gecse bile program gercek tarayicida hata veriyor; kullanici bunu gorur. ` +
-              `Nedenini bul ve duzelt, --dene komutuyla ayni yoldan gecip dogrula. Hatalar: ${yeni.join('; ')}`, 1500).metin;
-            sonHatalar = e!.hatalar;
+        // Fikirden cikan is uc kapidan daha gecer (Asama 92, 94): ekranda yeni hata yok, onceki islerin testleri duruyor, denetci eksik
+        // gosteremiyor. Biri kalirsa is kendi testini gecse de bu denemede gecemez.
+        if (listeIsi.fikir?.trim()) {
+          ekranNotu = '';
+          const kal = (kisa: string, yonerge: string): void => {
+            ekranNotu = kisa;
+            surucuNotu(isId, `${deneme}. deneme: ${kisa}`);
+            yaz(t('deneme_notu', { baslik, deneme, not: tekSatir(kisa, 400) }));
+            devirNotu = kisalt(`Bu is daha once denendi (${deneme}. deneme). ${yonerge}`, 3000).metin;
+          };
+          const once = isOncesi(kok, isId);
+          /** Isten once de var olan kusur: is suclanmaz; kusur kendi isi olur ve hemen ardindan giderilir. */
+          const eskiKusur = (ne: string, sinif: 'onceden' | 'acik', komut?: string): void => {
+            const k = `kusur-${createHash('sha1').update(hataOzu(ne)).digest('hex').slice(0, 10)}`;
+            if (ekIsleriOku(kok).some((x) => x.kimlik === k)) return;
+            ekIsYaz(kok, [{ kimlik: k, tur: 'hata_duzeltme', fikir: listeIsi.fikir!, ust: kimlik, soru: kisaltAlan(t('nd_is', { ne })), beklenti: t('nd_is_beklenti'), yanlissa: t('nd_is_yanlissa', { ne: tekSatir(ne, 600) }), ...(komut ? { dogrulama_komutu: komut } : {}) }]);
+            surucuNotu(isId, t(`nd_${sinif}`, { ne }));
+            yaz(t('satir_not', { baslik, not: t(`nd_${sinif}`, { ne: tekSatir(ne, 300) }) }));
+          };
+          const onarimNotu = (): string => { const m = etkiMetni(etkiAnalizi(kok, once)); return m.length ? ` Duzeltmeden once ortak noktayi bul: ayni parcayi kullanan her yeri kontrol et, duzeltmeyi ortak noktaya yap. ${m.join(' ')}` : ''; };
+          // Surucunun kendi actigi onarim isinde dogrulama zaten ekranin uzun gezintisidir.
+          if (!kimlik.startsWith('ekran-')) {
+            const e = await ekranaBak(false, sonZamanMs);
+            let yeni = e?.hatalar.filter((h) => !bilinenHatalar.has(hataOzu(h))) ?? [];
+            if (yeni.length && once) {
+              // Neden: ayni gezinti is oncesi programda da ayni hatayi veriyor mu, hata eski satirlardan mi geciyor?
+              const g = girisSayfasi(kok)!;
+              const o = once.has(g) ? await isOncesindeKos(kok, once, (kopya) => ekranKos(kopya, g, false, sonZamanMs)) : null;
+              const eskiler = new Set((o?.hatalar ?? []).map(hataOzu));
+              const sinif = new Map(yeni.map((h) => [h, ekranNedeni(h, e!.yerler, once, eskiler)]));
+              olay('neden', { is_id: isId, siniflar: Object.fromEntries(sinif) });
+              for (const h of yeni) { const n = sinif.get(h)!; if (n === 'onceden' || n === 'acik') { eskiKusur(h, n); bilinenHatalar.add(hataOzu(h)); } }
+              yeni = yeni.filter((h) => sinif.get(h) === 'yeni');
+            }
+            if (e) sonHatalar = e.hatalar;
+            if (yeni.length > 0) {
+              kal(`ekran: program tarayicida acilinca hata veriyor: ${tekSatir(yeni.join('; '), 400)}`,
+                `Testin gecse bile program gercek tarayicida hata veriyor; kullanici bunu gorur. Nedenini bul ve duzelt, --dene komutuyla ayni yoldan gecip dogrula. Hatalar: ${yeni.join('; ')}.${onarimNotu()}`);
+              continue;
+            }
+          }
+          let bozulan = await oncekileriKos(sonZamanMs, is.dogrulama_komutu);
+          if (bozulan.length) {
+            const sinif = await testNedeni(kok, once, bozulan, (d, k) => kalanKomutlar(d, k, izinli, { zamanAsimiSn: GERILEME_ZAMAN_ASIMI_SN, sonZamanMs }));
+            olay('neden', { is_id: isId, siniflar: Object.fromEntries(sinif) });
+            for (const [k, n] of sinif) {
+              if (n === 'onceden') { eskiKusur(t('nd_test', { komut: k }), n, k); gecenKomutlar.delete(k); }
+              else if (n === 'olcu') surucuNotu(isId, t('nd_olcu', { komut: k }));
+            }
+            bozulan = bozulan.filter((k) => sinif.get(k) === 'yeni');
+          }
+          if (bozulan.length) {
+            kal(t('on_bozuldu', { liste: bozulan.join('; ') }), `Senin degisikligin onceki islerin gecen testlerini bozdu; hem bu isi hem onlari calisir birak, testleri degistirme. Kalan komutlar: ${bozulan.join('; ')}.${onarimNotu()}`);
             continue;
           }
-          ekranNotu = '';
-          if (e) sonHatalar = e.hatalar;
+          const kalir = async (k: string): Promise<boolean> => (await kalanKomutlar(kok, [k], izinli, { zamanAsimiSn: listeIsi.zaman_asimi_sn ?? GERILEME_ZAMAN_ASIMI_SN, sonZamanMs })).length > 0;
+          if (!/^(ekran|kabul)-/.test(kimlik) && kalanSure() > 0 && !(await kalir(is.dogrulama_komutu))) {
+            if (!denet) {
+              const d = await denetle(tanim, `is-${isId}`, denetciIstemi(listeIsi, izinli, butunu(listeIsi), etkiMetni(etkiAnalizi(kok, once))), sonZamanMs);
+              if (d.kosu) { try { defter.kullanimEkle({ is_id: isId, ajan: tanim.ad, ...d.kosu.kullanim, oturum: 0, sure_ms: d.kosu.sure_ms }); } catch { /* kullanim yazilamamasi isi durdurmaz */ } }
+              denet = { komut: d.tamam ? d.komut! : null, eksikler: d.eksikler, dosyalar: new Map((d.tamam ? d.test_dosyalari : []).map((y) => [y, readFileSync(projeYolu(kok, y, 'dosya'))])) };
+              surucuNotu(isId, d.tamam ? t('dn_eksik', { liste: d.eksikler.join('; ') }) : d.eksikler.length ? t('dn_atlandi', { neden: d.neden ?? '' }) : t('dn_not'));
+            }
+            // Denetcinin testi isi yapan ajandan korunur: degistiyse eski haline doner.
+            for (const [y, icerik] of denet.dosyalar) { mkdirSync(dirname(projeYolu(kok, y, 'dosya')), { recursive: true }); writeFileSync(projeYolu(kok, y, 'dosya'), icerik); }
+            if (denet.komut && await kalir(denet.komut)) {
+              const liste = denet.eksikler.join('; ') || denet.komut;
+              kal(t('dn_eksik', { liste }), `Ayri bir denetci programi kullanici gibi denedi; istenen su seyler yok ya da calismiyor: ${liste}. Bunlari tamamla. Gosteren test: ${denet.komut} (testi degistirme).`);
+              continue;
+            }
+          }
         }
         ekranKoprusuYaz(kok);
         const hukum = await defter.hukumVer({ is_id: isId, surucu: true, sonZamanMs });
@@ -999,6 +1165,14 @@ async function kilitliListeyiYurut(s: SurucuSecenekleri, kok: string): Promise<S
           await defter.hukumVer({ is_id: isId, surucu: true, sonZamanMs });
         }
         son = defter.rapor({ is_id: isId }).is as IsGorunumu;
+      }
+      if (listeIsi.fikir?.trim()) {
+        if (son.durum === 'gecti' && !gecersiz) for (const k of [is.dogrulama_komutu, denet?.komut]) { if (k && !kimlik.startsWith('ekran-')) gecenKomutlar.add(k); }
+        else {
+          // Yarim kalan is onceki testleri bozuk biraktiysa sonraki isler bundan sorumlu tutulmaz; son kabul yine gorur.
+          const kalan = await oncekileriKos(listeSonu);
+          gecenKomutlar = new Set([...gecenKomutlar].filter((k) => !kalan.includes(k)));
+        }
       }
       if (son.durum === 'gecti' && !gecersiz) {
         // Gerileme "gonderirken": gondermeden once tam takim; kalirsa yalniz yerelde saklanir, gonderilmez.

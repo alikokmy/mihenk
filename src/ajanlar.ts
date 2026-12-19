@@ -110,11 +110,11 @@ export const CLAUDE: AjanTanimi = {
     }
     return null;
   },
-  argumanlar: (istem) => ['-p', istem, '--max-budget-usd', '1', '--output-format', 'stream-json', '--verbose', '--permission-mode', 'acceptEdits',
+  argumanlar: (istem) => ['-p', istem, '--output-format', 'stream-json', '--verbose', '--permission-mode', 'acceptEdits',
     '--no-session-persistence', '--allowedTools', ...DEFTER_ARACLARI, 'Read', 'Edit', 'Write', 'Glob', 'Grep',
     'Bash(node .mihenk/ekran.mjs:*)', 'PowerShell(node .mihenk/ekran.mjs:*)'], // ekran denemesi (Asama 92)
   // Planlama bos klasorde, dosya yazmadan calisir; alani tanimak icin web'de arayabilir (Asama 93).
-  planlamaArgumanlari: (istem) => ['-p', istem, '--max-budget-usd', '1', '--output-format', 'stream-json', '--verbose',
+  planlamaArgumanlari: (istem) => ['-p', istem, '--output-format', 'stream-json', '--verbose',
     '--no-session-persistence', '--allowedTools', 'WebSearch', 'WebFetch'],
   kullanimKatkisi(satir) {
     const s = nesne(satir);
@@ -419,6 +419,17 @@ export const UCRETSIZ_YEDEK: Readonly<Record<string, string>> = { opencode: 'kil
 
 export function saglayiciHatasi(metin: string): string | undefined {
   for (const satir of metin.split('\n')) {
+    // Claude Code siniri "error" satiri degil, is_error isaretli son satirla bildirir (Asama 94); kendi butce siniri saglayici hatasi degildir.
+    if (satir.startsWith('{') && /"type"\s*:\s*"result"/.test(satir) && /"is_error"\s*:\s*true/.test(satir)) {
+      try {
+        const s = JSON.parse(satir) as { subtype?: string; result?: unknown };
+        const m = typeof s.result === 'string' ? s.result : '';
+        if (s.subtype !== 'error_max_budget_usd' && /\b(hit|reached|exceeded)\b.*\blimit\b|\blimit\b.*\b(reached|resets?)\b|rate.?limit|overloaded|API Error: (429|5\d\d)|\bquota\b/i.test(m)) return m.slice(0, 160);
+      } catch {
+        // bozuk satir
+      }
+      continue;
+    }
     if (!/"type"\s*:\s*"error"/.test(satir)) continue;
     if (/"statusCode"\s*:\s*(429|5\d\d)\b|rate.?limit|quota|overloaded|temporarily|FreeUsageLimit|free.?limit|usage.?limit/i.test(satir)) {
       const m = /"message"\s*:\s*"([^"]{1,160})/.exec(satir);

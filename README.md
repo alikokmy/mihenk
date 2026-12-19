@@ -60,8 +60,11 @@ Hangi aracın ne kadar denendiği aşağıdaki "Ayrıntılar" bölümünde.
 3. **Listeyi başlat**'a basın. İşler sırayla yapılır; sizden başka bir şey istenmez. Her işin durumunu sayfada görürsünüz: sırada,
    yapılıyor, bitti, olmadı.
 4. Fikriniz açılınca tarayıcıda çalışan bir sayfaysa mihenk onu sizin yerinize açıp düğmelerine basar (bilgisayardaki Edge ya da
-   Chrome ile). Hata çıkarsa iş bitmiş sayılmaz; liste sonunda kopuk bir parça kalmışsa onarım işini kendisi ekler. Programın
-   istediğinize ne kadar benzediğini bilemez: son bakış sizindir.
+   Chrome ile). Hata çıkarsa iş bitmiş sayılmaz. Her işi, yapandan ayrı bir yapay zekâ oturumu da dener; eksiği bir testle
+   gösterirse iş tamamlatılır. Liste bitince onayladığınız plan baştan denenir, eksik kalanlar yeni iş olarak eklenir. Denetçi de
+   yanılabilir, oyunun zevkli olup olmadığını da bilemez: son bakış sizindir.
+   Bir şey bozulursa mihenk önce nedenine bakar: son iş mi bozdu, yoksa sorun önceden vardı da şimdi mi göründü? Eski sorun son
+   işe yüklenmez; onu düzeltecek ayrı bir iş açılır.
 5. Bir iş ancak mihenk'in denetimi geçince **bitti** sayılır. Yapay zekâ kendi denetimini değiştirdiyse iş yine biter, liste durmaz;
    yanına **Dikkat** notu düşer. **Defter** sekmesinde bu notlu işleri görürsünüz: uygunsa **Kabul ediyorum**'a, değilse
    **Değişikliklerini geri al**'a basarsınız. Bakmasanız da liste çalışmayı sürdürür.
@@ -327,6 +330,7 @@ Bilmeniz gerekenler:
   yazabilirsiniz. İş tavanı dolunca o iş "belirsiz (bütçe)" kapanır, sıradakine geçilir; liste tavanı dolunca liste durur ve yeniden
   başlatınca kaldığı yerden sürer. Dolar tavanı yalnız maliyetini bildiren araçlarda işler (Codex aboneliği sayılamaz: süre tavanı kullanın).
 - **Model sağlayıcısı reddederse** (hız sınırı, kota): sürücü bekler (`kota_bekleme_dk`, varsayılan 15) ve yeniden dener; bu deneme hakkından düşmez.
+  Sınır açılana dek yaklaşık 7 gün bekler (`kota_bekleme_sayisi`); sonra liste durur, yeniden başlatınca kaldığı yerden sürer.
 - **Aynı hatada ısrar edilmez:** doğrulama iki denemede aynı hatayı verirse kalan denemeler harcanmaz.
 - **Yıkıcı komut reddedilir** (Claude Code, Codex, Qwen kancası; sürücü kipinde de): proje dışını ya da kökünü silen `rm -rf` /
   `Remove-Item -Recurse`, `git reset --hard`, `git push --force`, `git clean -fd`. Proje içinde silmek (`rm -rf dist`) serbesttir.

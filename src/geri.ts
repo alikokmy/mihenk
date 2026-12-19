@@ -51,6 +51,15 @@ export function nesneOku(kok: string, ozet: string): Buffer | null {
   }
 }
 
+/** Isin basindaki ya da sonundaki fotograf; yoksa ya da okunamiyorsa null. */
+export function isFotografi(kok: string, isId: number, an: 'bas' | 'son'): Fotograf | null {
+  try {
+    return fotografOku(fotografYolu(kok, isId, an));
+  } catch {
+    return null;
+  }
+}
+
 function hedefDisi(yol: string): boolean {
   return !goreliYolMu(yol) || /^(\.mihenk|\.git|node_modules)(\/|$)/i.test(yol);
 }

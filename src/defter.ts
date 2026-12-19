@@ -486,7 +486,7 @@ WHEN (SELECT durum FROM isler WHERE id = NEW.is_id) IS NOT 'acik'
 BEGIN SELECT RAISE(ABORT, 'mihenk: karar yalniz acik ise girer'); END;
 `;
 
-const SINIRLAR = { kisa: 100, kayit: 1000, komut: 500, kanit: 4000 } as const;
+const SINIRLAR = { kisa: 100, kayit: 4000, komut: 500, kanit: 4000 } as const;
 const TUR_BICIMI = /^[a-z0-9][a-z0-9_-]{0,39}$/;
 
 function dolu(ad: string, deger: unknown, enUzun: number): string {
