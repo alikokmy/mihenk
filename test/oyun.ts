@@ -8,6 +8,7 @@
 //   node --no-warnings dist/test/oyun.js --tur duman --tekrar 1 [--model claude-haiku-5-5]     uretim (yarida kalirsa ayni komut surer)
 //   node --no-warnings dist/test/oyun.js --tur duman --hakem 2 [--hakem-model claude-opus-5-5]  puanlama
 //   node --no-warnings dist/test/oyun.js --tur duman --ozet
+//   --kol var,yok : yalniz bu kollar
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { appendFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -213,9 +214,11 @@ if (process.argv[1]?.endsWith('oyun.js')) {
     yaz(`${tur}: ${model}, ${n} tekrar, ${MADDELER.length} madde`);
     for (const t of tekrarlar) {
       const isler = await planla(t, model);
-      const s = await Promise.allSettled([yokKolu(t, model), bolKolu(t, model, isler), varKolu(t, model, isler)]);
+      const yalniz = arg('--kol'); // tek kol: duzeltmeden sonra yalniz degisen kolu kosmak icin
+      const istendi = (k: Kol): boolean => !yalniz || yalniz.split(',').includes(k);
+      const s = await Promise.allSettled([...(istendi('yok') ? [yokKolu(t, model)] : []), ...(istendi('bol') ? [bolKolu(t, model, isler)] : []), ...(istendi('var') ? [varKolu(t, model, isler)] : [])]);
       for (const x of s) if (x.status === 'rejected') { yaz(`HATA ${String(x.reason)}`); process.exitCode = 1; }
-      if (s.every((x) => x.status === 'fulfilled')) await devamKolu(t, model);
+      if (istendi('devam') && s.every((x) => x.status === 'fulfilled')) await devamKolu(t, model);
     }
     ozet();
   }
