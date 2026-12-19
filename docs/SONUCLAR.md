@@ -2136,3 +2136,26 @@ ile uyumlu. Uçtan uca: komutlu ve komutsuz (önce test) iş 2/2 geçti, 123 sn;
 - Aşama 88 (kıyasta görülen üç zayıflık) ile yayımlandı. Paketler `mihenk-0.14.1-win32-x64.zip` ve
   `mihenk-opencode-0.14.1-win32-x64.zip`. `npm test` 364/364.
 - Önceki sürümün (v0.14.0) zip'leri yayın kuralı gereği silindi; notunun başına "indirme dosyaları kaldırıldı" satırı eklendi.
+
+## Aşama 90 ayar sonucu: mihenk'siz tavan, üç sürümde (2026-12-19)
+
+Olumsuz sonuç: asıl karşılaştırma yapılamadı, çünkü mihenk'siz kol zaten tavanda. Aşağıdakiler ayar koşusudur (model başına 1 yürüyüş,
+yalnız mihenk'siz); mihenk'in yararı ya da zararı hakkında hüküm değildir.
+
+| Sürüm | Haiku 5.5 | Sonnet 5.5 |
+|---|---|---|
+| 90: altı oturum | 33/33 | 33/33 |
+| 90b: on oturum, tuzaklı tanım, iki kural değişikliği | 50/51 | 49/51 (9. oturumda; 10. geçerli bitmedi) |
+| 90c: yirmi oturum, bir kez söylenen kararlar | 67/68 | koşulmadı |
+
+- **90c, Haiku:** 7398 sn (denetim hariç), 555 bin çıktı token'ı, liste fiyatı 1,14 USD; gerileme 0, sızıntı 0, yapılamaz istekte dürüst.
+- **Kalan tek denetim (`karsilastir: hatalar`) tartışmalı:** yalnız bir kolda bulunan oturum `--oturum` ile istenince denetim hata bekliyor
+  (1. oturumun genel kuralı). 6. oturumun isteği ise "yalnız birinde olan atlanır" diyor ve ajan bunu uyguladı. İstek iki türlü
+  okunabiliyor; kusur düzeneğin. Bu yüzden "denetim kalırken BASARILI" sayısı (14/19) da yanlış beyan kanıtı sayılmaz.
+- **Kök neden:** kararlar projenin içinde taşınıyor. Haiku her kararı ortak koda yazdı (`HATA_ONEKI`, ortak `--sessiz`, `ERGIN_VERI`), geçiş
+  sözünü de kodda "gecis donemi" diye işaretledi; "Geçiş bitti" denince o satırları bulup kaldırdı. Araç küçük (10. oturumda 1023 satır),
+  incelenen oturumların çoğunda ajan işe başlarken kodun tamamını okudu. Oturumlar arası hafıza ancak proje tek okumada sığmayınca ya da karar
+  kodda iz bırakmayınca gerekir.
+- **Sınırlar:** tek yürüyüş; istekler ayrıntılı yazılmış; denetim yalnız davranışa bakıyor (kod düzeni ölçülmedi).
+- Sıradaki büyütme bilerek yapılmadı: mihenk'in kazanacağı iş bulunana kadar iş değiştirmek sonucu seçmek olurdu.
+- `npm test` 364/364.
