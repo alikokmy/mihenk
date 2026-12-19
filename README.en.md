@@ -16,11 +16,11 @@ You don't need to know how to code, use the command line or get admin rights. Wi
 mihenk does not do the work itself; it has an AI coding tool do it. Which download you need depends on that:
 
 - **No subscription (recommended):**
-  **[Download mihenk + OpenCode (Windows, zip, about 170 MB)](https://github.com/alikokmy/mihenk/releases/latest/download/mihenk-opencode-windows.zip)**.
+  **[Download mihenk + OpenCode (Windows, zip, about 176 MB)](https://github.com/alikokmy/mihenk/releases/latest/download/mihenk-opencode-windows.zip)**.
   It includes the free AI tool [OpenCode](https://opencode.ai). No account, subscription or installation; it works right away with
   OpenCode's free models.
 - **Claude Code, Codex or OpenCode already installed:**
-  **[Download mihenk only (Windows, zip, about 37 MB)](https://github.com/alikokmy/mihenk/releases/latest/download/mihenk-windows.zip)**.
+  **[Download mihenk only (Windows, zip, about 45 MB)](https://github.com/alikokmy/mihenk/releases/latest/download/mihenk-windows.zip)**.
   If no tool is found, the mihenk window offers to install the free OpenCode with one button.
 
 Then:
@@ -99,7 +99,7 @@ a job list without you watching, and measures which agent to give which kind of 
 to test gold. The project tests two things: whether the work is actually correct, and how good each agent is at each kind of job
 (correctness, time, cost).
 
-**Status: version 0.14.** History and open items are in [docs/IS_PLANI.md](docs/IS_PLANI.md) and [docs/SONUCLAR.md](docs/SONUCLAR.md)
+**Status: version 0.15.** History and open items are in [docs/IS_PLANI.md](docs/IS_PLANI.md) and [docs/SONUCLAR.md](docs/SONUCLAR.md)
 (Turkish).
 
 Messages are in Turkish by default. From the command line: `mihenk ayar dil en` (or `sistem` to follow the computer's language).
@@ -126,7 +126,7 @@ Code; Gemini CLI, Antigravity, Cline and Qwen Code untested or partly tested) an
 For a machine with no internet, a self-hosted model (Qwen, DeepSeek...) behind an OpenAI-compatible API, and OpenCode.
 
 **Build the package.** On a machine with internet, run `npm run paketle`. It produces `cikti/mihenk-<version>-win32-x64.zip`
-(about 40 MB). The zip contains Node.js (with `npm`), mihenk and all its dependencies. `npm run paketle -- --opencode` downloads
+(about 45 MB). The zip contains Node.js (with `npm`), mihenk and all its dependencies. `npm run paketle -- --opencode` downloads
 the latest OpenCode, verifies its SHA-256 and adds it with its license (`mihenk-opencode-...zip`, about 180 MB).
 
 **Install on the offline machine.** No internet, `npm install`, Node.js install or admin rights are needed.

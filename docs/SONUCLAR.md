@@ -2226,3 +2226,10 @@ temel başlık bırakıldı, 15 iş çıktı. 15/15 "geçti", 80 dk (iş başın
   (sürenin en çok dörtte biri), arada son 20 iş; liste sonunda hepsi bir kez daha. Kaçan bozulma ayrı iş olur.
 - **Defter şişmesi:** hazırlık ve denetçi oturumları gereksiz kayıt açıyordu; kapatıldı.
 - Neden adımı hiç devreye girmedi (bozulma olmadı); gerçek ajanla hâlâ sınanmadı. `npm test` 389/389.
+
+## Sürüm 0.15.0 (2026-12-19)
+
+- Aşama 92-95 ile yayımlandı. Paketler `mihenk-0.15.0-win32-x64.zip` (45 MB) ve `mihenk-opencode-0.15.0-win32-x64.zip` (176 MB, OpenCode 2.6.4).
+  Paketten çıkan mihenk kendi Node'uyla gerçek bir sayfayı tarayıcıda açtı. `npm test` 389/389.
+- Önceki sürümün (v0.14.1) zip'leri yayın kuralı gereği silindi; notunun başına "indirme dosyaları kaldırıldı" satırı eklendi.
+- Futbol isteğinin yeniden ölçümü bu sürümle yapılacak; büyük listedeki yararı henüz bilinmiyor.

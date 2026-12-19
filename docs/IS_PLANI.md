@@ -2,7 +2,7 @@
 
 ## Şimdi (2026-12-06; en çok 15 satır; tarihçe [SONUCLAR.md](SONUCLAR.md))
 
-- **Sürüm:** 0.14.1 (v0.14.1): kıyasta görülen üç zayıflık (88): geç açılan kayda not, "gecti"de kapsam sorusu, doğrulanmayan işte "başarılı demeyin". Önceki 0.14.0: metamorfik'ten üç yöntem (84-86).
+- **Sürüm:** 0.15.0 (v0.15.0): kısa istekten kapsam (93), bütün program ve ekran denetimi (92), ayrı denetçi, son kabul, kota beklemesi (94), neden adımı ve etki analizi (95). Önceki 0.14.1: kıyasta görülen üç zayıflık (88).
 - **Sıradaki üç iş:** 0.13 aşamaları (72-83) ve metamorfik'ten üç yöntem (84-86) bitti; adaylar: Antigravity canlı denemesi, bekçi
   başına ret / gerçek yakalama sayısı, karar 4, eşli kıyas kipi.
 - **Açık hatlar:** yok (sürücü sırayla yürütür).

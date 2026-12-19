@@ -15,11 +15,11 @@ Kod yazmayı bilmeniz, komut satırı kullanmanız ya da yönetici izni almanız
 mihenk işi kendisi yapmaz; bir yapay zekâ kodlama aracına yaptırır. Hangisini indireceğiniz bunun için ne kullandığınıza bağlı:
 
 - **Aboneliğiniz yoksa (önerilen):**
-  **[mihenk + OpenCode'u indir (Windows, zip, yaklaşık 170 MB)](https://github.com/alikokmy/mihenk/releases/latest/download/mihenk-opencode-windows.zip)**.
+  **[mihenk + OpenCode'u indir (Windows, zip, yaklaşık 176 MB)](https://github.com/alikokmy/mihenk/releases/latest/download/mihenk-opencode-windows.zip)**.
   İçinde ücretsiz yapay zekâ aracı [OpenCode](https://opencode.ai) da var. Hesap, abonelik ya da kurulum gerekmez; OpenCode'un ücretsiz
   modelleriyle hemen çalışır.
 - **Claude Code, Codex ya da OpenCode zaten kuruluysa:**
-  **[Yalnız mihenk'i indir (Windows, zip, yaklaşık 37 MB)](https://github.com/alikokmy/mihenk/releases/latest/download/mihenk-windows.zip)**.
+  **[Yalnız mihenk'i indir (Windows, zip, yaklaşık 45 MB)](https://github.com/alikokmy/mihenk/releases/latest/download/mihenk-windows.zip)**.
   Bilgisayarda hiç araç yoksa mihenk penceresi ücretsiz OpenCode'u kurmayı önerir; tek düğmeyle indirip kurar.
 
 Sonra:
@@ -98,7 +98,7 @@ mihenk, kodlama ajanlarının bağlandığı, işi kayda alan, kanıtı kendisi 
 ajana verileceğini ölçerek öneren ince bir katmandır. Ad: mihenk taşı, altının ayarını sınamak için kullanılan taştır. Proje iki şeyi
 sınar: yapılan işin doğruluğunu ve işi yapan ajanın o iş türündeki değerini (doğruluk, süre, maliyet).
 
-**Durum: sürüm 0.14.** Ayrıntılı geçmiş ve açık kalemler [docs/IS_PLANI.md](docs/IS_PLANI.md) ve [docs/SONUCLAR.md](docs/SONUCLAR.md)
+**Durum: sürüm 0.15.** Ayrıntılı geçmiş ve açık kalemler [docs/IS_PLANI.md](docs/IS_PLANI.md) ve [docs/SONUCLAR.md](docs/SONUCLAR.md)
 içinde.
 
 | Araç | Kurulum | Gerçek denemede | Kapı (kanca) |
@@ -157,7 +157,7 @@ Kurulum ayrıca proje klasörüne örnek bir iş listesi (`mihenk-isler.ornek.js
 İnterneti olmayan, modeli (Qwen, DeepSeek...) kendi sunucusunda OpenAI uyumlu bir API ile çalıştıran ve OpenCode kullanan ortam için.
 
 **Paket.** İnternetli bir bilgisayarda depodan `npm run paketle` çalıştırılır. Sonuç `cikti/mihenk-<sürüm>-win32-x64.zip` dosyasıdır
-(yaklaşık 40 MB). İçinde Node.js (`node\node.exe`, `npm` ile), mihenk ve bütün bağımlılıkları bulunur. `npm run paketle -- --opencode`
+(yaklaşık 45 MB). İçinde Node.js (`node\node.exe`, `npm` ile), mihenk ve bütün bağımlılıkları bulunur. `npm run paketle -- --opencode`
 OpenCode'un son sürümünü indirip SHA-256'sını doğrular ve lisansıyla pakete koyar (`mihenk-opencode-...zip`, yaklaşık 180 MB). Hedef bilgisayarda internet, `npm install`,
 Node.js kurulumu ya da yönetici izni gerekmez. Zip kalıcı bir klasöre açılır (ör. `Belgeler\mihenk`). Ardından proje klasörü
 `Mihenk-Ac.cmd` dosyasına çift tıklanır ve proje pencerede seçilir (ya da yeni proje açılır); ayrıntılı adımlar paketteki `KURULUM.txt` içindedir. Kurulumun yazdığı ayarlar
