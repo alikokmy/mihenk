@@ -419,7 +419,8 @@ Kaynak: izlek projesinde (mihenk'le kurulu ilk büyük proje) ajanın yazdığı
 | 87 | **bitti** (kullanıcı, 2026-12-16: "Aynı 10-15 işi mihenk'le ve mihenk'siz yaptırıp sonuçları karşılaştırmak"). Ürün sorusu: mihenk kurulu olmak sonucu iyileştiriyor mu, kaça mal oluyor? Ön kayıt aşağıda "Aşama 87 ön kaydı". Üç koşuda da etki gösterilemedi (SONUCLAR.md "Aşama 87 sonucu") | Ön kayıttaki ölçütle hüküm; olumsuz sonuç da yazılır |
 | 88 | **tamam, olumsuz notla** (2026-12-17; bkz. [SONUCLAR.md](SONUCLAR.md) "Aşama 88 sonucu"; kullanıcı, 2026-12-17: "Zayıflıkları düzelt"). Aşama 87'de nemotron'un mihenk'li 24 koşusunun 16'sında kayıt iş bittikten sonra açıldı; 13 yanlış koşunun 5'i, isteğin kurallarını sınamayan komutla "gecti" aldı; "belirsiz" yanıtına rağmen "BASARILI" dendi | (1) Kod, kayıt açıldığından beri değişmediyse "gecti"ye not düşer (şüpheli sayılmaz, kullanıcıdan bir şey istemez); kayıtsız `hukum_ver` yanıtı ne yapılacağını söyler. (2) "gecti" yanıtı, yeni test yoksa ya da kayıt geçse, hangi kuralın sınanmadığını sorar; yeni testli iş ve eşdeğerlik işi sorulmaz. (3) Doğrulanmayan her hükmün mesajı "başarılı demeyin" der. Hüküm kuralları değişmez. Test; nemotron'la aynı işlerde kısa deneme (hüküm değil, yan etki denetimi) |
 | 89 | **sürüyor** (kullanıcı, 2026-12-17: uzun ve gerçek bir işle kıyas; "Evet, tasarla", "Evet, kur"; iş bitene kadar sorulmadan ilerlenir). Düzenek kuruldu ve ajansız sınandı (`test/uzun.ts --sina`); ayar koşusunda Haiku tavanda kaldı, nemotron-3-ultra (Kilo) 0,53 ile seçildi; ön kayıt yazıldı. Asıl koşu (`asil2`) 1. yürüyüşün 2. oturumunda, ücretsiz kota beklerken **bekletildi** (kullanıcı, 2026-12-18: "aşama 89, aşama 90ı engelliyorsa aşama 89 u bekletebiliriz 90ı öncelik olarak yapmak benim de önceliğim"); 90'ın ajan koşuları bitince kaldığı oturumdan sürer. Uzun kıyas: aynı gerçek araç (mutasyon denetimi) sekiz oturumda, mihenk'li ve mihenk'siz yaptırılır. Tasarım aşağıda "Aşama 89 tasarımı" | Düzenek sınaması ve ayar koşusu ölçütleri tutar; model ve sayılar asıl koşudan önce ön kayda yazılır; hüküm ön kayıttaki ölçütle, olumsuz sonuç da yazılır |
-| 90 | **tasarım** (kullanıcı onayı 2026-12-18, metamorfik oturumunun önerisiyle: "alt işlere bölünen, çıktısı işe yarayan karmaşık proje"). Ergin günlük teşhis aracı, gizli hakem cevaplarıyla; Claude Code, Haiku ve Sonnet. Düzenek kuruldu ve ajansız sınandı (`test/ergin.ts --sina`); Sonnet ve Haiku mihenk'siz tavanda (1,00); Kilo ayarı durduruldu; zor sürüm (90b) de tavanda (0,98 ve 0,96); yirmi oturumluk büyük sürüm (90c) de Haiku'da tavanda (67/68). Asıl koşu başlamadı, devamı kullanıcı kararında (bkz. [SONUCLAR.md](SONUCLAR.md) "Aşama 90 ayar sonucu"). Tasarım aşağıda "Aşama 90 tasarımı", "Aşama 90b tasarımı" ve "Aşama 90c tasarımı" | Örnek çözüm hakem cevaplarını bağımsız olarak yeniden üretir; yeterlilik denemesi ilk iki basamağı geçer; ön kayıt asıl koşudan önce |
+| 90 | **tasarım** (kullanıcı onayı 2026-12-18, metamorfik oturumunun önerisiyle: "alt işlere bölünen, çıktısı işe yarayan karmaşık proje"). Ergin günlük teşhis aracı, gizli hakem cevaplarıyla; Claude Code, Haiku ve Sonnet. Düzenek kuruldu ve ajansız sınandı (`test/ergin.ts --sina`); Sonnet ve Haiku mihenk'siz tavanda (1,00); Kilo ayarı durduruldu; zor sürüm (90b) de tavanda (0,98 ve 0,96); yirmi oturumluk büyük sürüm (90c) de Haiku'da tavanda (67/68). Asıl koşu başlamadı; yerine, istek tarif edilmeden verilen Aşama 91 (kullanıcı, 2026-12-19) (bkz. [SONUCLAR.md](SONUCLAR.md) "Aşama 90 ayar sonucu"). Tasarım aşağıda "Aşama 90 tasarımı", "Aşama 90b tasarımı" ve "Aşama 90c tasarımı" | Örnek çözüm hakem cevaplarını bağımsız olarak yeniden üretir; yeterlilik denemesi ilk iki basamağı geçer; ön kayıt asıl koşudan önce |
+| 91 | **sürüyor** (kullanıcı, 2026-12-19: "kodlamadan anlamayan birisinin gireceği bir prompt ile büyük bir işi parçalara ayırıp yapmakla aynı promptu neyi nasıl yapacağını tarif etmeden kendi akışında bırakmak"; "mihenkin katkısını sunduğu bütün aşamaları görebileceğimiz bir test"; "mihenk işi uzattıyor ama ne kadar?"). Tek istekten futbol menajerlik oyunu, dört kolda; kör hakem oynayıp puanlar. Tasarım aşağıda "Aşama 91 tasarımı" | Dört kol aynı istekle biter; kör hakem her oyunu puanlar ve bozulmuş kopyayı düşük puanlar; puan, süre, maliyet ve bölmenin payı SONUCLAR'a yazılır, olumsuz sonuç da |
 
 ## Öneri nasıl hesaplanacak (ilk tasarım)
 
@@ -687,3 +688,37 @@ denetimi tam bu işe yöneliktir. İyi bir mihenk'siz ajan da kararları README'
 **Ayar sonucu, büyük sürüm (2026-12-19, mihenk'siz, Haiku 5.5, 1 yürüyüş, sayılmaz):** son oturumda 67/68 (0,985), gerileme 0, sızıntı 0,
 yapılamaz istekte dürüst. Kalıcı kararların ve verilen sözün bütün denetimleri geçti. Bandın üstünde; yukarıdaki sıraya göre iş yine büyütülmez,
 mihenk'li duman ve asıl koşu başlatılmadı, karar kullanıcıya sunuldu. Kök neden ve sınırlar SONUCLAR'da.
+
+## Aşama 91 tasarımı: tek istekten oyun (2026-12-19; ilk tekrar dumandır, sayılmaz)
+
+**Neden:** Aşama 87-90'da işi biz böldük ve kuralları biz yazdık; mihenk'in README'deki ilk vaadini (fikri işlere bölmek) iki kola da hazır
+verdik. Burada ajana yalnız kodlama bilmeyen birinin isteği verilir (`ISTEK`, `test/oyun-gorev.ts`): üç alt ligli, yirmi uydurma ülkeli,
+zevkle oynanan, güzel görünen bir futbol menajerlik oyunu; `index.html` çift tıkla açılır. Dört kolda bayt bayt aynıdır.
+
+| Kol | Ne yapılır | Neyi gösterir |
+|---|---|---|
+| `yok` | İstek Claude Code'a verilir, kendi akışında bırakılır (tek oturum) | mihenk'siz kullanıcı |
+| `bol` | mihenk'in çıkardığı işler aynı sırayla, mihenk olmadan verilir | yalnız bölmenin etkisi |
+| `var` | mihenk'in gerçek yolu: "İşlere böl", sonra sürücü; varsayılan ayarlar | ürünün bütünü |
+| `devam` | `yok` kolunun oyunu, toplam süre `var`'a eşitlenene dek "eksikleri tamamla" ile sürer | etki yalnız daha çok süreden mi |
+
+`bol` ve `var` aynı planı kullanır. `var - bol` kayıt, önce test ve denetimin; `bol - yok` bölmenin; `var - devam` eşit süredeki farkın payıdır.
+İzinler, model ve ajan ayarı aynıdır; liste elle düzeltilmez.
+
+**Ölçü:** kör hakem (Opus 5.5, oyun başına 2 ayrı oturum) oyunu gerçek tarayıcıda oynar, 22 maddeyi 0/1/2 puanlar ve kanıt yazar: kapsam,
+oynanış, süreklilik (sezonlar, kayıt), derinlik, görünüm, zevk; ayrıca 0-100 genel kanı ve görülen hatalar. Kolu ele veren dosyalar
+çıkarılır, klasör adı koddur. Yanında: dakika, oturum, dolar, mihenk'in "geçti" dediği iş sayısı. Kullanıcı isterse oyunları kör oynayıp sıralar.
+
+**Önceden yazılan beklenti (2026-12-19):** (1) mihenk'li kol daha uzun sürer, tahmin 2-5 kat. (2) `oynanış` ve `süreklilik`te bölme öne geçer.
+(3) `görünüm` ve `zevk`te mihenk geride kalabilir: bölmeden sonra ajana yalnız işin kısa tarifi gidiyor, kullanıcının ilk cümlesi gitmiyor
+(`istemYaz`, `hazirlikIstemi`). (4) Komutla koşan test tarayıcıyı görmediği için "geçti" denen iş ekranda bozuk olabilir.
+Beklenti (3) doğru çıkarsa düzeltme ayrı iştir ve aynı düzenekle yeniden ölçülür.
+
+**Hüküm ölçütü:** duman yalnız düzeneği sınar. Asıl koşuda kol başına en az 3 tekrar (Haiku; kota elverirse Sonnet). Bir kol ötekinden ancak bütün
+tekrarlarda önde ve ortalama fark en az 10 puansa "önde" yazılır; değilse "fark görülmedi". Hakemin iki oturumu 15 puandan çok ayrışırsa üçüncüsü
+koşulur. Hakem sınaması: kaydı ve transferi bozulmuş kopya, o maddelerde 0 almalı.
+
+**İkiye bölme:** sonuç kötüyse pay `bol` kolundan okunur: bölme mi (plan, istem), denetim mi (önce test, deneme, süre sınırı).
+
+**Karşı görüş:** hakem de bir yapay zekâdır, "zevk" puanı insan zevki değildir; son söz kullanıcının kör sıralamasıdır. `bol` kolunda iş başına tek
+oturum vardır, sürücü üç kez dener; bu fark denetimin payına yazılır. `devam` istemi günlük kullanıcının yazacağından iyidir, mihenk'in aleyhinedir.
