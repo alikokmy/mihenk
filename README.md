@@ -57,7 +57,10 @@ Hangi aracın ne kadar denendiği aşağıdaki "Ayrıntılar" bölümünde.
 2. **İşlere böl**'e basın. Yapay zekâ fikri küçük işlere böler. Önerilen işleri okuyun; istemediğinizi silin, yanlışı düzeltin.
 3. **Listeyi başlat**'a basın. İşler sırayla yapılır; sizden başka bir şey istenmez. Her işin durumunu sayfada görürsünüz: sırada,
    yapılıyor, bitti, olmadı.
-4. Bir iş ancak mihenk'in denetimi geçince **bitti** sayılır. Yapay zekâ kendi denetimini değiştirdiyse iş yine biter, liste durmaz;
+4. Fikriniz açılınca tarayıcıda çalışan bir sayfaysa mihenk onu sizin yerinize açıp düğmelerine basar (bilgisayardaki Edge ya da
+   Chrome ile). Hata çıkarsa iş bitmiş sayılmaz; liste sonunda kopuk bir parça kalmışsa onarım işini kendisi ekler. Programın
+   istediğinize ne kadar benzediğini bilemez: son bakış sizindir.
+5. Bir iş ancak mihenk'in denetimi geçince **bitti** sayılır. Yapay zekâ kendi denetimini değiştirdiyse iş yine biter, liste durmaz;
    yanına **Dikkat** notu düşer. **Defter** sekmesinde bu notlu işleri görürsünüz: uygunsa **Kabul ediyorum**'a, değilse
    **Değişikliklerini geri al**'a basarsınız. Bakmasanız da liste çalışmayı sürdürür.
 

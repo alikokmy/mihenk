@@ -109,14 +109,16 @@ export function komutuAyikla(metin: string): string | null {
   }
 }
 
-export function hazirlikIstemi(is: { tur: string; soru: string; beklenti: string; yanlissa: string }, izinli: readonly string[]): string {
+export function hazirlikIstemi(is: { tur: string; soru: string; beklenti: string; yanlissa: string }, izinli: readonly string[], butun: readonly string[] = []): string {
   return [
     'Bu bir mihenk HAZIRLIK adimidir. Isi YAPMA; yalniz isin kabul testini yaz.',
     `Is turu: ${is.tur}`,
     `Yapilacak is: ${is.soru}`,
     `Is dogru yapilinca ne gorulur: ${is.beklenti}`,
     `Yanlissa ne gorulur: ${is.yanlissa}`,
+    ...butun,
     'Kurallar:',
+    ...(butun.length ? ['- Test yalniz ayri bir parcayi degil, parcanin programa baglandigini da olcmeli: kullanici programin girisinden ona ulasabilmeli. Listedeki oteki islerin testini yazma.'] : []),
     '- Projenin kendi test aracini kullan; proje bossa ya da test araci yoksa Node.js\'in yerlesik test kosucusunu (node:test) kullan.',
     '- Testi test/ klasorune ya da adi .test. iceren bir dosyaya yaz. Uygulama kodunu yazma ya da degistirme; yalniz test dosyasi.',
     '- Test, beklentiyi gercekten olcmeli ve su an KALMALI (is henuz yapilmadi). Test sonradan degistirilmeyecek; iyi dusun.',
@@ -134,6 +136,8 @@ export async function testOnceYazdir(o: {
   tanim: AjanTanimi;
   is: { tur: string; soru: string; beklenti: string; yanlissa: string; zaman_asimi_sn?: number };
   izinli: readonly string[];
+  /** Fikirden cikan iste asil istek ve is listesi (fikir.ts butunMetni). */
+  butun?: readonly string[];
   ciktiDosyasi: string;
   dogrulamaCiktisi: string;
   /** Reddedilen hazirligin dosyalarinin saklandigi klasor; verilmezse hazirlik geri alinmaz. */
@@ -142,7 +146,7 @@ export async function testOnceYazdir(o: {
   kosucu: (tanim: AjanTanimi, istem: string) => Promise<HazirlikKosusu>;
 }): Promise<TestOnceSonucu> {
   const once = fotograf(o.kok, o.geriAlmaDizini !== undefined);
-  const kosu = await o.kosucu(o.tanim, hazirlikIstemi(o.is, o.izinli));
+  const kosu = await o.kosucu(o.tanim, hazirlikIstemi(o.is, o.izinli, o.butun));
   if (kosu.baslatma_hatasi) return { tamam: false, neden: t('to_baslamadi', { hata: kosu.baslatma_hatasi }), test_dosyalari: [], kosu };
   const sonra = fotograf(o.kok);
   const degisen = [...new Set([...once.keys(), ...sonra.keys()])].filter((y) => once.get(y)?.ozet !== sonra.get(y)?.ozet).sort();

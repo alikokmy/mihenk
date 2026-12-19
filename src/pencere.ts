@@ -24,7 +24,7 @@ import { oneriMetni, projeOneriAyarlari } from './oneri.js';
 import { projeOnerisi } from './proje-onerisi.js';
 import { isNedeni, raporHtml } from './rapor.js';
 import { ajaniKostur, isKimligi, LISTE_ALANLARI, listeAlaniDenetle, listeOku, type ListeIsi } from './surucu.js';
-import { fikriBol } from './fikir.js';
+import { ekranIsi, fikriBol } from './fikir.js';
 import { TERCIH_SIRASI } from './kesif.js';
 import { AJANLAR, type AjanTanimi } from './ajanlar.js';
 import { PENCERE_SAYFASI } from './pencere-sayfa.js';
@@ -54,7 +54,7 @@ function isEkleri(x: Record<string, unknown>): Record<string, unknown> {
   if (typeof x.ajan === 'string' && x.ajan.trim()) e.ajan = x.ajan.trim();
   if (Number.isInteger(x.zaman_asimi_sn)) e.zaman_asimi_sn = x.zaman_asimi_sn;
   if (typeof x.zorluk === 'string' && ['kolay', 'orta', 'zor'].includes(x.zorluk)) e.zorluk = x.zorluk;
-  for (const a of ['aile', 'bolme_plani', 'bilgi_komutu', 'bekler'] as const) if (typeof x[a] === 'string' && x[a].trim()) e[a] = x[a].trim();
+  for (const a of ['aile', 'bolme_plani', 'bilgi_komutu', 'bekler', 'fikir'] as const) if (typeof x[a] === 'string' && x[a].trim()) e[a] = x[a].trim();
   if (x.kusur === true) e.kusur = true;
   if (x.insan === true) e.insan = true;
   return e;
@@ -133,7 +133,7 @@ export const SECENEK_ESLEME: Record<string, SecenekKarsiligi[]> = {
   '--opencode': [{ yok: 'paketle: gelistirici araci (OpenCode ile paket)' }],
 };
 /** Isin formundaki alanlar (data-alan); kimlik ic kullanimdir: listedeki isin kalici adi, pencere korur ama gostermez. */
-export const IS_ALANLARI = ['tur', 'soru', 'beklenti', 'yanlissa', 'dogrulama_komutu', 'zorluk', 'ajan', 'zaman_asimi_sn', 'aile', 'bolme_plani', 'kusur', 'insan', 'bilgi_komutu', 'bekler'] as const;
+export const IS_ALANLARI = ['tur', 'soru', 'beklenti', 'yanlissa', 'dogrulama_komutu', 'zorluk', 'ajan', 'zaman_asimi_sn', 'aile', 'bolme_plani', 'kusur', 'insan', 'bilgi_komutu', 'bekler', 'fikir'] as const;
 
 function dilKur(kok: string): void {
   if (!kok) { dilAyarla('tr'); return; } // baslangic ekrani: proje yok, varsayilan dil
@@ -318,6 +318,10 @@ function listeDurumu(kok: string, calisiyor: boolean) {
   const d = existsSync(join(kok, '.mihenk', 'defter.db')) ? new Defter(kok) : null;
   let yapiliyorVerildi = false;
   try {
+    // Surucunun liste sonunda kendi actigi ekran onarimi isi listede yazmaz; sonuncusu burada gosterilir (Asama 92).
+    const ek = isler.some((x) => x.fikir) ? ekranIsi(isler, (k) => d?.etiketleBul(k)?.durum ?? null).son : null;
+    const ekKayit = ek ? d!.rapor({ is_id: d!.etiketleBul(ek)!.id }).is! : null;
+    if (ekKayit) isler = [...isler, { kimlik: ek!, tur: ekKayit.tur, soru: ekKayit.soru, beklenti: ekKayit.beklenti, yanlissa: ekKayit.yanlissa }];
     return isler.map((is, i) => {
       const kimlik = isKimligi(is);
       const kayit = d?.etiketleBul(kimlik) ?? null;

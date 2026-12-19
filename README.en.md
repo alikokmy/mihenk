@@ -58,7 +58,10 @@ How much each tool has been tested is in "Details" below.
 2. Press **Split into jobs**. The AI splits the idea into small jobs. Read them; delete what you don't want, fix what is wrong.
 3. Press **Start the list**. The jobs run one by one; nothing else is asked of you. The page shows each job's state: waiting,
    running, done, failed.
-4. A job counts as **done** only when mihenk's check passes. If the AI changed its own check, the job still finishes and the list goes
+4. If your idea is a page that opens in a browser, mihenk opens it for you and presses its buttons (with the Edge or Chrome on your
+   computer). If an error appears the job is not done; if a loose part is left at the end of the list, mihenk adds a repair job itself.
+   It cannot know how close the program is to what you wanted: the last look is yours.
+5. A job counts as **done** only when mihenk's check passes. If the AI changed its own check, the job still finishes and the list goes
    on, but it gets an **Attention** note. On the **Ledger** tab you can press **I accept** if it looks right, or **Undo its changes** if
    not. If you never look, the list keeps running anyway.
 

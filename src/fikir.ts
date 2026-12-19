@@ -3,6 +3,7 @@
 // duzeltir ya da siler; kaydedip baslatir.
 // Planlama proje klasorunde degil bos gecici bir klasorde calisir: ajan bolme sirasinda projeye dokunamaz. Projenin dosya adlari istemde
 // verilir. Karsi gorus: proje klasorunde calisan ajan kodu okuyup daha iyi bolerdi; ama bu adimda degisiklik yapmasi engellenemezdi.
+import { createHash } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -17,9 +18,15 @@ export interface OnerilenIs {
   beklenti: string;
   yanlissa: string;
   zorluk?: 'kolay' | 'orta' | 'zor';
+  /** Kullanicinin yazdigi fikir (Asama 92): isi yapan ajan butunu ve asil istegi gorsun diye her iste tasinir. */
+  fikir?: string;
 }
 
 const EN_COK_IS = 12;
+/** Fikrin ajana giden en cok uzunlugu (karakter). */
+const FIKIR_SINIRI = 4000;
+/** Is ajanina giden is listesi ozetinin en cok uzunlugu (karakter). */
+const BUTUN_LISTE_SINIRI = 6000;
 const TUR = /^[a-z0-9_-]{1,40}$/;
 
 export function fikirIstemi(fikir: string, dosyalar: readonly string[]): string {
@@ -31,6 +38,9 @@ export function fikirIstemi(fikir: string, dosyalar: readonly string[]): string 
     'Kurallar:',
     `- En cok ${EN_COK_IS} is; sirayla yapilacak; her is tek basina bitirilip denetlenebilir olmali.`,
     '- Her isin bittigi bir testle gosterilebilmeli (beklenti somut ve olculebilir olmali: "x yapilinca y gorulur").',
+    '- Isler tek bir programin parcalaridir. Ilk is programin acilan iskeletini kurar: giris ekrani ve otekilerin baglanacagi yerler. Sonraki her is kendi parcasini o programa baglar.',
+    '- beklenti, kullanicinin giris ekranindan o ozellige nasil ulasip ne gorecegini de soyler (ekrani olan programda).',
+    '- Fikirdeki her istek (sayilar, gorunum, verilmek istenen his dahil) en az bir isin beklentisinde somut olarak gecmeli; hicbirini atlama.',
     '- Metinleri fikrin yazildigi dilde, kodlama terimi kullanmadan, kisa yaz.',
     '- tur su degerlerden biri: ozellik, hata_duzeltme, belge, diger. zorluk: kolay, orta ya da zor (durust tahmin).',
     'Son iletinde yalniz su JSON\'u yaz:',
@@ -89,12 +99,41 @@ export async function fikriBol(o: {
   let kosu: HazirlikKosusu;
   try {
     const tanim = o.tanim.planlamaArgumanlari ? { ...o.tanim, argumanlar: o.tanim.planlamaArgumanlari } : o.tanim;
-    kosu = await o.kosucu(tanim, fikirIstemi(fikir.slice(0, 4000), dosyalar), bos);
+    kosu = await o.kosucu(tanim, fikirIstemi(fikir.slice(0, FIKIR_SINIRI), dosyalar), bos);
   } finally {
     // Gecici planlama klasoru is bitince silinir (kullanim olcutu, Asama 39); kilitliyse kalir, isi bozmaz.
     try { rmSync(bos, { recursive: true, force: true, maxRetries: 3 }); } catch { /* kilitli */ }
   }
   if (kosu.baslatma_hatasi) return { tamam: false, neden: t('to_baslamadi', { hata: kosu.baslatma_hatasi }) };
   const isler = isleriAyikla(kosu.son_metin);
-  return isler ? { tamam: true, isler } : { tamam: false, neden: t('fk_ayiklanamadi') };
+  return isler ? { tamam: true, isler: isler.map((x) => ({ ...x, fikir: fikir.slice(0, FIKIR_SINIRI) })) } : { tamam: false, neden: t('fk_ayiklanamadi') };
+}
+
+/** Fikirden cikan isin istemine giden butun: kullanicinin asil istegi, kardes isler ve parcayi programa baglama kurali (Asama 92). */
+export function butunMetni(is: { fikir?: string; soru: string }, isler: ReadonlyArray<{ fikir?: string; soru: string }>, bitti: (sira: number) => boolean): string[] {
+  const fikir = is.fikir?.trim();
+  if (!fikir) return [];
+  const satirlar = isler.flatMap((x, i) => (x.fikir?.trim() === fikir ? [`${x === is ? '>> BU IS' : bitti(i) ? 'bitti' : 'sonra'}: ${x.soru}`] : []));
+  const liste = satirlar.join('\n');
+  return [
+    'BUTUN: bu is daha buyuk bir programin parcasidir. Kullanicinin kendi sozleriyle asil istegi:',
+    `<<<${fikir}>>>`,
+    'Programin isleri (sirayla):',
+    liste.length <= BUTUN_LISTE_SINIRI ? liste : `${liste.slice(0, BUTUN_LISTE_SINIRI)}...`,
+  ];
+}
+
+/**
+ * Liste sonu ekran denetiminde sorun cikarsa surucunun kendi actigi isin kimligi. Kapanmis olan yeniden acilmaz: liste bir daha
+ * baslatilinca siradaki numarayla yeni is acilir. son: var olan en son is (yoksa null), yeni: acilacak olan.
+ */
+export function ekranIsi(isler: ReadonlyArray<{ fikir?: string; soru: string }>, durum: (kimlik: string) => string | null): { son: string | null; yeni: string } {
+  const on = `ekran-${createHash('sha1').update(isler.map((x) => `${x.fikir ?? ''}\n${x.soru}`).join('\n')).digest('hex').slice(0, 8)}`;
+  let son: string | null = null;
+  for (let n = 1; ; n++) {
+    const d = durum(`${on}-${n}`);
+    if (d === null) return { son, yeni: `${on}-${n}` };
+    son = `${on}-${n}`;
+    if (d === 'acik') return { son, yeni: son };
+  }
 }
