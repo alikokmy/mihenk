@@ -15,6 +15,7 @@ import { appendFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSyn
 import { dirname, join, resolve } from 'node:path';
 import type { AjanTanimi } from '../src/ajanlar.js';
 import { fikriBol, type OnerilenIs } from '../src/fikir.js';
+import { kapsamCikar } from '../src/kapsam.js';
 import { kur } from '../src/kur.js';
 import { ajaniKostur, listeyiYurut } from '../src/surucu.js';
 import { claudeHatasi, claudeTanimi } from './kiyas.js';
@@ -95,8 +96,12 @@ async function planla(tekrar: number, model: string): Promise<OnerilenIs[]> {
   if (existsSync(y)) return JSON.parse(readFileSync(y, 'utf8')) as OnerilenIs[];
   const bos = join(KOK, 'uretim', kod(tur, 'plan', tekrar), 'futbol');
   mkdirSync(bos, { recursive: true });
-  const s = yeniSayac(); const t0 = Date.now();
-  const r = await fikriBol({ kok: bos, fikir: ISTEK, tanim: tanim(model, s, join(KOK, 'tmp', 'plan')), kosucu: (ta, istem, cwd) => ajaniKostur(ta, istem, { cwd, zamanAsimiMs: 900_000, baglamEsigi: 10_000_000, ciktiDosyasi: join(KAYIT, `plan-${tekrar}.txt`) }) });
+  const s = yeniSayac(); const t0 = Date.now(); let oturum = 0;
+  const ortak = { fikir: ISTEK, tanim: tanim(model, s, join(KOK, 'tmp', 'plan')), kosucu: (ta: AjanTanimi, istem: string, cwd: string) => ajaniKostur(ta, istem, { cwd, zamanAsimiMs: 900_000, baglamEsigi: 10_000_000, ciktiDosyasi: join(KAYIT, `plan-${tekrar}-${++oturum}.txt`) }) };
+  // mihenk'in kendi yolu (Asama 93): kapsami kendisi arastirir. Kullanici hicbir sey eklemeden ve cikarmadan onaylamis sayilir; elle dokunulmaz.
+  const k = await kapsamCikar({ ...ortak, dosyalar: [] });
+  if (k.tamam) writeFileSync(join(KAYIT, `kapsam-${tekrar}.json`), JSON.stringify(k.kapsam, null, 1));
+  const r = k.tamam ? await fikriBol({ ...ortak, kok: bos, kapsam: k.kapsam.basliklar }) : k;
   kaydet({ kol: 'plan', tekrar, adim: 'plan', sure_sn: Math.round((Date.now() - t0) / 1000), maliyet_usd: s.maliyet, cikti: s.cikti, oturum: s.oturum, ...(r.tamam ? { not: `${r.isler.length} is` } : { gecersiz: r.neden }) });
   if (!r.tamam) throw new Error(`plan cikmadi: ${r.neden}`);
   writeFileSync(y, JSON.stringify(r.isler, null, 1));
@@ -129,7 +134,8 @@ async function varKolu(tekrar: number, model: string, isler: OnerilenIs[]): Prom
   const s = yeniSayac(); const t0 = Date.now();
   const gunluk = join(KAYIT, `${kod(tur, 'var', tekrar)}-surucu.txt`);
   // Yarida kesilen kosunun suresi de sayilir: her baslangic ayri adim olarak yazilir.
-  const r = await listeyiYurut({ kok: d, liste, varsayilanAjan: 'claude', ajanlar: { claude: tanim(model, s, join(KOK, 'tmp', kod(tur, 'var', tekrar))) }, yaz: (x) => { appendFileSync(gunluk, `${saat()} ${x}\n`); yaz(`var #${tekrar}: ${x}`); } });
+  // Dondurulmus kopya bu deponun icindedir: depoda kosu sirasinda calisilirsa isler haksiz yere gecersiz sayiliyordu (duman2, is 5).
+  const r = await listeyiYurut({ kok: d, liste, korunanDizinler: [], varsayilanAjan: 'claude', ajanlar: { claude: tanim(model, s, join(KOK, 'tmp', kod(tur, 'var', tekrar))) }, yaz: (x) => { appendFileSync(gunluk, `${saat()} ${x}\n`); yaz(`var #${tekrar}: ${x}`); } });
   kaydet({ kol: 'var', tekrar, adim: 'liste', sure_sn: Math.round((Date.now() - t0) / 1000), maliyet_usd: s.maliyet, cikti: s.cikti, oturum: s.oturum,
     not: `gecti ${r.ozet.gecti}/${r.ozet.toplam}, kaldi ${r.ozet.kaldi}, belirsiz ${r.ozet.belirsiz}, acik ${r.ozet.acik}${r.durdu ? `, durdu: ${r.durdu}` : ''}` });
   sakla(d, 'son');

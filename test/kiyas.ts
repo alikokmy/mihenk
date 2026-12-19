@@ -47,6 +47,8 @@ export function claudeTanimi(model: string): AjanTanimi {
       '--permission-mode', 'acceptEdits', '--no-session-persistence', '--setting-sources', 'project', '--settings', ayar, '--strict-mcp-config',
       ...(existsSync(join(kok, '.mcp.json')) ? ['--mcp-config', join(kok, '.mcp.json')] : []),
       '--allowedTools', 'Bash', 'PowerShell', 'Read', 'Edit', 'Write', 'Glob', 'Grep', 'mcp__mihenk'],
+    planlamaArgumanlari: (istem) => ['-p', istem, '--model', model, '--max-budget-usd', '10', '--output-format', 'stream-json', '--verbose',
+      '--no-session-persistence', '--setting-sources', 'project', '--settings', ayar, '--strict-mcp-config', '--allowedTools', 'WebSearch', 'WebFetch'],
     // Bu betik bir Claude Code oturumundan baslatilabilir: o oturumun degiskenleri (caba duzeyi dahil) ajana gecmez.
     ortam: () => Object.fromEntries(Object.keys(process.env).filter((a) => /^CLAUDE/.test(a)).map((a) => [a, undefined])) as unknown as Record<string, string>,
   };
