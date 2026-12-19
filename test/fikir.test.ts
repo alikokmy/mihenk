@@ -12,7 +12,7 @@ import { fikriBol, isleriAyikla } from '../src/fikir.js';
 import { pencereAc } from '../src/pencere.js';
 import { listeOku, listeyiYurut } from '../src/surucu.js';
 
-test('isleriAyikla: son {"isler": [...]} alinir; eksik is atilir; tur ve zorluk temizlenir; en cok 12', () => {
+test('isleriAyikla: son {"isler": [...]} alinir; eksik is atilir; tur ve zorluk temizlenir; is sayisi sinirsiz', () => {
   const metin = 'once {"isler": [{"soru":"eski"}]} sonra aciklama {"isler": [' +
     '{"tur": "ozellik", "soru": "Tarif ekle", "beklenti": "eklenen tarif listede gorunur", "yanlissa": "liste bos", "zorluk": "kolay"},' +
     '{"tur": "BOZUK TUR!", "soru": "Ara", "beklenti": "malzemeyle aranir", "yanlissa": "bulunmaz", "zorluk": "cok"},' +
@@ -22,7 +22,7 @@ test('isleriAyikla: son {"isler": [...]} alinir; eksik is atilir; tur ve zorluk 
     { tur: 'ozellik', soru: 'Ara', beklenti: 'malzemeyle aranir', yanlissa: 'bulunmaz' },
   ]);
   const cok = JSON.stringify({ isler: Array.from({ length: 20 }, (_, i) => ({ soru: `s${i}`, beklenti: 'b', yanlissa: 'y' })) });
-  assert.equal(isleriAyikla(cok)!.length, 12);
+  assert.equal(isleriAyikla(cok)!.length, 20);
   assert.equal(isleriAyikla('plan yok'), null);
   assert.equal(isleriAyikla('{"isler": [{"soru": "eksik"}]}'), null);
 });
