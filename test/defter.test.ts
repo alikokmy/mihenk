@@ -65,7 +65,7 @@ test('ret: is_ac zorunlu alanlardan biri bossa kayit acilmaz', () => {
 
 test('ret: is_ac uzun on kayit kabul etmez (kayit kisa tutulur)', () => {
   const { defter } = ortam();
-  retBekle(() => defter.isAc(girdi({ soru: 'x'.repeat(1001) })), 'COK_UZUN');
+  retBekle(() => defter.isAc(girdi({ soru: 'x'.repeat(4001) })), 'COK_UZUN');
   defter.kapat();
 });
 

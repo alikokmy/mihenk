@@ -88,7 +88,7 @@ test('kota: saglayici hiz siniri denemeden sayilmaz, beklenip yeniden denenir; h
   const { r, isler, satirlar } = await yurut(kok, { ajan: 'kotali', isler: [is('k')] });
   assert.equal(isler[0]!.durum, 'gecti');
   assert.equal(r.isler[0]!.deneme, 1, 'kota beklemesi deneme sayilmadi');
-  assert.ok(satirlar.some((s) => /model saglayicisi hatasi .*beklenip yeniden denenecek \(1\/4\)/.test(s)));
+  assert.ok(satirlar.some((s) => /model saglayicisi hatasi .*beklenip yeniden denenecek \(1\/672\)/.test(s)));
 
   const kok2 = proje();
   const b = await yurut(kok2, { ajan: 'hephata', kota_bekleme_sayisi: 2, isler: [is('h')] });
@@ -161,10 +161,11 @@ test('KABUL ucretsiz kota: is oteki ucretsiz araca gecer, sonraki is dogrudan or
   assert.equal(satirlar.filter((s) => /ucretsiz kotasini doldurdu; is kilo ile suruyor/.test(s)).length, 2);
 
   const kok2 = proje();
-  const r2 = await listeyiYurut({ kok: kok2, liste: { ajan: 'opencode', isler: [is('uc')] }, saklama: 'yok', ajanlar: { opencode: ajanlar.opencode }, korunanDizinler: [], yaz: () => undefined, denemeSiniri: 3, kotaBeklemeMs: 60000 });
-  assert.equal(r2.isler[0]!.durum, 'belirsiz');
+  const r2 = await listeyiYurut({ kok: kok2, liste: { ajan: 'opencode', kota_bekleme_sayisi: 2, isler: [is('uc'), is('dort')] }, saklama: 'yok', ajanlar: { opencode: ajanlar.opencode }, korunanDizinler: [], yaz: () => undefined, denemeSiniri: 3, kotaBeklemeMs: 10 });
+  assert.deepEqual(r2.isler.map((x) => x.durum), ['belirsiz'], 'sonraki is yakilmaz, liste durur');
+  assert.match(r2.durdu ?? '', /beklemeden sonra da reddetti/);
   const d = new Defter(kok2);
-  assert.match(d.rapor({ is_id: r2.isler[0]!.is_id }).is!.gerekce ?? '', /^kota: ucretsiz kota doldu/);
+  assert.match(d.rapor({ is_id: r2.isler[0]!.is_id }).is!.gerekce ?? '', /^kota: model saglayicisi 2 beklemeden/);
   assert.equal(d.olcumler().length, 0, 'kotayla kapanan is oneri olcumune girmez');
   d.kapat();
 });
