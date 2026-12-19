@@ -2159,3 +2159,28 @@ yalnız mihenk'siz); mihenk'in yararı ya da zararı hakkında hüküm değildir
 - **Sınırlar:** tek yürüyüş; istekler ayrıntılı yazılmış; denetim yalnız davranışa bakıyor (kod düzeni ölçülmedi).
 - Sıradaki büyütme bilerek yapılmadı: mihenk'in kazanacağı iş bulunana kadar iş değiştirmek sonucu seçmek olurdu.
 - `npm test` 364/364.
+
+## Aşama 91 duman sonucu: mihenk'in kolu oynanamaz oyun üretti (2026-12-19)
+
+Kol başına tek tekrar, Haiku 5.5. Duman olduğu için kollar arasında hüküm değildir; ama aşağıdaki kusurun nedeni kodda görülüyor.
+Kullanıcı oyunları hangi kol olduklarını bilmeden oynayıp puanladı.
+
+| Kol | Kullanıcı (10) | Hakem genel (100, iki oturum) | Hakem madde toplamı | Süre | Oturum | Liste fiyatı |
+|---|---|---|---|---|---|---|
+| `bol` | 4,5 | 22 / 17 | %66 / %66 | 36 dk | 13 | 1,12 USD |
+| `devam` | 3,5 | 33 / 33 | %70 / %77 | 21 dk | 4 | 0,59 USD |
+| `yok` | 0,5 | 0 / 0 | %0 / %0 | 8 dk | 1 | 0,21 USD |
+| `var` (mihenk) | çalışmadı | 1 / 1 | %18 / %16 | 23 dk | 25 | 0,31 USD |
+
+- **mihenk 12 işin 12'sine "geçti" dedi, oynanabilir oyun yok:** "Yeni Oyun" bir şey yapmıyor, sayfalar birbirine bağlı değil, maç sayfası
+  açılırken hata veriyor, alt ligler boş. Beklenti (4) doğru çıktı, beklediğimizden ağır.
+- **Kök neden (kod):** iş ajanına yalnız işin kısa tarifi gidiyor (`istemYaz`, `hazirlikIstemi`); ne kullanıcının isteği ne öteki işler. Plan
+  istemi parçaları birleştirmeyi istemiyor. Her iş kendi komut testinden geçiyor, kimse programı kullanıcı gibi açmıyor.
+- **Beklenti (1):** mihenk'li kol tek oturumun 2,9 katı sürdü (tahmin 2-5 kat). **Beklenti (2):** bölme tek oturumu geçti, eşit süreyle
+  devam edilen kolla sırası kullanıcı ile hakemde ters. **Beklenti (3)** sınanamadı: oyun açılmadı.
+- **Hakem ile kullanıcı:** çalışan iki oyunu çalışmayan ikisinden ikisi de ayırdı; çalışan ikisinin sırası ters (hakem `devam`, kullanıcı `bol`).
+  Hakemin genel kanısı yakın oyunları sıralamakta kullanılmaz; kullanıcının sıralaması geçerlidir. Kullanıcının notu: hepsinde çok hata var.
+- **Hakem sınaması geçti:** kaydı ve transferi bozuk kopyada iki madde de 0. Ama toplam yalnız %68'e düştü: madde toplamı tek başına yetmez,
+  çalışmayan temel özellikler ve genel kanı yanında yazılır (asıl koşudan önce konan ölçüt değişikliği).
+- **Körlük kusurları:** koşu sırasında kullanıcıya giden bir ara ileti `var` kolunun küçük ana sayfasını ele vermiş olabilir. `yok` ile
+  `devam`ın giriş sayfası aynı olduğundan akrabalıkları görünüyordu (kullanıcı fark etti).
