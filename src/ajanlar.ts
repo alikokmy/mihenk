@@ -111,7 +111,11 @@ export const CLAUDE: AjanTanimi = {
     return null;
   },
   argumanlar: (istem) => ['-p', istem, '--max-budget-usd', '1', '--output-format', 'stream-json', '--verbose', '--permission-mode', 'acceptEdits',
-    '--no-session-persistence', '--allowedTools', ...DEFTER_ARACLARI, 'Read', 'Edit', 'Write', 'Glob', 'Grep'],
+    '--no-session-persistence', '--allowedTools', ...DEFTER_ARACLARI, 'Read', 'Edit', 'Write', 'Glob', 'Grep',
+    'Bash(node .mihenk/ekran.mjs:*)', 'PowerShell(node .mihenk/ekran.mjs:*)'], // ekran denemesi (Asama 92)
+  // Planlama bos klasorde, dosya yazmadan calisir; alani tanimak icin web'de arayabilir (Asama 93).
+  planlamaArgumanlari: (istem) => ['-p', istem, '--max-budget-usd', '1', '--output-format', 'stream-json', '--verbose',
+    '--no-session-persistence', '--allowedTools', 'WebSearch', 'WebFetch'],
   kullanimKatkisi(satir) {
     const s = nesne(satir);
     if (s?.type === 'system' && s.subtype === 'init' && typeof s.model === 'string') return { tur: 'artis', model: s.model };

@@ -247,14 +247,49 @@ async function listeCiz() {
   const fikir = el('textarea', { id: 'fikir', rows: '3', placeholder: m('p_fk_ornek') });
   const fikirIletisi = el('div', { class: 'ileti', id: 'fikir-iletisi' });
   const bol = el('button', { class: 'dugme', 'data-eylem': 'fikir-bol', metin: m('p_fk_bol') });
-  bol.onclick = async () => {
+  const kapsamYeri = el('div', { id: 'kapsam' });
+  const ek = el('textarea', { id: 'kapsam-ek', rows: '3', placeholder: m('p_kp_ek_ornek') });
+  let kapsam = null;
+  // Basliklar (Asama 93): bulunan her sey isaretli gelir; kullanici cikarir, ekler, onaylar (kullanici karari 2026-12-19).
+  function kapsamCiz() {
+    if (!kapsam) { kapsamYeri.replaceChildren(); bol.textContent = m('p_fk_bol'); return; }
+    bol.textContent = m('p_kp_onayla');
+    const kutular = [];
+    const tazele = () => kutular.forEach((f) => f());
+    // Toplu kutu: hepsi secili / bazisi / hicbiri; oncelik ve ana alan icin ayni.
+    const topluKutu = (liste, ozellik) => { const k = el('input', { type: 'checkbox', ...ozellik }); kutular.push(() => { const n = liste.filter((b) => b.secili).length; k.checked = n === liste.length; k.indeterminate = n > 0 && n < liste.length; });
+      k.onclick = (e) => e.stopPropagation(); k.onchange = () => { liste.forEach((b) => { b.secili = k.checked; }); tazele(); }; return k; };
+    const oncelikler = el('div', { class: 'satir' }, ...['temel', 'onemli', 'ek'].map((o) => { const l2 = kapsam.basliklar.filter((b) => b.oncelik === o); return l2.length ? el('label', { class: 'satir' }, topluKutu(l2, { 'data-oncelik': o }), document.createTextNode(m(o === 'ek' ? 'p_kp_ek_oncelik' : 'p_kp_' + o) + ' (' + l2.length + ')')) : null; }));
+    const gruplar = [...new Set(kapsam.basliklar.map((b) => b.grup))].map((g) => { const l2 = kapsam.basliklar.filter((b) => b.grup === g);
+      return el('details', { class: 'is', style: 'padding:6px 10px;margin:6px 0', 'data-grup': g }, el('summary', {}, topluKutu(l2, { 'data-grup-kutu': g }), el('b', { metin: ' ' + (g || m('p_kp_diger')) + ' (' + l2.length + ') ' }), el('span', { class: 'soluk', metin: l2.slice(0, 6).map((b) => b.ad).join(' · ') + (l2.length > 6 ? ' …' : '') })),
+        ...l2.map((b) => { const k = el('input', { type: 'checkbox', 'data-baslik': b.ad }); kutular.push(() => { k.checked = b.secili; }); k.onchange = () => { b.secili = k.checked; tazele(); };
+          return el('div', { style: 'margin:8px 0 8px 18px' }, el('label', { class: 'satir' }, k, el('b', { metin: b.ad }), el('span', { class: 'rozet', metin: m(b.oncelik === 'ek' ? 'p_kp_ek_oncelik' : 'p_kp_' + b.oncelik) }), b.istendi ? el('span', { class: 'soluk', metin: m('p_kp_istendi') }) : null),
+            el('div', { class: 'soluk', metin: b.ozellikler.join(' · ') }), b.olculer.length ? el('div', { class: 'soluk', metin: m('p_kp_olculer', { liste: b.olculer.join(' · ') }) }) : null); })); });
+    tazele();
+    koy(kapsamYeri, el('p', {}, el('b', { metin: m('p_kp_soru') })), oncelikler, ...gruplar, el('label', { class: 'alan' }, el('span', { metin: m('p_kp_ek') }), ek),
+      kapsam.kaynaklar.length ? el('details', {}, el('summary', { class: 'soluk', metin: m('p_kp_kaynak', { sayi: kapsam.kaynaklar.length }) }), el('div', { class: 'soluk', metin: kapsam.kaynaklar.join(' · ') })) : el('p', { class: 'soluk', metin: m('p_kp_kaynak_yok') }));
+  }
+  const sonucuAl = (f) => {
+    if (!f.tamam) return ileti(fikirIletisi, f.neden || '', true);
+    if (f.kapsam) { kapsam = f.kapsam; kapsam.basliklar.forEach((b) => { b.secili = true; }); kapsamCiz(); return ileti(fikirIletisi, m('p_kp_hazir', { sayi: kapsam.basliklar.length })); }
+    isler = isler.concat(f.isler); kapsam = null; kapsamCiz(); isleriCiz();
+    ileti(fikirIletisi, m('p_fk_eklendi', { sayi: f.isler.length }) + (f.acikta && f.acikta.length ? ' ' + m('p_kp_acikta', { liste: f.acikta.join(', ') }) : ''));
+  };
+  const planla = async (govde, metin) => {
+    const acik = (d) => { bol.disabled = !d; };
     try {
-      const r = await api('/api/fikir', { fikir: fikir.value, ajan: ajan.value }); bol.disabled = true; ileti(fikirIletisi, m('p_fk_calisiyor', { ajan: r.ajan }));
-      const bekle = setInterval(async () => { try { const f = await api('/api/fikir'); if (f.calisiyor) return; clearInterval(bekle); bol.disabled = false;
-        if (f.tamam) { isler = isler.concat(f.isler); isleriCiz(); ileti(fikirIletisi, m('p_fk_eklendi', { sayi: f.isler.length })); } else ileti(fikirIletisi, f.neden || '', true); } catch (e) { clearInterval(bekle); bol.disabled = false; ileti(fikirIletisi, m('p_hata', { hata: e.message }), true); } }, 2000);
+      const r = await api('/api/fikir', { fikir: fikir.value, ajan: ajan.value, ...govde }); acik(false); ileti(fikirIletisi, m(metin, { ajan: r.ajan }));
+      const bekle = setInterval(async () => { try { const f = await api('/api/fikir'); if (f.calisiyor) return; clearInterval(bekle); acik(true); sonucuAl(f); }
+        catch (e) { clearInterval(bekle); acik(true); ileti(fikirIletisi, m('p_hata', { hata: e.message }), true); } }, 2000);
     } catch (e) { ileti(fikirIletisi, m('p_hata', { hata: e.message }), true); }
   };
-  const fikirKarti = el('div', { class: 'kart', id: 'fikir-karti' }, el('b', { metin: m('p_fk_baslik') }), el('p', { class: 'soluk', metin: m('p_fk_aciklama') }), el('label', { class: 'alan' }, fikir), bol, fikirIletisi);
+  // Ilk basista mihenk kapsami kendisi arastirir; ikinci basis kullanicinin onayidir. Fikir degisirse kapsam yeniden cikar.
+  bol.onclick = () => (kapsam ? planla({ kapsam: kapsam.basliklar.filter((b) => b.secili), ek: ek.value }, 'p_fk_calisiyor') : planla({ kip: 'kapsam' }, 'p_kp_calisiyor'));
+  fikir.oninput = () => { if (kapsam) { kapsam = null; kapsamCiz(); } };
+  // Sayfa yenilenirse cikarilmis kapsam kaybolmaz.
+  api('/api/fikir').then((f) => { if (!f.calisiyor && f.kapsam && !fikir.value) { fikir.value = f.fikir || ''; sonucuAl(f); } }).catch(() => {});
+  const fikirKarti = el('div', { class: 'kart', id: 'fikir-karti' }, el('b', { metin: m('p_fk_baslik') }), el('p', { class: 'soluk', metin: m('p_fk_aciklama') }), el('label', { class: 'alan' }, fikir), kapsamYeri, bol, fikirIletisi);
+  kapsamCiz();
   koy(s, 
     l.bozuk ? el('div', { class: 'kart uyari', metin: m('p_liste_bozuk') }) : null,
     durumKarti,

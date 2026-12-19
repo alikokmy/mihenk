@@ -24,7 +24,8 @@ import { oneriMetni, projeOneriAyarlari } from './oneri.js';
 import { projeOnerisi } from './proje-onerisi.js';
 import { isNedeni, raporHtml } from './rapor.js';
 import { ajaniKostur, isKimligi, LISTE_ALANLARI, listeAlaniDenetle, listeOku, type ListeIsi } from './surucu.js';
-import { ekranIsi, fikriBol } from './fikir.js';
+import { ekranIsi, fikriBol, planlamaDosyalari } from './fikir.js';
+import { basliklariTemizle, istegeEkle, kapsamCikar, type KapsamSonucu } from './kapsam.js';
 import { TERCIH_SIRASI } from './kesif.js';
 import { AJANLAR, type AjanTanimi } from './ajanlar.js';
 import { PENCERE_SAYFASI } from './pencere-sayfa.js';
@@ -356,7 +357,7 @@ export function pencereAc(hedef: string | null, o: PencereSecenekleri = {}): Pro
   let surucu: { cocuk: ChildProcess; satirlar: string[]; bitti: boolean; cikis: number | null } | null = null;
   let port = 0;
   let sonNabiz = 0;
-  let fikirIsi: { calisiyor: boolean; ajan: string; sonuc: Awaited<ReturnType<typeof fikriBol>> | null } | null = null;
+  let fikirIsi: { calisiyor: boolean; ajan: string; sonuc: Awaited<ReturnType<typeof fikriBol>> | KapsamSonucu | null; fikir: string } | null = null;
   let zamanlayici: NodeJS.Timeout | undefined;
   const listeCalisiyor = (): boolean => surucu !== null && !surucu.bitti;
   let ocKur: OpencodeKurDurumu = { durum: 'bekliyor', inen: 0, toplam: 0 };
@@ -649,16 +650,19 @@ export function pencereAc(hedef: string | null, o: PencereSecenekleri = {}): Pro
         try { listeAjani = listeOku(join(kok, 'mihenk-isler.json')).ajan ?? ''; } catch { /* liste yok */ }
         const ad = [String(g.ajan ?? ''), listeAjani].find((a) => a && kurulu.includes(a)) ?? TERCIH_SIRASI.find((a) => kurulu.includes(a)) ?? kurulu[0];
         if (!ad) return json(res, 400, { hata: METINLER.fk_arac_yok[hangiDil()] });
-        const is = { calisiyor: true, ajan: ad, sonuc: null as Awaited<ReturnType<typeof fikriBol>> | null };
+        const is = { calisiyor: true, ajan: ad, fikir: String(g.fikir ?? ''), sonuc: null as Awaited<ReturnType<typeof fikriBol>> | KapsamSonucu | null };
         fikirIsi = is;
         mkdirSync(join(kok, '.mihenk', 'ciktilar'), { recursive: true });
-        void fikriBol({
-          kok, fikir: String(g.fikir ?? ''), tanim: ajanlar[ad]!,
-          kosucu: (ta, istem, cwd) => ajaniKostur(ta, istem, { cwd, zamanAsimiMs: PLANLAMA_ZAMAN_ASIMI_MS, baglamEsigi: 10_000_000, ciktiDosyasi: join(kok, '.mihenk', 'ciktilar', 'planlama.txt') }),
-        }).then((s) => { is.sonuc = s; }, (e: unknown) => { is.sonuc = { tamam: false, neden: e instanceof Error ? e.message : String(e) }; }).finally(() => { is.calisiyor = false; });
+        const kosucu = (ta: AjanTanimi, istem: string, cwd: string) => ajaniKostur(ta, istem, { cwd, zamanAsimiMs: PLANLAMA_ZAMAN_ASIMI_MS, baglamEsigi: 10_000_000, ciktiDosyasi: join(kok, '.mihenk', 'ciktilar', 'planlama.txt') });
+        // Once kapsam (Asama 93): kullanici basliklari gorur, ekler, cikarir; sonra ayni yol secilen kapsamla islere boler.
+        const ortak = { tanim: ajanlar[ad]!, kosucu };
+        const calisan: Promise<NonNullable<typeof is.sonuc>> = g.kip === 'kapsam'
+          ? kapsamCikar({ ...ortak, fikir: is.fikir, dosyalar: planlamaDosyalari(kok) })
+          : fikriBol({ ...ortak, kok, fikir: istegeEkle(is.fikir, String(g.ek ?? '')), kapsam: basliklariTemizle(g.kapsam) });
+        void calisan.then((s) => { is.sonuc = s; }, (e: unknown) => { is.sonuc = { tamam: false, neden: e instanceof Error ? e.message : String(e) }; }).finally(() => { is.calisiyor = false; });
         return json(res, 200, { basladi: true, ajan: ad });
       }
-      if (yol === 'GET /api/fikir') return json(res, 200, fikirIsi ? { calisiyor: fikirIsi.calisiyor, ajan: fikirIsi.ajan, ...(fikirIsi.sonuc ?? {}) } : { calisiyor: false });
+      if (yol === 'GET /api/fikir') return json(res, 200, fikirIsi ? { calisiyor: fikirIsi.calisiyor, ajan: fikirIsi.ajan, fikir: fikirIsi.fikir, ...(fikirIsi.sonuc ?? {}) } : { calisiyor: false });
       if (yol === 'GET /api/sur') return json(res, 200, surucu ? { calisiyor: !surucu.bitti, cikis: surucu.cikis, satirlar: surucu.satirlar } : { calisiyor: false, cikis: null, satirlar: [] });
       if (yol === 'POST /api/sur/durdur') {
         if (surucu && !surucu.bitti) agaciOldur(surucu.cocuk);

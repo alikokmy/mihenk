@@ -4,12 +4,10 @@
 // Planlama proje klasorunde degil bos gecici bir klasorde calisir: ajan bolme sirasinda projeye dokunamaz. Projenin dosya adlari istemde
 // verilir. Karsi gorus: proje klasorunde calisan ajan kodu okuyup daha iyi bolerdi; ama bu adimda degisiklik yapmasi engellenemezdi.
 import { createHash } from 'node:crypto';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import type { AjanTanimi } from './ajanlar.js';
 import { projeDosyalari } from './bekci.js';
 import { t } from './dil.js';
+import { kapsamMetni, nesneler, planlamaKos, type KapsamBasligi } from './kapsam.js';
 import type { HazirlikKosusu } from './test-once.js';
 
 export interface OnerilenIs {
@@ -22,62 +20,70 @@ export interface OnerilenIs {
   fikir?: string;
 }
 
-const EN_COK_IS = 12;
+/** Tek planlama oturumuna verilen kapsamin en cok uzunlugu (karakter); kalan basliklar sonraki oturuma kalir, hicbiri atilmaz. */
+const GRUP_SINIRI = 5000;
+/** Listede olan islerin planlama istemine giden ozetinin en cok uzunlugu (karakter). */
+const VAR_OLAN_SINIRI = 8000;
 /** Fikrin ajana giden en cok uzunlugu (karakter). */
 const FIKIR_SINIRI = 4000;
 /** Is ajanina giden is listesi ozetinin en cok uzunlugu (karakter). */
 const BUTUN_LISTE_SINIRI = 6000;
 const TUR = /^[a-z0-9_-]{1,40}$/;
 
-export function fikirIstemi(fikir: string, dosyalar: readonly string[]): string {
+export function fikirIstemi(fikir: string, dosyalar: readonly string[], kapsam: readonly KapsamBasligi[] = [], var_olan: readonly OnerilenIs[] = []): string {
   return [
     'Bu bir mihenk PLANLAMA adimidir. Hicbir dosya yazma ya da degistirme; yalniz plan cikar.',
     'Asagidaki fikri, bir yapay zeka kodlama aracinin tek tek yapabilecegi kucuk islere bol. Fikri yazan kisi kodlama bilmiyor.',
     `FIKIR: ${fikir}`,
     dosyalar.length ? `Projede su dosyalar var (ilk ${dosyalar.length}): ${dosyalar.join(', ')}` : 'Proje klasoru bos: is sifirdan baslar.',
+    ...(kapsam.length ? [
+      'KAPSAM (kullanici gordu ve onayladi; hepsi yapilacak, disina cikilmaz):', ...kapsamMetni(kapsam),
+      ...(var_olan.length ? ['Su isler zaten listede; onlari yineleme, yalniz yukaridaki basliklarin eksik islerini cikar:', var_olan.map((x) => `- ${x.soru.slice(0, 160)}`).join('\n').slice(-VAR_OLAN_SINIRI)] : []),
+    ] : []),
     'Kurallar:',
-    `- En cok ${EN_COK_IS} is; sirayla yapilacak; her is tek basina bitirilip denetlenebilir olmali.`,
+    ...(kapsam.length ? [
+      '- Her ozellik bir isin sorusunda, her olcu bir isin beklentisinde gecmeli. Her ise "basliklar" alaninda karsiladigi baslik numaralarini yaz.',
+      '- Sira: once programi bastan sona calisir hale getiren en sade hal, sonra "temel" basliklar, sonra "onemli", en son "ek". Her isten sonra program kullanilabilir kalmali.',
+      '- Bir is tek oturumda bitecek kadar kucuk olsun: 3-5 ozellikten cogunu tek ise yigma, gerekirse basligi birkac ise bol.',
+    ] : []),
+    '- Is sayisinin siniri yok: ne gerekiyorsa ayri is yaz, kisa olsun diye birlestirme ya da atlama. Is sirayla yapilacak; her is tek basina bitirilip denetlenebilir olmali.',
     '- Her isin bittigi bir testle gosterilebilmeli (beklenti somut ve olculebilir olmali: "x yapilinca y gorulur").',
     '- Isler tek bir programin parcalaridir. Ilk is programin acilan iskeletini kurar: giris ekrani ve otekilerin baglanacagi yerler. Sonraki her is kendi parcasini o programa baglar.',
     '- beklenti, kullanicinin giris ekranindan o ozellige nasil ulasip ne gorecegini de soyler (ekrani olan programda).',
     '- Fikirdeki her istek (sayilar, gorunum, verilmek istenen his dahil) en az bir isin beklentisinde somut olarak gecmeli; hicbirini atlama.',
-    '- Metinleri fikrin yazildigi dilde, kodlama terimi kullanmadan, kisa yaz.',
+    '- Metinleri fikrin yazildigi dilde, kodlama terimi kullanmadan, kisa yaz; o dilin kendi harfleriyle (bu yonerge yalniz teknik nedenle Turkce harfsizdir).',
     '- tur su degerlerden biri: ozellik, hata_duzeltme, belge, diger. zorluk: kolay, orta ya da zor (durust tahmin).',
     'Son iletinde yalniz su JSON\'u yaz:',
-    '{"isler": [{"tur": "ozellik", "soru": "ne yapilacak", "beklenti": "bitince ne gorulur", "yanlissa": "yanlissa ne gorulur", "zorluk": "orta"}]}',
+    '{"isler": [{"tur": "ozellik", "soru": "ne yapilacak", "beklenti": "bitince ne gorulur", "yanlissa": "yanlissa ne gorulur", "zorluk": "orta"' + (kapsam.length ? ', "basliklar": [1]' : '') + '}]}',
   ].join('\n');
 }
 
+const metinMi = (x: unknown): x is string => typeof x === 'string' && x.trim().length > 0;
+
 /** Metindeki son {"isler": [...]} nesnesini ayiklar ve dogrular; gecerli is yoksa null. */
-export function isleriAyikla(metin: string): OnerilenIs[] | null {
-  // Not: lastIndexOf(x, -1) yine 0'a bakar; bas 0 iken dongu biter (yoksa metnin basindaki gecersiz nesnede sonsuz donerdi).
-  for (let bas = metin.lastIndexOf('{"isler"'); bas >= 0; bas = bas === 0 ? -1 : metin.lastIndexOf('{"isler"', bas - 1)) {
-    // Dengeli suslu parantezle nesnenin sonunu bul (metinde baska JSON da olabilir).
-    let derinlik = 0, tirnak = false, kac = false, son = -1;
-    for (let i = bas; i < metin.length; i++) {
-      const c = metin[i]!;
-      if (tirnak) { if (kac) kac = false; else if (c === '\\') kac = true; else if (c === '"') tirnak = false; continue; }
-      if (c === '"') tirnak = true;
-      else if (c === '{') derinlik++;
-      else if (c === '}' && --derinlik === 0) { son = i; break; }
-    }
-    if (son < 0) continue;
-    try {
-      const d = JSON.parse(metin.slice(bas, son + 1)) as { isler?: unknown };
-      if (!Array.isArray(d.isler)) continue;
-      const metinMi = (x: unknown): x is string => typeof x === 'string' && x.trim().length > 0;
-      const isler = d.isler.slice(0, EN_COK_IS).flatMap((x: Record<string, unknown>): OnerilenIs[] => {
-        if (!x || !metinMi(x.soru) || !metinMi(x.beklenti) || !metinMi(x.yanlissa)) return [];
-        const tur = typeof x.tur === 'string' && TUR.test(x.tur) ? x.tur : 'ozellik';
-        const zorluk = x.zorluk === 'kolay' || x.zorluk === 'orta' || x.zorluk === 'zor' ? x.zorluk : undefined;
-        return [{ tur, soru: x.soru.trim(), beklenti: x.beklenti.trim(), yanlissa: x.yanlissa.trim(), ...(zorluk ? { zorluk } : {}) }];
-      });
-      if (isler.length) return isler;
-    } catch {
-      // gecersiz JSON: bir oncekine bakilir
-    }
+function baslikliAyikla(metin: string): Array<{ is: OnerilenIs; basliklar: number[] }> | null {
+  for (const d of nesneler(metin, 'isler')) {
+    if (!Array.isArray(d.isler)) continue;
+    const isler = d.isler.flatMap((x: Record<string, unknown>) => {
+      if (!x || !metinMi(x.soru) || !metinMi(x.beklenti) || !metinMi(x.yanlissa)) return [];
+      const tur = typeof x.tur === 'string' && TUR.test(x.tur) ? x.tur : 'ozellik';
+      const zorluk = x.zorluk === 'kolay' || x.zorluk === 'orta' || x.zorluk === 'zor' ? x.zorluk : undefined;
+      const is: OnerilenIs = { tur, soru: x.soru.trim(), beklenti: x.beklenti.trim(), yanlissa: x.yanlissa.trim(), ...(zorluk ? { zorluk } : {}) };
+      return [{ is, basliklar: Array.isArray(x.basliklar) ? x.basliklar.map(Number).filter(Number.isInteger) : [] }];
+    });
+    if (isler.length) return isler;
   }
   return null;
+}
+export const isleriAyikla = (metin: string): OnerilenIs[] | null => baslikliAyikla(metin)?.map((x) => x.is) ?? null;
+
+/** Projedeki dosya adlari (araclarin kendi klasorleri haric); planlama ajani bunlari istemde gorur. */
+export function planlamaDosyalari(kok: string): string[] {
+  try {
+    return projeDosyalari(kok).filter((y) => !/^(\.mihenk|\.claude|\.agents|\.codex|\.qwen|\.gemini|\.cline|node_modules)\//.test(y)).slice(0, 200);
+  } catch {
+    return [];
+  }
 }
 
 /** Fikri islere boler. kosucu: ajani verilen klasorde bassiz calistiran islev (testler sahtesini verir). */
@@ -85,28 +91,33 @@ export async function fikriBol(o: {
   kok: string;
   fikir: string;
   tanim: AjanTanimi;
+  /** Kullanicinin sectigi kapsam (Asama 93); bossa fikir dogrudan bolunur. */
+  kapsam?: readonly KapsamBasligi[];
   kosucu: (tanim: AjanTanimi, istem: string, cwd: string) => Promise<HazirlikKosusu>;
-}): Promise<{ tamam: true; isler: OnerilenIs[] } | { tamam: false; neden: string }> {
+}): Promise<{ tamam: true; isler: OnerilenIs[]; acikta: string[] } | { tamam: false; neden: string }> {
   const fikir = o.fikir.trim();
   if (fikir.length < 10) return { tamam: false, neden: t('fk_kisa') };
-  let dosyalar: string[] = [];
-  try {
-    dosyalar = projeDosyalari(o.kok).filter((y) => !/^(\.mihenk|\.claude|\.agents|\.codex|\.qwen|\.gemini|\.cline|node_modules)\//.test(y)).slice(0, 200);
-  } catch {
-    dosyalar = [];
-  }
-  const bos = mkdtempSync(join(tmpdir(), 'mihenk-planlama-'));
-  let kosu: HazirlikKosusu;
-  try {
-    const tanim = o.tanim.planlamaArgumanlari ? { ...o.tanim, argumanlar: o.tanim.planlamaArgumanlari } : o.tanim;
-    kosu = await o.kosucu(tanim, fikirIstemi(fikir.slice(0, FIKIR_SINIRI), dosyalar), bos);
-  } finally {
-    // Gecici planlama klasoru is bitince silinir (kullanim olcutu, Asama 39); kilitliyse kalir, isi bozmaz.
-    try { rmSync(bos, { recursive: true, force: true, maxRetries: 3 }); } catch { /* kilitli */ }
-  }
-  if (kosu.baslatma_hatasi) return { tamam: false, neden: t('to_baslamadi', { hata: kosu.baslatma_hatasi }) };
-  const isler = isleriAyikla(kosu.son_metin);
-  return isler ? { tamam: true, isler: isler.map((x) => ({ ...x, fikir: fikir.slice(0, FIKIR_SINIRI) })) } : { tamam: false, neden: t('fk_ayiklanamadi') };
+  const dosyalar = planlamaDosyalari(o.kok);
+  const kapsam = o.kapsam ?? [];
+  const kisa = fikir.slice(0, FIKIR_SINIRI);
+  const isler: OnerilenIs[] = [];
+  const acikta: string[] = [];
+  // Kapsam parca parca bolunur: ne baslik ne is sayisi sinirlidir. Isi cikmayan baslik sessizce dusmez, bir kez daha sorulur.
+  let kalan = kapsam.map((b) => ({ b, deneme: 0 }));
+  do {
+    let boy = 0;
+    const grup = kalan.filter((x, i) => (boy += kapsamMetni([x.b])[0]!.length) <= GRUP_SINIRI || i === 0);
+    const kosu = await planlamaKos(o.tanim, fikirIstemi(kisa, dosyalar, grup.map((x) => x.b), isler), o.kosucu);
+    const cikan = kosu.baslatma_hatasi ? null : baslikliAyikla(kosu.son_metin);
+    if (!cikan && !isler.length && !grup.some((x) => x.deneme === 0 && kapsam.length)) return { tamam: false, neden: kosu.baslatma_hatasi ? t('to_baslamadi', { hata: kosu.baslatma_hatasi }) : t('fk_ayiklanamadi') };
+    isler.push(...(cikan ?? []).map((x) => x.is));
+    const karsilanan = new Set((cikan ?? []).flatMap((x) => x.basliklar));
+    const eksik = grup.filter((_x, i) => !karsilanan.has(i + 1)).map((x) => ({ b: x.b, deneme: x.deneme + 1 }));
+    acikta.push(...eksik.filter((x) => x.deneme >= 2).map((x) => x.b.ad));
+    kalan = [...eksik.filter((x) => x.deneme < 2), ...kalan.filter((x) => !grup.includes(x))];
+  } while (kalan.length);
+  if (!isler.length) return { tamam: false, neden: t('fk_ayiklanamadi') };
+  return { tamam: true, isler: isler.map((x) => ({ ...x, fikir: kisa })), acikta };
 }
 
 /** Fikirden cikan isin istemine giden butun: kullanicinin asil istegi, kardes isler ve parcayi programa baglama kurali (Asama 92). */
@@ -114,12 +125,16 @@ export function butunMetni(is: { fikir?: string; soru: string }, isler: Readonly
   const fikir = is.fikir?.trim();
   if (!fikir) return [];
   const satirlar = isler.flatMap((x, i) => (x.fikir?.trim() === fikir ? [`${x === is ? '>> BU IS' : bitti(i) ? 'bitti' : 'sonra'}: ${x.soru}`] : []));
-  const liste = satirlar.join('\n');
+  // Liste uzunsa bu isin cevresi gider: ajan kendi yerini her zaman gorur.
+  let bas = satirlar.findIndex((x) => x.startsWith('>>')), son = bas + 1;
+  if (bas < 0) { bas = 0; son = 0; }
+  const boy = (): number => satirlar.slice(bas, son).join('\n').length;
+  for (let oldu = true; oldu && boy() < BUTUN_LISTE_SINIRI;) { oldu = false; if (son < satirlar.length) { son++; oldu = true; } if (bas > 0) { bas--; oldu = true; } }
   return [
     'BUTUN: bu is daha buyuk bir programin parcasidir. Kullanicinin kendi sozleriyle asil istegi:',
     `<<<${fikir}>>>`,
     'Programin isleri (sirayla):',
-    liste.length <= BUTUN_LISTE_SINIRI ? liste : `${liste.slice(0, BUTUN_LISTE_SINIRI)}...`,
+    ...(bas > 0 ? [`(once ${bas} is daha)`] : []), ...satirlar.slice(bas, son), ...(son < satirlar.length ? [`(sonra ${satirlar.length - son} is daha)`] : []),
   ];
 }
 

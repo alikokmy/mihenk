@@ -9,7 +9,7 @@ ortaktır. Hangi araçla gelirseniz gelin, işe başlamadan bunu okuyun. İnsan 
 - **Üç ilke bağlayıcıdır** (IS_PLANI "İlke 1", "İlke 2", "İlke 3"): her kuralın bir denetimi olur; işin sürekliliğini ajan değil sürücü
   sağlar; program kodlama bilmeyen kullanıcı için kolaydır ve yönetici izni istemez.
 - **Kullanıcı döngüde en az** (kullanıcı kararı 2026-12-06): son kullanıcı yalnız geri alınamaz adımda (kaldırma, geri alma) ve kurulumda
-  bir kez onay verir. Liste çalıştırma, gönderim (push), şüpheli iş gibi otomatik adımlara onay, soru ya da durma eklenmez; otomatik
+  bir kez onay verir; fikir işlere bölünürken çıkarılan kapsamı da onaylar (kullanıcı kararı 2026-12-19). Liste çalıştırma, gönderim (push), şüpheli iş gibi otomatik adımlara onay, soru ya da durma eklenmez; otomatik
   karar not düşer, kullanıcı isterse pencereden kabul eder ya da geri alır. Amaçlanmayan yerde gizlilik ya da güvenlik önlemi
   eklenmez: kullanıcı kendi programını kendisi için yazıyor. Denetimi `test/dongu.test.ts`; yeni onay adımı kullanıcı onayı ister.
 - **Yöntem:** işten önce kabul ölçütü yazılır; önce ucuz denetim (duman); birbirine bağlı değişiklikler tek iş ailesi olarak birlikte yapılır ve sonuç kötü çıkarsa nasıl ikiye bölüneceği yazılır, doğrulamayı değiştiren iş ayrı iştir (kullanıcı onayı 2026-11-21, "tek seferde tek değişiklik"in yerine); kanıt bir komutun çıktısıdır;

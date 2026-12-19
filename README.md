@@ -54,7 +54,9 @@ Hangi aracın ne kadar denendiği aşağıdaki "Ayrıntılar" bölümünde.
 
 1. **İş listesi** sekmesinde "Fikrinizi yazın" kutusuna ne istediğinizi yazın. Örnek: "Yemek tariflerimi saklayıp arayabileceğim basit
    bir uygulama istiyorum."
-2. **İşlere böl**'e basın. Yapay zekâ fikri küçük işlere böler. Önerilen işleri okuyun; istemediğinizi silin, yanlışı düzeltin.
+2. **İşlere böl**'e basın. mihenk önce araştırır: böyle bir programda neler bulunur, benzerleri ne yapıyor, "kolay" ya da "zevkli" nasıl
+   ölçülür. Bulduğu her şeyi önem sırasıyla gösterir ve sorar: "Ekleyeceğiniz ya da çıkaracağınız bir şey var mı?" İstemediğinizin
+   işaretini kaldırın, aklınıza geleni yazın, **Onaylıyorum, işlere böl**'e basın. İş sayısının sınırı yoktur; uzun liste uzun sürer.
 3. **Listeyi başlat**'a basın. İşler sırayla yapılır; sizden başka bir şey istenmez. Her işin durumunu sayfada görürsünüz: sırada,
    yapılıyor, bitti, olmadı.
 4. Fikriniz açılınca tarayıcıda çalışan bir sayfaysa mihenk onu sizin yerinize açıp düğmelerine basar (bilgisayardaki Edge ya da

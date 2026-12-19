@@ -147,12 +147,6 @@ export const SABITLER: readonly Sabit[] = [
     tetik: 'Saglayici pencereyi degistirirse ya da kota bekleme olaylari pencereyle uyusmazsa (surucu.jsonl) olculur ve guncellenir.',
   },
   {
-    ad: 'EN_COK_IS', dosya: 'fikir.ts', deger: '12', tur: 'varsayim',
-    sebep: 'Fikirden cikan en cok is sayisi; kullanici okuyup duzeltebilecegi kadar kisa liste gorur.',
-    baglam: 'Kodlama bilmeyen kullanici uzun listeyi okumaz; buyuk fikir ikinci turda bolunebilir.',
-    tetik: 'Kullanicinin listeden sildigi ve ekledigi is sayisi olculur; sik ekleme gorulurse artirilir.',
-  },
-  {
     ad: 'EN_COK_PROJE', dosya: 'baslangic.ts', deger: '10', tur: 'varsayim',
     sebep: 'Baslangic ekraninda gosterilen son proje sayisi; liste ekrani doldurmasin.',
     baglam: 'Kullanici cogunlukla birkac projeyle calisir.',
@@ -211,7 +205,12 @@ export const SABITLER: readonly Sabit[] = [
   {ad: "TIK_BEKLEME_MS",dosya: "ekran.ts",deger: "250",tur: "varsayim",sebep: "Tiklamadan sonra etkiyi gormek icin beklenen sure.",baglam: "Yerel programda tiklamanin etkisi hemen gorulur; gec olan icin ek sure var (ETKISIZ_BEKLEME_MS).",tetik: "Gezintinin suresi ve yanlis 'dugme etkisiz' sayisi birlikte olculur."},
   {ad: "ETKISIZ_BEKLEME_MS",dosya: "ekran.ts",deger: "900",tur: "varsayim",sebep: "Etkisiz gorunen dugmeye, gec is yapan program icin verilen ek sure.",baglam: "Gecikmeli gecisler cogunlukla bir saniyenin altindadir.",tetik: "Yanlis 'dugme etkisiz' bulgusu olculur; gec calisan dugme gorulurse uzatilir."},
   {ad: "SAYFA_ZAMAN_ASIMI_MS",dosya: "ekran.ts",deger: "10000",tur: "varsayim",sebep: "Sayfa acilmiyor ya da yanit vermiyorsa (sonsuz dongu) en cok bekleme.",baglam: "Yerel sayfa 10 sn'de yanit vermiyorsa kullanici icin de donmustur.",tetik: "Yavas bilgisayarda yanlis 'yanit vermiyor' bulgusu olculur."},
-  {ad: "BUTUN_LISTE_SINIRI",dosya: "fikir.ts",deger: "6000",tur: "varsayim",sebep: "Is ajaninin istemine giden is listesi ozetinin siniri; istem sismesin (Asama 92).",baglam: "Fikirden en cok 12 is cikar; ozet bunun cok altinda kalir. Ust uste bolunen fikirlerde uzayabilir.",tetik: "Kesilen liste sayisi olculur; kesilen listede ajanin kendi isini goremedigi durum cikarsa is cevresi gonderilir."},
+  {ad: "BUTUN_LISTE_SINIRI",dosya: "fikir.ts",deger: "6000",tur: "varsayim",sebep: "Is ajaninin istemine giden is listesi ozetinin siniri; istem sismesin (Asama 92).",baglam: "Is sayisi sinirsizdir; uzun listede bu isin cevresi gider, kalanlarin sayisi yazilir.",tetik: "Kesilen liste sayisi olculur; kesilen listede ajanin kendi isini goremedigi durum cikarsa is cevresi gonderilir."},
   {ad: "FIKIR_SINIRI",dosya: "fikir.ts",deger: "4000",tur: "varsayim",sebep: "Fikrin ajana giden en cok uzunlugu; her isin isteminde tekrarlandigi icin sinirlidir.",baglam: "Kodlama bilmeyen kullanici birkac cumle yazar.",tetik: "Kesilen fikir sayisi olculur; gorulurse kullaniciya soylenir ya da sinir yukseltilir."},
   {ad: "TIK_ZAMAN_ASIMI_MS",dosya: "ekran.ts",deger: "1500",tur: "varsayim",sebep: "Tiklanamayan (ustu ortulu, surekli kayan) dugme gezintiyi bekletmez; o dugme icin hukum verilmez.",baglam: "Duran dugme bir saniyeden kisa surede tiklanir.",tetik: "Tiklanamadigi icin atlanan dugme sayisi olculur; coksa uzatilir."},
+  {ad: "EK_SINIRI",dosya: "kapsam.ts",deger: "2000",tur: "varsayim",sebep: "Kullanicinin kapsama ekledigi metin her isin isteminde yinelendigi icin sinirlidir.",baglam: "Ekleme birkac cumledir.",tetik: "Kesilen ek sayisi olculur; gorulurse kullaniciya soylenir ya da yukseltilir."},
+  {ad: "EKSIK_TURU",dosya: "kapsam.ts",deger: "6",tur: "varsayim",sebep: "\"Eksik ne kaldi?\" sorusu yeni baslik cikmayinca biter; bu sayi yalniz hic bitmeyen donguyu keser. Baslik ve is sayisinda sinir yoktur (kullanici karari 2026-12-19).",baglam: "Her tur yalniz eksikleri getirir; yeni baslik birkac turda tukenir.",tetik: "Son turda hala yeni baslik getiren kapsam sayisi olculur; gorulurse yukseltilir."},
+  {ad: "BULUNAN_SINIRI",dosya: "kapsam.ts",deger: "300",tur: "varsayim",sebep: "Eksik sorulurken bulunan basligin kisaltilmis hali gider; Windows komut satiri sinirina (32 bin karakter) dayanilmaz.",baglam: "Baslik adi ve ilk ozellikler yinelemeyi onlemeye yeter.",tetik: "Yinelenen baslik sayisi olculur; coksa uzatilir."},
+  {ad: "GRUP_SINIRI",dosya: "fikir.ts",deger: "5000",tur: "varsayim",sebep: "Kapsam oturumlara bolunur; uzun kapsamda isler kabalasmaz ve yanit kesilmez. Hicbir baslik atilmaz.",baglam: "Bir oturumda birkac baslik ayrintili bolunur (tahmin).",tetik: "Grup basina cikan is ve acikta kalan baslik sayisi olculur."},
+  {ad: "VAR_OLAN_SINIRI",dosya: "fikir.ts",deger: "8000",tur: "varsayim",sebep: "Listede olan islerin planlama istemindeki ozeti; Windows komut satiri sinirina dayanilmaz.",baglam: "160 karakterlik 50 is sigar; en yeniler kalir.",tetik: "Yinelenen is sayisi olculur; coksa yalniz adlar gonderilir."},
 ];

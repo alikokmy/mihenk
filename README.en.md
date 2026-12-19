@@ -55,7 +55,10 @@ How much each tool has been tested is in "Details" below.
 ### 4. Write your idea
 
 1. On the **Job list** tab, type what you want into **Describe your idea**. Example: "I want a simple app to store and search my recipes."
-2. Press **Split into jobs**. The AI splits the idea into small jobs. Read them; delete what you don't want, fix what is wrong.
+2. Press **Split into jobs**. mihenk first does the research: what a program like this contains, what similar ones do, how "easy" or
+   "fun" can be measured. It shows everything it found by importance and asks whether there is anything to add or remove. Untick what
+   you do not want, write what comes to mind, press **I approve, split into jobs**. There is no limit on the number of jobs; a long
+   list takes long.
 3. Press **Start the list**. The jobs run one by one; nothing else is asked of you. The page shows each job's state: waiting,
    running, done, failed.
 4. If your idea is a page that opens in a browser, mihenk opens it for you and presses its buttons (with the Edge or Chrome on your
