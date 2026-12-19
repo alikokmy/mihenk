@@ -211,6 +211,7 @@ export interface KaldirSonucu {
 }
 
 function varsayilanArsiv(): string {
+  if (process.env.MIHENK_ARSIV_KLASORU) return process.env.MIHENK_ARSIV_KLASORU; // testler kullanicinin klasorune yazmasin
   return process.env.LOCALAPPDATA ? join(process.env.LOCALAPPDATA, 'mihenk', 'kaldirilan') : join(homedir(), '.mihenk-kaldirilan');
 }
 
