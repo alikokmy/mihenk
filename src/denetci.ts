@@ -55,7 +55,7 @@ export function denetciIstemi(is: { soru: string; beklenti: string; yanlissa: st
     `Yapilan is: ${is.soru}`, `Istenen: ${is.beklenti}`, `Yanlissa ne gorulur: ${is.yanlissa}`,
     ...butun, ...etki,
     ...(etki.length ? ['Etki listesindeki yerleri de dene: bu is calisirken baska bir yeri bozmus olabilir.'] : []),
-    'Once programi kullan (node .mihenk/ekran.mjs --dene index.html --tikla "..." ya da programin kendi yolu), istenenin her parcasini tek tek dene: sayilar, sinirlar, kaydin durmasi, bir secimin sonucu gercekten etkilemesi.',
+    'Once programi kullan (node .mihenk/ekran.mjs --dene index.html --tikla "..." ya da programin kendi yolu), istenenin her parcasini tek tek dene, girdileri kullanicinin kendi dilinde yazacagi bicimlerle de ver: sayilar, sinirlar, kaydin durmasi, bir secimin sonucu gercekten etkilemesi.',
     'Istenip de olmayan ya da yanlis calisan bir sey bulursan onu gosteren, SU AN KALAN bir test yaz. Her sey istendigi gibiyse hicbir dosya yazma.',
     ...ORTAK_KURALLAR(izinli),
     'Son iletinde yalniz su JSON\'u yaz. Sorun varsa: {"eksikler": ["neyin eksik oldugu, duz dille"], "dogrulama_komutu": "node --test test/denetci-ornek.test.js"}. Sorun yoksa: {"eksikler": []}',
@@ -71,6 +71,22 @@ export function kabulIstemi(fikir: string, parca: readonly KapsamBasligi[], izin
     'Eksik ya da bozuk olanlarin hepsini gosteren, SU AN KALAN tek bir test dosyasi yaz (her eksik ayri test). Eksik yoksa hicbir dosya yazma.',
     ...ORTAK_KURALLAR(izinli),
     'Son iletinde yalniz su JSON\'u yaz. Eksik varsa: {"eksikler": ["neyin eksik oldugu, duz dille"], "dogrulama_komutu": "node --test test/kabul-ornek.test.js"}. Eksik yoksa: {"eksikler": []}',
+  ].join('\n');
+}
+
+/**
+ * Etki analizinin ikinci yarisi (metamorfik YD-84: "ayni kusur baska nerede"): bulunup duzeltilen kusur programin baska yerinde de duruyor
+ * mu? 94 denemesinde "10.000 yazinca 10 TL" butce ekraninda duzeltildi, harcama girisinde kaldi; kod ortak olmadigi icin cagiran listesi gostermez.
+ */
+export function yayilmaIstemi(kusurlar: readonly string[], izinli: readonly string[], butun: readonly string[]): string {
+  return [
+    'Bu bir mihenk DENETCI adimidir (ayni kusur baska nerede). Asagidaki kusur bir yerde bulundu ve duzeltildi:',
+    ...kusurlar.map((k) => `- ${k}`),
+    ...butun,
+    'Ayni turden isi yapan OTEKI yerleri koddan bul (ayni girdiyi alan, ayni hesabi yapan, ayni bilgiyi gosteren ekranlar ve islevler) ve her birinde ayni kusuru calisan programda dene.',
+    'Kusur baska yerde de varsa, o yerlerin hepsini gosteren, SU AN KALAN tek bir test dosyasi yaz. Yoksa hicbir dosya yazma. Baska turden sorun arama.',
+    ...ORTAK_KURALLAR(izinli),
+    'Son iletinde yalniz su JSON\'u yaz. Varsa: {"eksikler": ["hangi yerde, ne oluyor, duz dille"], "dogrulama_komutu": "node --test test/yayilma-ornek.test.js"}. Yoksa: {"eksikler": []}',
   ].join('\n');
 }
 
@@ -96,7 +112,10 @@ export function kabulParcalari(basliklar: readonly KapsamBasligi[]): KapsamBasli
 
 const DUGUM_TESTI = /^node --test((?: (?:"[^"]+"|[^\s"-][^\s"]*))+)$/;
 
-/** Komutlari az kosuyla dener: "node --test x" olanlar tek kosuda (dosyalar birlikte, paralel), kalirsa tek tek. Donus: kalanlar. */
+/** Tek kosuda birlikte denenen test komutu sayisi (Windows komut satiri 32 bin karakterle sinirli). */
+const BIRLIKTE_TEST = 100;
+
+/** Komutlari az kosuyla dener: "node --test x" olanlar birlikte (paralel); kalan grup ikiye bolunerek kalan komut bulunur. Donus: kalanlar. */
 export async function kalanKomutlar(kok: string, komutlar: readonly string[], izinli: readonly string[], o: { zamanAsimiSn: number; sonZamanMs: number }): Promise<string[]> {
   const cikti = projeYolu(kok, '.mihenk/ciktilar/onceki-testler.txt', 'dosya');
   mkdirSync(dirname(cikti), { recursive: true });
@@ -110,8 +129,16 @@ export async function kalanKomutlar(kok: string, komutlar: readonly string[], iz
   const dugum = komutlar.filter((k) => DUGUM_TESTI.test(k));
   const oteki = komutlar.filter((k) => !DUGUM_TESTI.test(k));
   const kalan: string[] = [];
-  if (dugum.length > 1 && await gecer(`node --test ${[...new Set(dugum.map((k) => DUGUM_TESTI.exec(k)![1]!.trim()))].join(' ')}`, dugum.length)) dugum.length = 0;
-  for (const k of [...dugum, ...oteki]) if (!(await gecer(k))) kalan.push(k);
+  const ara = async (grup: readonly string[]): Promise<void> => {
+    if (grup.length > 1) {
+      if (await gecer(`node --test ${[...new Set(grup.map((k) => DUGUM_TESTI.exec(k)![1]!.trim()))].join(' ')}`, grup.length)) return;
+      const orta = Math.ceil(grup.length / 2);
+      await ara(grup.slice(0, orta));
+      await ara(grup.slice(orta));
+    } else if (grup.length && !(await gecer(grup[0]!))) kalan.push(grup[0]!);
+  };
+  for (let i = 0; i < dugum.length; i += BIRLIKTE_TEST) await ara(dugum.slice(i, i + BIRLIKTE_TEST));
+  for (const k of oteki) if (!(await gecer(k))) kalan.push(k);
   return kalan;
 }
 

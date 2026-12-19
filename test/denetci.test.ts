@@ -152,3 +152,14 @@ test('onceki testler tek kosuda denenir, kalirsa hangisinin kaldigi bulunur', { 
   assert.deepEqual(await kalanKomutlar(kok, [...k, 'node d.cjs'], ['node'], o), [k[1], 'node d.cjs']);
   assert.deepEqual(await kalanKomutlar(kok, [k[0]!, k[2]!], ['node'], o), []);
 });
+
+test('KABUL duzeltilen kusurun aynisi baska yerde aranir; kalan testle gosterilirse hemen ardindan is olur (94 denemesi: "1.500" 1,5 TL)', { timeout: 120_000 }, async () => {
+  const kok = proje();
+  const a = sahte('yayilan', `if (kip === 'hazirlik') de({ dogrulama_komutu: testi('not') });
+else if (/ayni kusur baska nerede/.test(istem)) { yaz('.mihenk/yayilma.txt', istem); de({ eksikler: ['giris ekraninda da 1.500 yanlis okunuyor'], dogrulama_komutu: testi('giris', 'yayilma') }); }
+else if (kip === 'denetci') de(existsSync('src/ara.mjs') ? { eksikler: [] } : { eksikler: ['10.000 yanlis okunuyor'], dogrulama_komutu: testi('ara', 'denetci') });
+else { if (istem.includes('da 1.500 yanlis')) kod('giris'); else { kod('not'); if (istem.includes('10.000 yanlis')) kod('ara'); } }`);
+  const r = await yurut(kok, a, [is('Not yaz')]);
+  assert.deepEqual(r.isler.map((x) => [x.kimlik.startsWith('yayilma-'), x.durum]), [[false, 'gecti'], [true, 'gecti']], JSON.stringify(r.isler));
+  assert.match(readFileSync(join(kok, '.mihenk/yayilma.txt'), 'utf8'), /10\.000 yanlis okunuyor/);
+});

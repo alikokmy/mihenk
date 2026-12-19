@@ -2212,4 +2212,17 @@ düşürüyordu; iki futbol koşusunda da gerileme denetimi kapalıydı (proje b
   **Alınmayan:** Aristoteles aile sayfası (YD-86, YD-92: alana özgü), test sonuç önbelleği (mihenk'in projelerinde testler kısa).
 - **Bilinen sınırlar:** "açığa çıktı" kararı hatanın çıktığı satırın eskiliğine bakar, kesin değildir; etki listesi dolaylı
   kullanımı kaçırabilir; ekran denetimi yalnız çift tıkla açılan sayfalarda çalışır.
-- Bu kanıtlar sahte ajanladır. Gerçek ajanla yararı ve ek süresi henüz ölçülmedi.
+
+**Küçük gerçek deneme (hüküm değil; Haiku 5.5, tek tekrar, "günlük harcamalarım" isteği):** kapsam 58 başlık; deneme kısa olsun diye ilk dört
+temel başlık bırakıldı, 15 iş çıktı. 15/15 "geçti", 80 dk (iş başına 5,3 dk), 0,90 USD liste fiyatı (plan dahil), 56 oturum.
+
+- **Denetçi bir gerçek kusur yakaladı:** bütçeye "10.000" yazınca 10 TL kaydediliyordu; ikinci denemede düzeldi. Haksız durdurma yok.
+- **Olumsuz:** program elle denenince aynı kusur ana ekranda duruyordu: harcamaya "1.500" yazınca 1,5 TL kaydediliyor, "1.234,50" kabul
+  edilmiyor. İki işin denetçisi ve son kabul kaçırdı. Yani "15/15 geçti" yanlış güven verdi.
+- **Kök neden:** sayı okuma ortak işlevde değil, üç yerde kopya; etki listesi çağıranları gösterir, kopyayı göstermez. Düzeltme isteği de ortak
+  noktayı istemiyordu. **Düzeltme:** bulunan her kusur giderilince ayrı oturum "aynı kusur başka nerede" diye çalışan programda arar, kalan testle
+  gösterirse iş olur (`yayilmaIstemi`). Aynı programda gerçek ajanla denendi: iki yeri de buldu, 53 sn.
+- **Ölçek:** 16 test dosyası 27 sn; 350 işte her işten sonra hepsi koşsa test süresi işi geçerdi. Artık tam koşu 60 sn'yi geçince aralıklı
+  (sürenin en çok dörtte biri), arada son 20 iş; liste sonunda hepsi bir kez daha. Kaçan bozulma ayrı iş olur.
+- **Defter şişmesi:** hazırlık ve denetçi oturumları gereksiz kayıt açıyordu; kapatıldı.
+- Neden adımı hiç devreye girmedi (bozulma olmadı); gerçek ajanla hâlâ sınanmadı. `npm test` 389/389.
