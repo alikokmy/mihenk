@@ -2272,4 +2272,4 @@ temel başlık bırakıldı, 15 iş çıktı. 15/15 "geçti", 80 dk (iş başın
 
 ## Sürüm 0.15.2 (2026-12-20)
 
-- Aşama 97 ile yayımlandı. `npm test` 407/407. Önceki sürümün (v0.15.1) zip'leri yayın kuralı gereği silinir.
+- Aşama 97 ile yayımlandı. `npm test` 407/407. Paket ve indirme bağlantıları boyutla doğrulandı (OpenCode 2.6.6); izlek'e kuruldu. Önceki sürümün (v0.15.1) zip'leri yayın kuralı gereği silindi.

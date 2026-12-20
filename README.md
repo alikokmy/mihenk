@@ -15,7 +15,7 @@ Kod yazmayı bilmeniz, komut satırı kullanmanız ya da yönetici izni almanız
 mihenk işi kendisi yapmaz; bir yapay zekâ kodlama aracına yaptırır. Hangisini indireceğiniz bunun için ne kullandığınıza bağlı:
 
 - **Aboneliğiniz yoksa (önerilen):**
-  **[mihenk + OpenCode'u indir (Windows, zip, yaklaşık 176 MB)](https://github.com/alikokmy/mihenk/releases/latest/download/mihenk-opencode-windows.zip)**.
+  **[mihenk + OpenCode'u indir (Windows, zip, yaklaşık 177 MB)](https://github.com/alikokmy/mihenk/releases/latest/download/mihenk-opencode-windows.zip)**.
   İçinde ücretsiz yapay zekâ aracı [OpenCode](https://opencode.ai) da var. Hesap, abonelik ya da kurulum gerekmez; OpenCode'un ücretsiz
   modelleriyle hemen çalışır.
 - **Claude Code, Codex ya da OpenCode zaten kuruluysa:**

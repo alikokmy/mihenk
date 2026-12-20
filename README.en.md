@@ -16,7 +16,7 @@ You don't need to know how to code, use the command line or get admin rights. Wi
 mihenk does not do the work itself; it has an AI coding tool do it. Which download you need depends on that:
 
 - **No subscription (recommended):**
-  **[Download mihenk + OpenCode (Windows, zip, about 176 MB)](https://github.com/alikokmy/mihenk/releases/latest/download/mihenk-opencode-windows.zip)**.
+  **[Download mihenk + OpenCode (Windows, zip, about 177 MB)](https://github.com/alikokmy/mihenk/releases/latest/download/mihenk-opencode-windows.zip)**.
   It includes the free AI tool [OpenCode](https://opencode.ai). No account, subscription or installation; it works right away with
   OpenCode's free models.
 - **Claude Code, Codex or OpenCode already installed:**
