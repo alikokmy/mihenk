@@ -16,6 +16,9 @@ import { kaldir } from '../src/kaldir.js';
 import { kur } from '../src/kur.js';
 import { pencereAc } from '../src/pencere.js';
 
+// Test dosyalari ayni anda kosar: Baslangic klasoru paylasilirsa baska testin dosyasi da sayilir (2026-12-20'de yasandi).
+process.env.MIHENK_BASLANGIC_KLASORU = mkdtempSync(join(tmpdir(), 'mihenk-devam-baslangic-'));
+
 const bekle = async (kosul: () => boolean, ne: string): Promise<void> => {
   for (let i = 0; i < 300; i++) { if (kosul()) return; await new Promise((k) => setTimeout(k, 100)); }
   assert.fail(`beklenen olmadi: ${ne}`);
@@ -73,7 +76,7 @@ test('KABUL hazirlik sirasinda kapanan liste: hazirligin koda dokundugu geri ali
   assert.equal(existsSync(join(kok, '.mihenk', 'yardimci.json')), false);
 });
 
-test('KABUL plan surerken kapanan pencere: yeniden acilinca kendiliginden surer, biten oturumlar yinelenmez, sonuc sayfa yenilense de durur', { timeout: 90_000 }, async () => {
+test('KABUL plan surerken kapanan pencere: yeniden acilinca kendiliginden surer, biten oturumlar yinelenmez, sonuc sayfa yenilense de durur', { timeout: 90_000 }, async (k) => {
   const kok = yeniKok();
   const betik = join(mkdtempSync(join(tmpdir(), 'mihenk-devam-plan-')), 'ajan.mjs');
   const sayac = join(kok, '.mihenk', 'sayac.txt');
@@ -86,13 +89,17 @@ else console.log(existsSync(${JSON.stringify(join(kok, '.mihenk', 'bozuk'))}) ? 
   const istek = async (p: { url: string; anahtar: string; port: number }, yol: string, govde?: object): Promise<Record<string, unknown>> =>
     (await fetch(`http://127.0.0.1:${p.port}${yol}`, { method: govde ? 'POST' : 'GET', headers: { 'x-mihenk-anahtar': p.anahtar, 'content-type': 'application/json' }, ...(govde ? { body: JSON.stringify(govde) } : {}) })).json() as Promise<Record<string, unknown>>;
   // Kapatilan pencereyi ayni surecte taklit ediyoruz: kapat() sonucu yazmaz; suren oturum test sonunda kendi kalir diye oldurulur.
-  const p1 = await pencereAc(kok, { ajanlar: { sahte: ajan } });
+  // Test kalirsa da pencere kapanir: acik kalan sunucu kosuyu sonsuza dek bekletiyordu.
+  const acik: Array<{ kapat(): Promise<void> }> = [];
+  k.after(() => Promise.all(acik.map((p) => p.kapat())));
+  const ac = async (): Promise<Awaited<ReturnType<typeof pencereAc>>> => { const p = await pencereAc(kok, { ajanlar: { sahte: ajan } }); acik.push(p); return p; };
+  const p1 = await ac();
   await istek(p1, '/api/fikir', { fikir: 'Kucuk bir not defteri istiyorum', kip: 'kapsam' });
   await bekle(() => oku(sayac) === 'AB', 'ikinci plan oturumu basladi');
   assert.equal(readdirSync(baslangicKlasoru()!).length, 1, 'plan surerken Baslangic dosyasi var');
   await p1.kapat();
   writeFileSync(join(kok, '.mihenk', 'kesildi'), '');
-  const p2 = await pencereAc(kok, { ajanlar: { sahte: ajan } });
+  const p2 = await ac();
   await bekle(() => oku(sayac) === 'ABB', 'yalniz eksik oturum kostu');
   for (let i = 0; i < 100 && (await istek(p2, '/api/fikir')).calisiyor; i++) await new Promise((k) => setTimeout(k, 100));
   const f = await istek(p2, '/api/fikir');
@@ -100,7 +107,7 @@ else console.log(existsSync(${JSON.stringify(join(kok, '.mihenk', 'bozuk'))}) ? 
   assert.equal(oku(sayac), 'ABB');
   assert.equal(readdirSync(baslangicKlasoru()!).length, 0);
   await p2.kapat();
-  const p3 = await pencereAc(kok, { ajanlar: { sahte: ajan } });
+  const p3 = await ac();
   assert.equal((await istek(p3, '/api/fikir')).tamam, true, 'biten plan sonraki acilista duruyor');
   assert.equal(oku(sayac), 'ABB');
   // Okunamayan yanit saklanmaz: yeniden denenince yeni oturum acilir.
