@@ -2338,4 +2338,6 @@ başlamadı (`spawn ENAMETOOLONG`) ve mihenk bunu "eksik kalmadı" saydı. Kota,
 
 - Aşama 100 ile yayımlandı. `npm test` 425/425. Paket açılış denemesinden geçti; indirme bağlantıları boyutla doğrulandı; izlek'e
   kuruldu (43 dosya zaten günceldi, doktor 0 sorun); v0.16.1'in zip'leri yayın kuralı gereği silindi. 0.16.1'den kendiliğinden geçiş bu kez
-  ayrıca denenmedi; güncelleme kodu değişmedi.
+  ayrıca denenmedi; güncelleme kodu değişmedi. **Olumsuz:** yayın sonrası tam koşuda "OpenCode + yerel model" testi kaldı (424/425, 32 sn) ve yayın kaydı
+  commit'i buna rağmen gitti. Test tek başına 4/4 geçti (3-4 sn); değişen kodu kullanmıyor. Bugün ikinci kez oldu; olası neden, testte de
+  yazılı olan yük altında geç bağlanma (o sırada futbol ölçümü de sürüyordu), kesinleştirilmedi.
