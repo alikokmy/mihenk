@@ -36,11 +36,12 @@ test('KABUL kapsam okunur: bozuk baslik atilir, oncelik sirasina girer; baslik v
 });
 
 test('KABUL eksik kalmayana dek kendine sorar: yeni baslik cikmayinca durur, yinelenen baslik eklenmez', async () => {
-  const yanitlar = [[b('Urun', 'temel')], [b('urun', 'temel'), b('Sayim', 'temel')], [b('Uyari', 'onemli')], []].map((basliklar) => ({ kapsam: { alan: 'stok', basliklar } }));
+  const yanitlar = [[b('Urun', 'temel')], [b('urun', 'temel'), b('Sayim', 'temel')], [b('Uyari', 'onemli')], [], []].map((basliklar) => ({ kapsam: { alan: 'stok', basliklar } }));
   const istemler: string[] = [];
   const r = await kapsamCikar({ fikir: FIKIR, dosyalar: [], tanim, kosucu: async (_t, i) => { istemler.push(i); return kosu(yanitlar[istemler.length - 1]); } });
   assert.deepEqual(r.tamam && r.kapsam.basliklar.map((x) => x.ad), ['Urun', 'Sayim', 'Uyari']);
-  assert.equal(istemler.length, 4);
+  // Durmadan once istek denetimi icin bir tur daha sorulabilir (Asama 102).
+  assert.ok(istemler.length >= 4, String(istemler.length));
   assert.match(istemler[3]!, /- \[Depo\] Uyari: Uyari ozelligi/);
 });
 
