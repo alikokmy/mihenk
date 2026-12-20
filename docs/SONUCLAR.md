@@ -2286,4 +2286,11 @@ temel başlık bırakıldı, 15 iş çıktı. 15/15 "geçti", 80 dk (iş başın
   sanılmıştı). Windows kullanıcı adı "Ömer" olan birinde bitmiş listenin Başlangıç dosyası silinmez, her açılışta yeniden denenirdi. `src/`
   içindeki bütün `rmSync` çağrıları `agac.ts`'e geçti; `test/agac.test.ts` geri gelmesini engeller.
 - **Bilinen sınırlar:** 0.15.2 ve öncesi bu özelliği almak için bir kez elle indirilmeli. Pakete eklenen OpenCode güncellenmez. Ajan oturumu hep
-  açıksa geçiş bekler. GitHub'dan gerçek bir güncelleme ancak 0.16.0'dan sonraki sürümde görülecek.
+  açıksa geçiş bekler. Gerçek GitHub'dan deneme, sürüm
+  numarası 0.15.9 yapılmış 0.16.0 paketiyle yapıldı (16 sn indirme, geçiş tamam); iki ayrı sürüm arasında ilk kez 0.16.0'dan sonra görülecek.
+
+## Sürüm 0.16.0 (2026-12-20)
+
+- Aşama 98 ile yayımlandı. `npm test` 418/418. Ara commit'lerden birinde "OpenCode + yerel model" testi bir kez kaldı (23 sn), sonraki iki tam
+  koşuda geçti; nedeni aranmadı. İndirme bağlantıları boyutla doğrulandı (OpenCode 2.6.6); izlek'e kuruldu. Önceki sürümün (v0.15.2) zip'leri
+  yayın kuralı gereği silindi.
