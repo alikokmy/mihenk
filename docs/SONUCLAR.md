@@ -2368,8 +2368,13 @@ başlamadı (`spawn ENAMETOOLONG`) ve mihenk bunu "eksik kalmadı" saydı. Kota,
   düzeyi") kullanıcının istekte açıkça söylediği bir şeydi ve var olan bir başlıkta yalnız kısmen geçiyordu. Sonraki iki tur yeni temel
   getirmedi. İlk taramada durduktan sonra temel gelmedi.
 - **Değişiklik:** durmadan önce bir tur yalnız "istekte söylenip karşılığı olmayan ne kaldı?" diye sorar. Temel ya da istenen bir başlık
-  çıkarsa arama sürer. Testteki örnek izlek'in durumunu canlandırıyor, gerçek modelle denenmedi.
+  çıkarsa arama sürer. **Gerçek denemede (Haiku 5.5):** istekte geçen "ay sonunda tedarikçiye sipariş listesini e-postayla
+  göndersin" listeden çıkarıldı; son tur onu dört temel ve istenmiş başlık olarak buldu (tedarikçi kaydı, sipariş listesi, aylık
+  zamanlama, e-posta). Aynı turda istenmemiş 5 başlık da ekledi.
 - **Olumsuz / sınır:** her kapsam bir tur uzar. Bu turu da model yapar; isteği yanlış okursa kaçırabilir. Mekanik bir eşleştirme
   (istekteki sözcükleri başlıklarda aramak) eş anlamlıları kaçıracağı için seçilmedi.
-- `npm test` 428/428. Sürüm 0.16.4.
+- `npm test` 428/428. Sürüm 0.16.4: paket açılış denemesinden geçti, indirme bağlantıları boyutla doğrulandı,
+  izlek'e kuruldu (doktor 0 sorun), v0.16.3'ün zip'leri silindi.
+  **Olumsuz:** yayın kaydından önceki tam koşuda 1 test kaldı (427/428); çıktısı okunmadan silindi, hangi test olduğu bilinmiyor.
+  Hemen ardından 428/428 geçti.
 
