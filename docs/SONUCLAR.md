@@ -2336,4 +2336,6 @@ başlamadı (`spawn ENAMETOOLONG`) ve mihenk bunu "eksik kalmadı" saydı. Kota,
 
 ## Sürüm 0.16.2 (2026-12-20)
 
-- Aşama 100 ile yayımlandı. `npm test` 425/425.
+- Aşama 100 ile yayımlandı. `npm test` 425/425. Paket açılış denemesinden geçti; indirme bağlantıları boyutla doğrulandı; izlek'e
+  kuruldu (43 dosya zaten günceldi, doktor 0 sorun); v0.16.1'in zip'leri yayın kuralı gereği silindi. 0.16.1'den kendiliğinden geçiş bu kez
+  ayrıca denenmedi; güncelleme kodu değişmedi.
