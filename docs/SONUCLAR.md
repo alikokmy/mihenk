@@ -2341,3 +2341,9 @@ başlamadı (`spawn ENAMETOOLONG`) ve mihenk bunu "eksik kalmadı" saydı. Kota,
   ayrıca denenmedi; güncelleme kodu değişmedi. **Olumsuz:** yayın sonrası tam koşuda "OpenCode + yerel model" testi kaldı (424/425, 32 sn) ve yayın kaydı
   commit'i buna rağmen gitti. Test tek başına 4/4 geçti (3-4 sn); değişen kodu kullanmıyor. Bugün ikinci kez oldu; olası neden, testte de
   yazılı olan yük altında geç bağlanma (o sırada futbol ölçümü de sürüyordu), kesinleştirilmedi.
+
+## Aşama 100 eki: geçmiş kapsamı sürdürme (2026-12-21)
+
+- izlek oturumunun önerisi: `kapsamCikar({ ..., bulunan })` daha önce çıkmış başlıklarla ilk turu atlar, eksik aramasını onlardan sürdürür;
+  bozuk başlık atılır, yinelenen eklenmez. Yalnız programdan kullanılan bir seçenek, pencerede karşılığı yok; bu yüzden sürüm alınmadı
+  (izlek mihenk'i geliştirme klasöründen kullanıyor). `npm test` 426/426.

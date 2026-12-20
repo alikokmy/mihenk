@@ -119,12 +119,17 @@ const kapsamSorunu = (k: HazirlikKosusu): string | null => {
   return oturumSorunu(k, [...nesneler(k.son_metin, 'kapsam')].some((d) => Array.isArray((d.kapsam as Record<string, unknown> | undefined)?.basliklar)));
 };
 
-export async function kapsamCikar(o: { fikir: string; dosyalar: readonly string[]; tanim: AjanTanimi; kosucu: (tanim: AjanTanimi, istem: string, cwd: string) => Promise<HazirlikKosusu> }): Promise<KapsamSonucu> {
+/** bulunan: daha once cikmis basliklar; verilirse ilk tur atlanir, eksik aramasi onlardan surer (izlek oturumunun onerisi, 2026-12-21). */
+export async function kapsamCikar(o: { fikir: string; dosyalar: readonly string[]; tanim: AjanTanimi; bulunan?: readonly KapsamBasligi[]; kosucu: (tanim: AjanTanimi, istem: string, cwd: string) => Promise<HazirlikKosusu> }): Promise<KapsamSonucu> {
   if (o.fikir.trim().length < 10) return { tamam: false, neden: t('fk_kisa') };
-  const kosu = await planlamaKos(o.tanim, kapsamIstemi(o.fikir.trim(), o.dosyalar), o.kosucu);
-  if (kosu.baslatma_hatasi) return { tamam: false, neden: t('to_baslamadi', { hata: kosu.baslatma_hatasi }) };
-  const kapsam = kapsamAyikla(kosu.son_metin);
-  if (!kapsam) return { tamam: false, neden: t('kp_ayiklanamadi') };
+  const onceki = basliklariTemizle(o.bulunan ?? []);
+  let kapsam: Kapsam | null = onceki.length ? { alan: '', kaynaklar: [], basliklar: onceki } : null;
+  if (!kapsam) {
+    const kosu = await planlamaKos(o.tanim, kapsamIstemi(o.fikir.trim(), o.dosyalar), o.kosucu);
+    if (kosu.baslatma_hatasi) return { tamam: false, neden: t('to_baslamadi', { hata: kosu.baslatma_hatasi }) };
+    kapsam = kapsamAyikla(kosu.son_metin);
+    if (!kapsam) return { tamam: false, neden: t('kp_ayiklanamadi') };
+  }
   let eksikArama: string | null = t('kp_tur_siniri', { sayi: EKSIK_TURU });
   const ad = (b: KapsamBasligi): string => b.ad.toLocaleLowerCase('tr');
   for (let i = 0; i < EKSIK_TURU; i++) {
