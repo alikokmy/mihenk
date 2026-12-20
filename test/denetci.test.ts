@@ -90,6 +90,18 @@ else { kod('not'); if (istem.includes('arama yok')) { yaz('test/denetci.test.mjs
   assert.deepEqual([r3.isler[0]!.durum, r3.isler[0]!.deneme], ['gecti', 1]);
 });
 
+test('KABUL bakamayan denetci "eksik bulmadi" sayilmaz: is gecer ama neden kayda girer; son kabulde bakilamayan basliklar soylenir (Asama 100)', { timeout: 120_000 }, async () => {
+  const kok = proje();
+  kapsamYaz(kok, FIKIR, [{ ad: 'Arama', grup: 'g', oncelik: 'temel', istendi: false, ozellikler: ['arar'], olculer: [] }]);
+  const a = sahte('bakamayan', `if (kip === 'hazirlik') de({ dogrulama_komutu: testi('not') }); else if (kip === 'denetci' || kip === 'kabul') { console.log('arac coktu'); process.exitCode = 3; } else kod('not');`);
+  const satirlar: string[] = [];
+  const r = await yurut(kok, a, [is('Not yaz')], { yaz: (x: string) => satirlar.push(x) });
+  assert.equal(r.isler[0]!.durum, 'gecti', r.isler[0]!.not);
+  const g = gerekce(kok, 1);
+  assert.match(g, /bakamadı.*\(3\): arac coktu/); assert.ok(!g.includes('eksik bulmadı'));
+  assert.match(satirlar.join('\n'), /bakamadı: Arama/);
+});
+
 test('KABUL sonraki is oncekinin testini bozamaz; bozan is duzeltmezse "gecti" kapanmaz', { timeout: 180_000 }, async () => {
   const govde = (duzelt: boolean): string => `const ad = istem.includes('Iki') && !istem.includes('Yapilacak: Bir') && !istem.includes('is: Bir') ? 'iki' : 'bir';
 if (kip === 'hazirlik') de({ dogrulama_komutu: testi(ad) }); else if (kip === 'is') { kod(ad); if (ad === 'iki') kod('bir', ${duzelt} && istem.includes('onceki islerin gecen testlerini bozdu') ? 'bir' : 'BOZUK'); } else if (kip === 'bol') de({ isler: [] }); else de({ eksikler: [] });`;

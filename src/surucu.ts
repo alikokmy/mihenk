@@ -11,7 +11,7 @@ import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSyn
 import { DatabaseSync } from 'node:sqlite';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { AJANLAR, saglayiciHatasi, UCRETSIZ_YEDEK, ucretsizKotaMi, type AjanTanimi } from './ajanlar.js';
+import { AJANLAR, istemiYerlestir, saglayiciHatasi, UCRETSIZ_YEDEK, ucretsizKotaMi, type AjanTanimi } from './ajanlar.js';
 import { Defter, SURUCU_ISTEMCISI, type Durum, type IsGorunumu, type Zorluk } from './defter.js';
 import { agaciOldur, gectiMi, komutuCalistir, komutuCoz } from './dogrulama.js';
 import { Ret } from './hata.js';
@@ -25,7 +25,7 @@ import { projeOnerisi } from './proje-onerisi.js';
 import { raporYaz } from './rapor.js';
 import { baglantiOlc } from './mcp-olcum.js';
 import { ciktilariTemizle } from './temizlik.js';
-import { testOnceYazdir, type TestOnceSonucu } from './test-once.js';
+import { oturumSorunu, testOnceYazdir, type TestOnceSonucu } from './test-once.js';
 import { projeYolu } from './proje-yolu.js';
 import { doktor } from './doktor.js';
 import { kur } from './kur.js';
@@ -322,6 +322,9 @@ export function ajaniKostur(
   const komut = tanim.komutBul();
   if (!komut) return Promise.resolve({ ...sonuc, baslatma_hatasi: `"${tanim.ad}" araci bu bilgisayarda bulunamadi` });
 
+  const yerlesim = istemiYerlestir(tanim, komut, istem, o.cwd);
+  if ('hata' in yerlesim) return Promise.resolve({ ...sonuc, baslatma_hatasi: yerlesim.hata });
+
   // cwd tek basina yetmez: bazi araclar calisma klasorunu miras kalan PWD degiskeninden alir (OpenCode'da yasandi).
   // MIHENK_SURUCU: isi surucu kapatir ve dogrular; aracin kapi kancasi bu oturumda karismaz (kapi-bin.ts).
   const ortam: Record<string, string | undefined> = { ...process.env, PWD: o.cwd, MIHENK_SURUCU: '1' };
@@ -359,9 +362,12 @@ export function ajaniKostur(
 
     let cocuk: ChildProcess;
     try {
-      cocuk = spawn(komut.program, [...komut.onEk, ...tanim.argumanlar(istem, o.cwd)], {
-        cwd: o.cwd, env: ortam, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, detached: process.platform !== 'win32',
+      cocuk = spawn(komut.program, yerlesim.argumanlar, {
+        cwd: o.cwd, env: ortam, stdio: [yerlesim.stdin === null ? 'ignore' : 'pipe', 'pipe', 'pipe'], windowsHide: true, detached: process.platform !== 'win32',
       });
+      // Istemi okumadan kapanan arac (EPIPE) cikis koduyla anlasilir.
+      cocuk.stdin?.on('error', () => undefined);
+      cocuk.stdin?.end(yerlesim.stdin);
     } catch (e) {
       bitir(null, e instanceof Error ? e.message : String(e));
       return;
@@ -687,8 +693,10 @@ async function kilitliListeyiYurut(s: SurucuSecenekleri, kok: string): Promise<S
         sonZamanMs: son, kosucu: (x, i) => kotaliKostur(x, i, cikti, son),
       }));
       const eksikler = eksikleriAyikla(d.kosu?.son_metin ?? '');
-      olay('denetci', { ad, eksikler, komut: d.komut ?? null, neden: d.tamam ? null : d.neden ?? null });
-      return { ...d, eksikler };
+      // "Bakamadim" ile "eksik yok" ayni sey degildir (Asama 100).
+      const bakamadi = d.tamam || eksikler.length ? null : oturumSorunu(d.kosu, /"eksikler"\s*:\s*\[/.test(d.kosu?.son_metin ?? ''));
+      olay('denetci', { ad, eksikler, komut: d.komut ?? null, neden: d.tamam ? null : d.neden ?? null, bakamadi });
+      return { ...d, eksikler, bakamadi };
     };
     const ajanBul = (ad?: string): AjanTanimi | undefined => [ad, s.liste.ajan, s.varsayilanAjan, ...Object.keys(ajanlar)].flatMap((x) => (x && ajanlar[x] && !kotasiDolan.has(x) && ajanlar[x]!.komutBul() != null ? [ajanlar[x]!] : []))[0];
     /** Bu listede "gecti" kapanan islerin ve denetcinin komutlari: sonraki is bunlari bozamaz (Asama 94). */
@@ -816,7 +824,7 @@ async function kilitliListeyiYurut(s: SurucuSecenekleri, kok: string): Promise<S
         for (const [i, p] of parcalar.entries()) {
           if (Date.now() >= listeSonu) break;
           const d = await denetle(ta, `kabul-${tur}-${i + 1}`, kabulIstemi(p.f, p.basliklar, izinli), listeSonu);
-          if (!d.tamam || !d.komut) { if (d.eksikler.length) yaz(t('parantez', { metin: t('dn_atlandi', { neden: d.neden ?? '' }) })); continue; }
+          if (!d.tamam || !d.komut) { if (d.bakamadi) yaz(t('parantez', { metin: t('dn_parca_bakamadi', { liste: kisalt(p.basliklar.map((b) => b.ad).join(', '), 300).metin, neden: d.bakamadi }) })); else if (d.eksikler.length) yaz(t('parantez', { metin: t('dn_atlandi', { neden: d.neden ?? '' }) })); continue; }
           const liste = kisalt(d.eksikler.join('; ') || p.basliklar.map((b) => b.ad).join('; '), 3500).metin;
           eksikParcalar.push(p);
           yeni.push({ kimlik: `kabul-${createHash('sha1').update(`${d.komut}\n${liste}`).digest('hex').slice(0, 10)}`, tur: 'ozellik', fikir: p.f,
@@ -1196,7 +1204,7 @@ async function kilitliListeyiYurut(s: SurucuSecenekleri, kok: string): Promise<S
               const d = await denetle(tanim, `is-${isId}`, denetciIstemi(listeIsi, izinli, butunu(listeIsi), etkiMetni(etkiAnalizi(kok, once))), sonZamanMs);
               if (d.kosu) { try { defter.kullanimEkle({ is_id: isId, ajan: tanim.ad, ...d.kosu.kullanim, oturum: 0, sure_ms: d.kosu.sure_ms }); } catch { /* kullanim yazilamamasi isi durdurmaz */ } }
               denet = { komut: d.tamam ? d.komut! : null, eksikler: d.eksikler, dosyalar: new Map((d.tamam ? d.test_dosyalari : []).map((y) => [y, readFileSync(projeYolu(kok, y, 'dosya'))])) };
-              surucuNotu(isId, d.tamam ? t('dn_eksik', { liste: d.eksikler.join('; ') }) : d.eksikler.length ? t('dn_atlandi', { neden: d.neden ?? '' }) : t('dn_not'));
+              surucuNotu(isId, d.tamam ? t('dn_eksik', { liste: d.eksikler.join('; ') }) : d.eksikler.length ? t('dn_atlandi', { neden: d.neden ?? '' }) : d.bakamadi ? t('dn_bakamadi', { neden: d.bakamadi }) : t('dn_not'));
             }
             // Denetcinin testi isi yapan ajandan korunur: degistiyse eski haline doner.
             for (const [y, icerik] of denet.dosyalar) { mkdirSync(dirname(projeYolu(kok, y, 'dosya')), { recursive: true }); writeFileSync(projeYolu(kok, y, 'dosya'), icerik); }

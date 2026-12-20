@@ -20,6 +20,9 @@ import { kayitOku } from './kaldir.js';
 import { projeYolu } from './proje-yolu.js';
 
 
+/** Arac hata verdiginde gosterilen son sozunun en cok uzunlugu (karakter). */
+const SON_SOZ_SINIRI = 200;
+
 export interface HazirlikKosusu {
   son_metin: string;
   baslatma_hatasi?: string;
@@ -27,6 +30,19 @@ export interface HazirlikKosusu {
   cikis_kodu?: number | null;
   sure_ms: number;
   kullanim: { girdi: number; onbellek_okuma: number; onbellek_yazma: number; cikti: number; maliyet_usd: number | null; model: string | null };
+}
+
+/**
+ * Oturum sorulani yanitlayabildi mi (Asama 100)? Yanitlayamadiysa nedeni, yanitladiysa null. okundu: beklenen yanit bulundu mu.
+ * "Soramadim" durumu sessizce "eksik yok" sayilmasin diye planlama ve denetim bunu kullanir.
+ */
+export function oturumSorunu(kosu: (HazirlikKosusu & { zaman_asimi?: boolean }) | undefined, okundu: boolean): string | null {
+  if (!kosu) return t('ot_okunamadi');
+  if (kosu.baslatma_hatasi) return t('to_baslamadi', { hata: kosu.baslatma_hatasi });
+  if (okundu) return null;
+  if (kosu.zaman_asimi || kosu.cikis_kodu === null) return t('ot_durdu');
+  if (kosu.cikis_kodu) return t('ot_kod', { kod: kosu.cikis_kodu, son: kosu.son_metin.replace(/\s+/g, ' ').trim().slice(0, SON_SOZ_SINIRI) || '-' });
+  return t('ot_okunamadi');
 }
 
 export interface TestOnceSonucu {

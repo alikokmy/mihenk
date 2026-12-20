@@ -34,6 +34,8 @@ export interface AjanTanimi {
   /** Calistirilacak program ve basa eklenecek argumanlar; bulunamazsa null. */
   komutBul(): { program: string; onEk: string[] } | null;
   argumanlar(istem: string, cwd?: string): string[];
+  /** Uzun istem stdin'den verilirken argumandaki yerine ne yazilir ('' : hicbir sey). Tanimsizsa arac uzun istem alamaz (Asama 100). */
+  stdinYeri?: string;
   /** Fikir planlamasi (gecici bos klasor, defter yok) icin argumanlar; yoksa argumanlar kullanilir. */
   planlamaArgumanlari?(istem: string): string[];
   /** Ciktinin bir satirindan (JSON ise cozulmus hali, degilse ham metin) kullanim bilgisi. */
@@ -44,6 +46,21 @@ export interface AjanTanimi {
   kullanimKatkisi?(satir: unknown): KullanimKatkisi | undefined;
   /** Ajana verilecek ek ortam degiskenleri (or. projedeki MCP ayar dosyasinin yolu). */
   ortam?(cwd: string): Record<string, string>;
+}
+
+/** Komut satirinin en cok uzunlugu (karakter); asilirsa istem stdin'den gider. */
+const KOMUT_SATIRI_SINIRI = 30_000;
+
+/** Istem komut satirina sigiyorsa argumanda, sigmiyorsa stdin'de gider (Windows siniri 32767; izlek oturumunun bildirimi, 2026-12-20). */
+export function istemiYerlestir(tanim: AjanTanimi, komut: { program: string; onEk: string[] }, istem: string, cwd: string): { argumanlar: string[]; stdin: string | null } | { hata: string } {
+  const argumanlar = [...komut.onEk, ...tanim.argumanlar(istem, cwd)];
+  // Tirnak ve ters bolu komut satirinda ikilenir.
+  const boy = [komut.program, ...argumanlar].reduce((n, a) => n + a.length + 3 + (a.match(/["\\]/g)?.length ?? 0), 0);
+  if (boy <= KOMUT_SATIRI_SINIRI) return { argumanlar, stdin: null };
+  const yer = argumanlar.lastIndexOf(istem);
+  if (tanim.stdinYeri === undefined || yer < 0) return { hata: `istem ${istem.length} karakter; "${tanim.ad}" bu kadar uzun istem alamiyor` };
+  argumanlar.splice(yer, 1, ...(tanim.stdinYeri ? [tanim.stdinYeri] : []));
+  return { argumanlar, stdin: istem };
 }
 
 type Kayit = Record<string, any>;
@@ -114,6 +131,7 @@ export const CLAUDE: AjanTanimi = {
     '--no-session-persistence', '--allowedTools', ...DEFTER_ARACLARI, 'Read', 'Edit', 'Write', 'Glob', 'Grep',
     'Bash(node .mihenk/ekran.mjs:*)', 'PowerShell(node .mihenk/ekran.mjs:*)'], // ekran denemesi (Asama 92)
   // Planlama bos klasorde, dosya yazmadan calisir; alani tanimak icin web'de arayabilir (Asama 93).
+  stdinYeri: '',
   planlamaArgumanlari: (istem) => ['-p', istem, '--output-format', 'stream-json', '--verbose',
     '--no-session-persistence', '--allowedTools', 'WebSearch', 'WebFetch'],
   kullanimKatkisi(satir) {
@@ -215,6 +233,7 @@ export const CODEX: AjanTanimi = {
     return ['exec', '--trust', '--skip-git-repo-check', '--approve-for-me', '--json', ...(m ? ['-m', m] : []), istem];
   },
   // Planlama gecici bos klasorde ve defter olmadan calisir: --trust o klasoru kullanicinin Codex ayarina kalici yazardi.
+  stdinYeri: '-',
   planlamaArgumanlari: (istem) => ['exec', '--skip-git-repo-check', '--approve-for-me', '--json', istem],
   kullanimKatkisi(satir) {
     const s = nesne(satir);
@@ -253,6 +272,7 @@ export const OPENCODE: AjanTanimi = {
     return bulunan ? { program: bulunan, onEk: [] } : null;
   },
   // Model verilmezse opencode.json'daki "model" kullanilir (yerel saglayici, or. yerel/qwen3-coder); MIHENK_OPENCODE_MODEL onu ezer.
+  stdinYeri: '',
   argumanlar: (istem) => {
     const m = process.env.MIHENK_OPENCODE_MODEL;
     return ['run', '--standalone', '--auto', '--format', 'json', ...(m ? ['-m', m] : []), istem];
@@ -297,6 +317,7 @@ export const KILO: AjanTanimi = {
     return process.platform === 'win32' ? null : { program: sarmalayici, onEk: [] };
   },
   // --dir: Kilo oturum klasorunu cwd'den degil PWD'den ve depo kokunden secebiliyor (izlek, 2026-12-11; Asama 60); klasor acikca verilir.
+  stdinYeri: '',
   argumanlar: (istem, cwd) => ['run', '--auto', '--format', 'json', ...(cwd ? ['--dir', cwd] : []), '-m', process.env.MIHENK_KILO_MODEL ?? 'kilo/kilo-auto/free', istem],
   kullanimKatkisi(satir) {
     const k = OPENCODE.kullanimKatkisi!(satir);

@@ -11,7 +11,7 @@ import { projeYolu } from './proje-yolu.js';
 import { projeDosyalari } from './bekci.js';
 import { t } from './dil.js';
 import { kapsamMetni, nesneler, planlamaKos, type KapsamBasligi } from './kapsam.js';
-import type { HazirlikKosusu } from './test-once.js';
+import { oturumSorunu, type HazirlikKosusu } from './test-once.js';
 
 export interface OnerilenIs {
   tur: string;
@@ -112,7 +112,7 @@ export async function fikriBol(o: {
   /** Kullanicinin sectigi kapsam (Asama 93); bossa fikir dogrudan bolunur. */
   kapsam?: readonly KapsamBasligi[];
   kosucu: (tanim: AjanTanimi, istem: string, cwd: string) => Promise<HazirlikKosusu>;
-}): Promise<{ tamam: true; isler: OnerilenIs[]; acikta: string[] } | { tamam: false; neden: string }> {
+}): Promise<{ tamam: true; isler: OnerilenIs[]; acikta: string[]; acikta_neden?: string } | { tamam: false; neden: string }> {
   const fikir = o.fikir.trim();
   if (fikir.length < 10) return { tamam: false, neden: t('fk_kisa') };
   const dosyalar = planlamaDosyalari(o.kok);
@@ -120,6 +120,7 @@ export async function fikriBol(o: {
   const kisa = fikir.slice(0, FIKIR_SINIRI);
   const isler: OnerilenIs[] = [];
   const acikta: string[] = [];
+  let sonSorun: string | null = null;
   // Kapsam parca parca bolunur: ne baslik ne is sayisi sinirlidir. Isi cikmayan baslik sessizce dusmez, bir kez daha sorulur.
   let kalan = kapsam.map((b) => ({ b, deneme: 0 }));
   do {
@@ -127,6 +128,7 @@ export async function fikriBol(o: {
     const grup = kalan.filter((x, i) => (boy += kapsamMetni([x.b])[0]!.length) <= GRUP_SINIRI || i === 0);
     const kosu = await planlamaKos(o.tanim, fikirIstemi(kisa, dosyalar, grup.map((x) => x.b), isler), o.kosucu);
     const cikan = kosu.baslatma_hatasi ? null : baslikliAyikla(kosu.son_metin);
+    if (!cikan) sonSorun = oturumSorunu(kosu, false);
     if (!cikan && !isler.length && !grup.some((x) => x.deneme === 0 && kapsam.length)) return { tamam: false, neden: kosu.baslatma_hatasi ? t('to_baslamadi', { hata: kosu.baslatma_hatasi }) : t('fk_ayiklanamadi') };
     const ayni = new Set(isler.map((x) => x.soru)); // ayni is iki basliktan cikarsa bir kez yapilir
     isler.push(...(cikan ?? []).map((x) => x.is).filter((x) => !ayni.has(x.soru)));
@@ -137,7 +139,7 @@ export async function fikriBol(o: {
   } while (kalan.length);
   if (!isler.length) return { tamam: false, neden: t('fk_ayiklanamadi') };
   if (kapsam.length) kapsamYaz(o.kok, kisa, kapsam);
-  return { tamam: true, isler: isler.map((x) => ({ ...x, fikir: kisa })), acikta };
+  return { tamam: true, isler: isler.map((x) => ({ ...x, fikir: kisa })), acikta, ...(acikta.length && sonSorun ? { acikta_neden: sonSorun } : {}) };
 }
 
 /** Fikirden cikan isin istemine giden butun: kullanicinin asil istegi, kardes isler ve parcayi programa baglama kurali (Asama 92). */

@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { agacSil } from './agac.js';
 import type { AjanTanimi } from './ajanlar.js';
 import { t } from './dil.js';
-import type { HazirlikKosusu } from './test-once.js';
+import { oturumSorunu, type HazirlikKosusu } from './test-once.js';
 
 export const ONCELIKLER = ['temel', 'onemli', 'ek'] as const;
 export type Oncelik = (typeof ONCELIKLER)[number];
@@ -27,7 +27,7 @@ export interface KapsamBasligi {
 export interface Kapsam { alan: string; kaynaklar: string[]; basliklar: KapsamBasligi[] }
 
 /** Sayi siniri yoktur (kullanici karari 2026-12-19): yeni baslik cikmayana dek sorulur. Bu yalniz sonsuz donguyu keser. */
-const EKSIK_TURU = 6;
+const EKSIK_TURU = 25;
 /** Eksik sorulurken bulunan basligin istemdeki en cok uzunlugu (karakter); baslik atilmaz, yalniz kisaltilir. */
 const BULUNAN_SINIRI = 300;
 /** Kullanicinin kapsama ekledigi metnin en cok uzunlugu (karakter). */
@@ -111,7 +111,13 @@ export async function planlamaKos(tanim: AjanTanimi, istem: string, kosucu: (tan
   }
 }
 
-export type KapsamSonucu = { tamam: true; kapsam: Kapsam } | { tamam: false; neden: string };
+/** eksik_arama: eksik aramasi yarida kaldiysa nedeni; liste tam olmayabilir (Asama 100). */
+export type KapsamSonucu = { tamam: true; kapsam: Kapsam; eksik_arama?: string } | { tamam: false; neden: string };
+
+/** Eksik turu yanit verdi mi: bos "basliklar" dizisi de yanittir (eksik kalmadi). */
+const kapsamSorunu = (k: HazirlikKosusu): string | null => {
+  return oturumSorunu(k, [...nesneler(k.son_metin, 'kapsam')].some((d) => Array.isArray((d.kapsam as Record<string, unknown> | undefined)?.basliklar)));
+};
 
 export async function kapsamCikar(o: { fikir: string; dosyalar: readonly string[]; tanim: AjanTanimi; kosucu: (tanim: AjanTanimi, istem: string, cwd: string) => Promise<HazirlikKosusu> }): Promise<KapsamSonucu> {
   if (o.fikir.trim().length < 10) return { tamam: false, neden: t('fk_kisa') };
@@ -119,17 +125,23 @@ export async function kapsamCikar(o: { fikir: string; dosyalar: readonly string[
   if (kosu.baslatma_hatasi) return { tamam: false, neden: t('to_baslamadi', { hata: kosu.baslatma_hatasi }) };
   const kapsam = kapsamAyikla(kosu.son_metin);
   if (!kapsam) return { tamam: false, neden: t('kp_ayiklanamadi') };
+  let eksikArama: string | null = t('kp_tur_siniri', { sayi: EKSIK_TURU });
   const ad = (b: KapsamBasligi): string => b.ad.toLocaleLowerCase('tr');
   for (let i = 0; i < EKSIK_TURU; i++) {
-    const ek = await planlamaKos(o.tanim, kapsamIstemi(o.fikir.trim(), o.dosyalar, kapsam.basliklar), o.kosucu);
-    const bulunan = ek.baslatma_hatasi ? null : kapsamAyikla(ek.son_metin);
+    const istem = kapsamIstemi(o.fikir.trim(), o.dosyalar, kapsam.basliklar);
+    let ek = await planlamaKos(o.tanim, istem, o.kosucu);
+    let sorun = kapsamSorunu(ek);
+    // Bir kez daha sorulur. Ek cumle istemi degistirir: saklanan okunamaz yanit (planBellegi) geri gelmez.
+    if (sorun) { ek = await planlamaKos(o.tanim, `${istem}\nONCEKI DENEMEDE YANIT ALINAMADI: son iletinde yalniz istenen JSON'u yaz.`, o.kosucu); sorun = kapsamSorunu(ek); }
+    if (sorun) { eksikArama = sorun; break; }
+    const bulunan = kapsamAyikla(ek.son_metin);
     const var_ = new Set(kapsam.basliklar.map(ad));
     const yeni = bulunan?.basliklar.filter((b) => !var_.has(ad(b))) ?? [];
-    if (!yeni.length) break;
+    if (!yeni.length) { eksikArama = null; break; }
     kapsam.basliklar = basliklariTemizle([...kapsam.basliklar, ...yeni]);
     kapsam.kaynaklar = [...new Set([...kapsam.kaynaklar, ...bulunan!.kaynaklar])];
   }
-  return { tamam: true, kapsam };
+  return { tamam: true, kapsam, ...(eksikArama ? { eksik_arama: eksikArama } : {}) };
 }
 
 /** Kullanicinin ekledikleri asil istege katilir: boylece her isin istemine de gider. */

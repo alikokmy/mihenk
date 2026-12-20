@@ -2318,3 +2318,22 @@ temel başlık bırakıldı, 15 iş çıktı. 15/15 "geçti", 80 dk (iş başın
   pencereyi açık bıraktığı için koşu bitmiyordu. Test düzeltildi (kasten kaldırılınca 40 sn'de bitiyor); programda kusur yoktu. **İlk gerçek güncelleme:** yayımlanmış
   0.16.0 paketi 0.16.1'i GitHub'dan indirdi, sayfa kapandıktan yaklaşık 3 dakika sonra pencere kapanınca kendiliğinden geçti, 0.16.0 yedekte.
   İndirme bağlantıları boyutla doğrulandı; izlek'e kuruldu; v0.16.0'ın zip'leri yayın kuralı gereği silindi.
+
+## Aşama 100 sonucu: "soramadım" artık "eksik yok" sayılmıyor (2026-12-20)
+
+**Bildirim doğruydu.** izlek'te kapsam 102 başlığa çıkınca eksik sorusu Windows komut satırı sınırını (32.767 karakter) aştı, araç hiç
+başlamadı (`spawn ENAMETOOLONG`) ve mihenk bunu "eksik kalmadı" saydı. Kota, süre ve okunamayan yanıt da aynı yoldan sessizce geçiyordu.
+
+- **Uzun istem:** 39.110 karakterlik istem stdin'den Claude, Codex, Kilo ve OpenCode'a verildi; dördü de sondaki sözcüğü doğru yazdı.
+  mihenk'in kendi yolundan, gerçek Claude ile 51.039 karakterlik eksik sorusu 52 sn'de yanıtlandı (en az 9 yeni başlık).
+- **Aynı kusur iki yerde daha vardı:** tur sınırı (6) sessizdi; bölme, hatayı söylemeden "iş çıkmadı" diyordu. Denetçi de çökünce kayda
+  "eksik bulmadı" yazıyordu.
+- **Süren futbol ölçümü (s0152) etkilendi:** kapsamı 88 başlıkta tur sınırı yüzünden kesildi, son turda hâlâ 9 yeni başlık çıkıyordu. İstem
+  orada 22.747 karakterdi, komut satırı hatası yok. Ölçüm sürüyor; sonucu okurken planın tam olmadığı yazılacak. Biten 37 denetçi
+  oturumunun hepsi yanıt vermiş.
+- **Olumsuz / sınır:** kapsam artık daha çok tur sorabilir (en çok 25), plan süresi uzar; ne kadar uzadığı ölçülmedi. Antigravity, Cline ve
+  Qwen için stdin denenmedi: uzun istemde açık hata verirler. Yanıt gelmeyen tur işi durdurmaz, yalnız uyarır.
+
+## Sürüm 0.16.2 (2026-12-20)
+
+- Aşama 100 ile yayımlandı. `npm test` 425/425.
