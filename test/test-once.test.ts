@@ -11,7 +11,7 @@ import { ayarYaz } from '../src/ayar.js';
 import { Defter } from '../src/defter.js';
 import { listeDenetimi } from '../src/liste-denetim.js';
 import { listeyiYurut } from '../src/surucu.js';
-import { komutuAyikla } from '../src/test-once.js';
+import { hazirlikIstemi, komutuAyikla } from '../src/test-once.js';
 import { kur } from '../src/kur.js';
 
 const BETIKLER = mkdtempSync(join(tmpdir(), 'mihenk-testonce-ajan-'));
@@ -127,4 +127,11 @@ test('kullanici komut yazmak zorunda degil: liste denetimi komutsuz isi uyarisiz
   assert.deepEqual(listeDenetimi(kok, [{ ...IS }]), []);
   assert.equal(komutuAyikla('once {"dogrulama_komutu": "x"} sonra {"dogrulama_komutu": "node --test \\"a b.test.js\\""}'), 'node --test "a b.test.js"');
   assert.equal(komutuAyikla('komut yok'), null);
+});
+
+test('KABUL hazirlik talimati test tasarimi kurallarini tasir: sinir degeri, hatali giris, istekten hesaplanan beklenti (Asama 99)', () => {
+  const m = hazirlikIstemi({ tur: 'ozellik', soru: 's', beklenti: 'b', yanlissa: 'y' }, ['node']);
+  assert.match(m, /sinirin hemen altini, tam kendisini ve hemen ustunu/);
+  assert.match(m, /hatali ya da bos girisi.*beklenti uydurma/);
+  assert.match(m, /Beklenen degeri istekten kendin hesapla/);
 });

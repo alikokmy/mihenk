@@ -2294,3 +2294,25 @@ temel başlık bırakıldı, 15 iş çıktı. 15/15 "geçti", 80 dk (iş başın
 - Aşama 98 ile yayımlandı. `npm test` 418/418. Ara commit'lerden birinde "OpenCode + yerel model" testi bir kez kaldı (23 sn), sonraki iki tam
   koşuda geçti; nedeni aranmadı. İndirme bağlantıları boyutla doğrulandı (OpenCode 2.6.6); izlek'e kuruldu. Önceki sürümün (v0.15.2) zip'leri
   yayın kuralı gereği silindi.
+
+## Aşama 99 sonucu: kabul testine test tasarımı kuralları (2026-12-20)
+
+**Kurallar girdi, yararı ölçülemedi.** Haiku 5.5, yalnız hazırlık oturumu; her test doğru programda ve kusur eklenmiş programlarda koşuldu.
+
+| İş | Tekrar (kol başına) | Eski talimat | Yeni talimat | Süre (eski / yeni) |
+|---|---|---|---|---|
+| kargo, kullanıcı adı, indirim (ön kayıtlı) | 4'er | 92/92 | 92/92 | 17 / 18 sn |
+| scooter ücreti (ek tur) | 6 | 96/96 | 96/96 | 23 / 25 sn |
+| kadro denetimi (ek tur) | 6 | 96/114 | 99/114 | 32 / 40 sn |
+
+- Haksız ret yok: 48 testin hepsi doğru programı geçirdi. Scooter'da bir kusur aslında doğru programla aynı sonucu veriyordu, sayılmadı.
+- **Olumsuz:** eski talimatla da sınırlar zaten deneniyordu. Kadrodaki 3 fark tesadüften ayrılmaz; orada süre 8 sn uzadı.
+- İlk tur ayırt etmediği için ek tur sonradan, sonuç görülerek eklendi; ön kayıtlı değildir.
+- **Bulgu:** iki kolda da kaçanlar aynı türden: kuralın kapsamı (yalnız ilk 11'e bakması gereken kuralın bütün kadroya bakması) ve sınırın çok
+  ötesi (5 sarı yerine 6). Üç kural bunu hedeflemiyor.
+- **Sınır:** küçük, tek dosyalık işler ve tek model. Ekranlı uzun işte ve ücretsiz modelde denenmedi.
+
+## Sürüm 0.16.1 (2026-12-20)
+
+- Aşama 99 ile yayımlandı. `npm test` 419/419. Yayından önceki koşu takıldı: test dosyaları Başlangıç klasörünü paylaşıyordu, kalan test de
+  pencereyi açık bıraktığı için koşu bitmiyordu. Test düzeltildi (kasten kaldırılınca 40 sn'de bitiyor); programda kusur yoktu. 0.16.0 paketi bu sürüme kendisi geçti: @GECIS@.

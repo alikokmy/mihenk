@@ -130,6 +130,10 @@ export function hazirlikIstemi(is: { tur: string; soru: string; beklenti: string
     ...EKRAN_TEST_TARIFI,
     ...(oncekiRed ? [`ONCEKI DENEMEN KABUL EDILMEDI ve dosyalarin geri alindi. Neden: ${oncekiRed}. Ayni hatayi yineleme.`] : []),
     '- Test davranisi sinamali: programi calistirip sonucuna baksin. Uygulama dosyasini metin olarak okuyup icinde soz arayan test reddedilir.',
+    // Asama 99: test tasarimi kurallari (alinurettin/qa-prompt-builder v2.0.0, MIT; yalniz fikir alindi, metin mihenk'in).
+    '- Istekte bir sinir varsa (en az, en cok, "ve uzeri", sure, uzunluk) uc degeri dene: sinirin hemen altini, tam kendisini ve hemen ustunu.',
+    '- Basarili yolun yaninda istegin gerektirdigi en az bir hatali ya da bos girisi de dene. Istekte davranisi yazmayan durum icin beklenti uydurma.',
+    '- Beklenen degeri istekten kendin hesapla ve teste sayi ya da metin olarak yaz; programin kodundan ya da ciktisindan alma.',
     '- Test, beklentiyi gercekten olcmeli ve su an KALMALI (is henuz yapilmadi). Test sonradan degistirilmeyecek; iyi dusun.',
     `- Testi kosan tek komutu son iletinde tam olarak su bicimde yaz: {"dogrulama_komutu": "node --test test/ornek.test.js"}`,
     `- Komut kabuk karakteri (&&, |, >, $) icermez; yalniz su programlardan biriyle baslar: ${izinli.join(', ')}.`,
