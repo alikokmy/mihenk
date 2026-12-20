@@ -2,8 +2,9 @@
 // icerikler .mihenk/nesneler/ altinda icerik adiyla bir kez saklanir. Geri alma iki fotograf arasindaki farki tersine cevirir.
 // Is bittikten sonra baska bir is ya da kullanici bir dosyayi degistirdiyse ona dokunulmaz ("cakisma" diye bildirilir).
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmdirSync, rmSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmdirSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { agacSil } from './agac.js';
 import { projeDosyalari } from './bekci.js';
 import { t } from './dil.js';
 import { goreliYolMu, projeYolu } from './proje-yolu.js';
@@ -113,7 +114,7 @@ const tutYolu = (kok: string): string => projeYolu(kok, '.mihenk/geri/tut.json',
 export function fotografTut(kok: string, isId: number): void {
   try { writeFileSync(tutYolu(kok), JSON.stringify([...new Set([...tutulanlar(kok), isId])])); } catch { /* yazilamazsa is suren budamayla kalir */ }
 }
-export const fotograflariBirak = (kok: string): void => rmSync(tutYolu(kok), { force: true });
+export const fotograflariBirak = (kok: string): void => agacSil(tutYolu(kok));
 function tutulanlar(kok: string): number[] {
   try { const x = JSON.parse(readFileSync(tutYolu(kok), 'utf8')) as unknown; return Array.isArray(x) ? x.filter((y): y is number => typeof y === 'number') : []; } catch { return []; }
 }

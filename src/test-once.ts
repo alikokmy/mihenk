@@ -7,8 +7,9 @@
 // doner); hazirliktaki halleri .mihenk/ciktilar/hazirlik-<etiket>-geri altinda saklanir. Yoksa kalan test sonraki "butun testler"
 // denetiminde gerileme sanilirdi (SONUCLAR "Surum 0.10", olumsuz not 2).
 import { createHash } from 'node:crypto';
-import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { agacSil } from './agac.js';
 import type { AjanTanimi } from './ajanlar.js';
 import { projeDosyalari, TEST_DOSYASI } from './bekci.js';
 import { t } from './dil.js';
@@ -92,7 +93,7 @@ export function hazirligiGeriAl(kok: string, once: Map<string, Iz>, degisen: str
       if (eski) {
         mkdirSync(dirname(yol), { recursive: true });
         writeFileSync(yol, eski.icerik!);
-      } else rmSync(yol, { force: true });
+      } else agacSil(yol);
       geri_alinan.push(y);
     } catch {
       geri_alinamayan.push(y);

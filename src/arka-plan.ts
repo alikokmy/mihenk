@@ -2,9 +2,10 @@
 // bekletmesin. hukum_ver arka_plan ile cagrilinca dogrulama ayri bir surecte ("mihenk hukum") kosar, sonucu deftere yazar; is o zamana
 // kadar acik kalir (kapi da acik isi bilir). Ayni is icin ikinci kosu baslatilmaz.
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { agacSil } from './agac.js';
 import { Ret } from './hata.js';
 
 export interface ArkaPlanKosusu {
@@ -50,12 +51,12 @@ export function arkaPlanKosusu(kok: string, isId: number): ArkaPlanKosusu | null
   } catch {
     // bozuk kayit
   }
-  rmSync(yol, { force: true });
+  agacSil(yol);
   return null;
 }
 
 export function arkaPlanBitti(kok: string, isId: number): void {
-  rmSync(dosya(kok, isId), { force: true });
+  agacSil(dosya(kok, isId));
 }
 
 /** Dogrulamayi ayri, bagimsiz bir surecte baslatir; o surec bitince sonucu deftere yazar. */

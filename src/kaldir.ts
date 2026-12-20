@@ -4,7 +4,7 @@
 //   - kullanici kurulumdan sonra degistirdiyse: yalniz mihenk'in parcasi (isaretli blok, mihenk anahtari, kapi kancasi) cikarilir.
 // Defter (.mihenk/) kullanicinin is kaydidir: varsayilan olarak proje disina (yerel uygulama verisi) tasinir, proje temiz kalir.
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmdirSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { agacKopyala, agacSil } from './agac.js';
@@ -22,6 +22,8 @@ export interface DosyaKaydi {
 
 export interface KurulumKaydi {
   surum: 1;
+  /** Dosyalari en son yazan mihenk surumu (Asama 98): pencere eski surumle kurulmus projeyi kendisi yeniler. */
+  mihenk_surumu?: string;
   dosyalar: Record<string, DosyaKaydi>;
   /** Kurulumun olusturdugu dizinler (bossa silinir). */
   dizinler: string[];
@@ -51,7 +53,7 @@ export function kayitOku(kok: string): KurulumKaydi {
 export function kayitYaz(kok: string, k: KurulumKaydi): void {
   if (Object.keys(k.dosyalar).length === 0 && k.dizinler.length === 0) {
     // Bos kayit iz birakmaz: dosya ve (bos kaldiysa) yedek dizini ile .mihenk silinir.
-    rmSync(kayitYolu(kok), { force: true });
+    agacSil(kayitYolu(kok));
     for (const g of ['.mihenk/kurulum-yedek', '.mihenk']) {
       try {
         const d = projeYolu(kok, g, 'dizin');
@@ -184,7 +186,7 @@ export function bosDizinleriSil(kok: string, kayit: KurulumKaydi): void {
 
 /** Yedegi siler (dosya kayittan cikarken). */
 export function yedegiSil(kok: string, g: string): void {
-  rmSync(yedekYolu(kok, g), { force: true });
+  agacSil(yedekYolu(kok, g));
 }
 
 // ---- kaldirma ----
@@ -267,7 +269,7 @@ export function kaldir(hedefDizin: string, secenek: KaldirSecenekleri = {}): Kal
   // Defter.
   if (existsSync(mihenkDizini)) {
     agacSil(yedekDizini);
-    rmSync(kayitYolu(kok), { force: true });
+    agacSil(kayitYolu(kok));
     const kalan = readdirSync(mihenkDizini);
     if (kalan.length === 0) {
       rmdirSync(mihenkDizini);

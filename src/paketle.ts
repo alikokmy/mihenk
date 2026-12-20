@@ -8,7 +8,7 @@
 //   KURULUM.txt               duz dille kurulum
 // Kurulumun yazdigi ayarlar (MCP, kanca, .cmd) paketin node.exe'sini mutlak yolla cagirir: paket acildigi yerde kalmalidir.
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { agacKopyala, agacSil } from './agac.js';
@@ -131,7 +131,7 @@ export function paketle(cikis: string, o: { zip?: boolean; depo?: string; openco
   let zip: string | null = null;
   if (o.zip !== false) {
     zip = `${klasor}.zip`;
-    rmSync(zip, { force: true });
+    agacSil(zip);
     // Windows'un kendi tar.exe'si (bsdtar) tam yoluyla: PATH'te Git'in GNU tar'i varsa -a ile zip uretmez (2026-11-21, Git Bash'te goruldu).
     const tar = process.platform === 'win32' ? join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe') : 'tar';
     const r = spawnSync(tar, ['-a', '-c', '-f', zip, '-C', resolve(cikis), ad], { encoding: 'utf8', windowsHide: true });

@@ -37,7 +37,7 @@ test('KABUL Turkce harfli klasorde kur ve kaldir: cokmez, iz birakmaz, defter ar
   agacSil(k); agacSil(arsivDizini);
 });
 
-test('KABUL kaynakta recursive rmSync ya da cpSync yok: hepsi agac.ts uzerinden', () => {
+test('KABUL kaynakta rmSync ya da cpSync yok: hepsi agac.ts uzerinden (2026-12-20: tek dosya silen rmSync de sessizce silmiyor)', () => {
   const src = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'src');
-  for (const d of readdirSync(src)) assert.doesNotMatch(readFileSync(join(src, d), 'utf8'), /\brmSync\([^;\n]*recursive: true|\bcpSync\(/, d);
+  for (const d of readdirSync(src).filter((x) => x !== 'sabitler.ts')) assert.doesNotMatch(readFileSync(join(src, d), 'utf8'), /\b(rmSync|cpSync)\(/, d);
 });

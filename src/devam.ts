@@ -4,7 +4,7 @@
 //   2) plan cikarma adiminin her oturumunun yaniti saklanir; kesilince yalniz eksik oturumlar kosar;
 //   3) yardimci oturum (hazirlik, denetci) sirasinda kesildiyse onun biraktigi dosyalar geri alinir: o oturum kod degistiremez.
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { uptime } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -59,7 +59,7 @@ export function devamYaz(kok: string, ne: DevamKaydi['ne']): boolean {
 
 export function devamSil(kok: string): void {
   const dosya = baslangicDosyasi(kok);
-  for (const y of [dosya, durumYolu(kok)]) if (y) { try { rmSync(y, { force: true }); } catch { /* kilitli */ } }
+  for (const y of [dosya, durumYolu(kok)]) if (y) { try { agacSil(y); } catch { /* kilitli */ } }
 }
 
 /** Bilgisayar acildi: ne surdurulecek? ilerleme: kapanan is + biten plan oturumu sayisi. Ilerlemeyen acilislar sinirlidir. */
@@ -83,7 +83,7 @@ type Kosucu = (tanim: AjanTanimi, istem: string, cwd: string) => Promise<Hazirli
 export function planBellegi(kok: string, kosucu: Kosucu): { kosucu: Kosucu; sonuncuyuUnut(): void } {
   let sonYol = '';
   // Okunamayan yanit plani durdurur; saklanirsa "bir daha deneyin" hep ayni bozuk yaniti verirdi.
-  return { sonuncuyuUnut: () => { if (sonYol) rmSync(sonYol, { force: true }); }, kosucu: async (tanim, istem, cwd) => {
+  return { sonuncuyuUnut: () => { if (sonYol) agacSil(sonYol); }, kosucu: async (tanim, istem, cwd) => {
     const yol = join(planDizini(kok), `${createHash('sha256').update(`${tanim.ad}\n${istem}`).digest('hex')}.json`);
     sonYol = yol;
     const eski = oku<HazirlikKosusu>(yol);
@@ -104,7 +104,7 @@ export function fikirDurumuYaz<S>(kok: string, istek: Record<string, unknown>, s
   mkdirSync(join(kok, '.mihenk'), { recursive: true });
   writeFileSync(fikirYolu(kok), JSON.stringify({ istek, sonuc, pid: process.pid, zaman: Date.now() } satisfies FikirDurumu<S>));
 }
-export const fikirDurumuSil = (kok: string): void => rmSync(fikirYolu(kok), { force: true });
+export const fikirDurumuSil = (kok: string): void => agacSil(fikirYolu(kok));
 /** Onceki pencereden kalan plan; baska bir pencere su an yurutuyorsa null. */
 export function fikirDurumuOku<S>(kok: string): FikirDurumu<S> | null {
   const f = oku<FikirDurumu<S>>(fikirYolu(kok));
@@ -120,12 +120,12 @@ const yardimciYolu = (kok: string): string => projeYolu(kok, '.mihenk/yardimci.j
 /** Yardimci oturum boyunca projenin fotografi durur (is numarasi 0: gercek islerin numarasi 1'den baslar). */
 export async function yardimciOturum<T>(kok: string, isle: () => Promise<T>): Promise<T> {
   const foto = projeYolu(kok, '.mihenk/geri/is-0-bas.json', 'dosya');
-  try { rmSync(foto, { force: true }); fotografCek(kok, 0, 'bas'); writeFileSync(yardimciYolu(kok), '1'); } catch { /* fotograf cekilemezse is yine surer */ }
+  try { agacSil(foto); fotografCek(kok, 0, 'bas'); writeFileSync(yardimciYolu(kok), '1'); } catch { /* fotograf cekilemezse is yine surer */ }
   try {
     return await isle();
   } finally {
-    rmSync(yardimciYolu(kok), { force: true });
-    rmSync(foto, { force: true });
+    agacSil(yardimciYolu(kok));
+    agacSil(foto);
   }
 }
 /** Liste baslarken: kesilen yardimci oturumun degistirdigi dosyalar eski haline doner; simdiki halleri yedeklenir. Donus: dosyalar. */
@@ -145,12 +145,12 @@ export function yarimYardimciyiGeriAl(kok: string): string[] {
         const yeni = simdi.has(y) ? readFileSync(tam) : null;
         if (yeni && eski && yeni.equals(eski)) continue;
         if (yeni) { const h = projeYolu(kok, `${yedek}/${y}`, 'dosya'); mkdirSync(dirname(h), { recursive: true }); writeFileSync(h, yeni); }
-        if (eski) { mkdirSync(dirname(tam), { recursive: true }); writeFileSync(tam, eski); } else rmSync(tam, { force: true });
+        if (eski) { mkdirSync(dirname(tam), { recursive: true }); writeFileSync(tam, eski); } else agacSil(tam);
         donen.push(y);
       } catch { /* okunamayan dosyaya dokunulmaz */ }
     }
   }
-  rmSync(yardimciYolu(kok), { force: true });
-  rmSync(projeYolu(kok, '.mihenk/geri/is-0-bas.json', 'dosya'), { force: true });
+  agacSil(yardimciYolu(kok));
+  agacSil(projeYolu(kok, '.mihenk/geri/is-0-bas.json', 'dosya'));
   return donen;
 }
