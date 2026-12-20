@@ -67,6 +67,18 @@ test('KABUL var olan basliklardan surer: ilk tur atlanir, eksik aramasi onlari v
   assert.equal(r.eksik_arama, undefined);
 });
 
+test('KABUL arama art arda iki turda yeni temel cikmayinca durur; onemli ve ek bulunanlar listede kalir', async () => {
+  const bo = (ad: string, oncelik: string): object => ({ ...b(ad), oncelik });
+  const yanit = [[bo('A', 'temel')], [bo('B', 'ek')], [bo('C', 'temel'), bo('D', 'onemli')], [bo('E', 'ek')], [bo('F', 'onemli')], [bo('G', 'temel')]];
+  let n = 0;
+  const r = await kapsamCikar({ fikir: FIKIR, dosyalar: [], tanim, kosucu: async () => kosu({ kapsam: { alan: 'a', basliklar: yanit[n++] } }) });
+  assert.ok(r.tamam);
+  assert.equal(n, 5, 'G sorulmaz');
+  assert.deepEqual(r.kapsam.basliklar.map((x) => x.ad).sort(), ['A', 'B', 'C', 'D', 'E', 'F']);
+  assert.equal(r.doydu, 2);
+  assert.equal(r.eksik_arama, undefined);
+});
+
 test('KABUL bolme: is cikmayan baslikla birlikte son hata da doner', async () => {
   let n = 0;
   const r = await fikriBol({ kok: mkdtempSync(join(tmpdir(), 'mihenk-uzun-')), fikir: FIKIR, tanim, kapsam: [b('A'), b('B')] as KapsamBasligi[],

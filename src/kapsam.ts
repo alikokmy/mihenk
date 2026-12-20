@@ -28,6 +28,8 @@ export interface Kapsam { alan: string; kaynaklar: string[]; basliklar: KapsamBa
 
 /** Sayi siniri yoktur (kullanici karari 2026-12-19): yeni baslik cikmayana dek sorulur. Bu yalniz sonsuz donguyu keser. */
 const EKSIK_TURU = 25;
+/** Art arda bu kadar turda yeni "temel" baslik cikmazsa arama durur; bulunan "onemli" ve "ek" basliklar listede kalir. */
+const DOYMA_TURU = 2;
 /** Eksik sorulurken bulunan basligin istemdeki en cok uzunlugu (karakter); baslik atilmaz, yalniz kisaltilir. */
 const BULUNAN_SINIRI = 300;
 /** Kullanicinin kapsama ekledigi metnin en cok uzunlugu (karakter). */
@@ -111,8 +113,8 @@ export async function planlamaKos(tanim: AjanTanimi, istem: string, kosucu: (tan
   }
 }
 
-/** eksik_arama: eksik aramasi yarida kaldiysa nedeni; liste tam olmayabilir (Asama 100). */
-export type KapsamSonucu = { tamam: true; kapsam: Kapsam; eksik_arama?: string } | { tamam: false; neden: string };
+/** eksik_arama: eksik aramasi yarida kaldiysa nedeni; liste tam olmayabilir (Asama 100). doydu: kac turdur temel cikmadigi icin durdu, ek oneri hala geliyordu. */
+export type KapsamSonucu = { tamam: true; kapsam: Kapsam; eksik_arama?: string; doydu?: number } | { tamam: false; neden: string };
 
 /** Eksik turu yanit verdi mi: bos "basliklar" dizisi de yanittir (eksik kalmadi). */
 const kapsamSorunu = (k: HazirlikKosusu): string | null => {
@@ -131,6 +133,7 @@ export async function kapsamCikar(o: { fikir: string; dosyalar: readonly string[
     if (!kapsam) return { tamam: false, neden: t('kp_ayiklanamadi') };
   }
   let eksikArama: string | null = t('kp_tur_siniri', { sayi: EKSIK_TURU });
+  let temelsiz = 0, doydu = 0;
   const ad = (b: KapsamBasligi): string => b.ad.toLocaleLowerCase('tr');
   for (let i = 0; i < EKSIK_TURU; i++) {
     const istem = kapsamIstemi(o.fikir.trim(), o.dosyalar, kapsam.basliklar);
@@ -145,8 +148,11 @@ export async function kapsamCikar(o: { fikir: string; dosyalar: readonly string[
     if (!yeni.length) { eksikArama = null; break; }
     kapsam.basliklar = basliklariTemizle([...kapsam.basliklar, ...yeni]);
     kapsam.kaynaklar = [...new Set([...kapsam.kaynaklar, ...bulunan!.kaynaklar])];
+    // Buyuk alanda elestirmen her turda akla yatkin ek ozellik bulur (izlek: 7 turda hep 5-11 yeni); dogal son temelin tukenmesidir.
+    temelsiz = yeni.some((b) => b.oncelik === 'temel') ? 0 : temelsiz + 1;
+    if (temelsiz >= DOYMA_TURU) { eksikArama = null; doydu = DOYMA_TURU; break; }
   }
-  return { tamam: true, kapsam, ...(eksikArama ? { eksik_arama: eksikArama } : {}) };
+  return { tamam: true, kapsam, ...(eksikArama ? { eksik_arama: eksikArama } : {}), ...(doydu ? { doydu } : {}) };
 }
 
 /** Kullanicinin ekledikleri asil istege katilir: boylece her isin istemine de gider. */

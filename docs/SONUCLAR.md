@@ -2347,3 +2347,14 @@ başlamadı (`spawn ENAMETOOLONG`) ve mihenk bunu "eksik kalmadı" saydı. Kota,
 - izlek oturumunun önerisi: `kapsamCikar({ ..., bulunan })` daha önce çıkmış başlıklarla ilk turu atlar, eksik aramasını onlardan sürdürür;
   bozuk başlık atılır, yinelenen eklenmez. Yalnız programdan kullanılan bir seçenek, pencerede karşılığı yok; bu yüzden sürüm alınmadı
   (izlek mihenk'i geliştirme klasöründen kullanıyor). `npm test` 426/426.
+
+## Aşama 101 sonucu: kapsam araması temel başlık tükenince durur (2026-12-21)
+
+- **Veri (izlek oturumu):** 0.16.2'nin istemiyle 125 başlıktan sürdürülen aramada 7 turda +11, +10, +5, +8, +6, +6, +6 yeni başlık geldi
+  (2,81 usd). Sayı düşmedi, hiçbir tur "eksik yok" demedi; 52 başlığın 6'sı temeldi. "Yeni başlık 0" ölçütüyle 25 turluk sınır hep dolardı.
+- **Futbol planı (s0152):** yeni temeller turlara göre 13, 0, 2, 2, 1, 1, 0. Geç gelen temeller (kayıt koruması, arka plan lig simülasyonu)
+  gerçekten gerekliydi, bu yüzden tek boş tur yetmez; ölçüt "art arda 2 turda yeni temel yok". Bu veride 7. turdan sonra durulurdu.
+- **Olumsuz / sınır:** ölçüt geçmiş veriye bakılarak seçildi, ön kayıtlı değil. Durduktan sonra yeni temel çıkıp çıkmadığı ölçülmedi.
+  Model bir eksiği "önemli" diye işaretlerse ölçüt onu temel saymaz.
+- `npm test` 427/427. Sürüm 0.16.3.
+
