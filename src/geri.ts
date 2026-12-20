@@ -2,7 +2,7 @@
 // icerikler .mihenk/nesneler/ altinda icerik adiyla bir kez saklanir. Geri alma iki fotograf arasindaki farki tersine cevirir.
 // Is bittikten sonra baska bir is ya da kullanici bir dosyayi degistirdiyse ona dokunulmaz ("cakisma" diye bildirilir).
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmdirSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmdirSync, rmSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { projeDosyalari } from './bekci.js';
 import { t } from './dil.js';
@@ -108,6 +108,16 @@ export function fotografCek(kok: string, isId: number, an: 'bas' | 'son'): Fotog
   return f;
 }
 
+const tutYolu = (kok: string): string => projeYolu(kok, '.mihenk/geri/tut.json', 'dosya');
+/** Liste surerken gecen islerin fotografi budanmaz: eski testin uyarlamasi o isin degisikligiyle sinanir (Asama 97). Liste bitince birakilir. */
+export function fotografTut(kok: string, isId: number): void {
+  try { writeFileSync(tutYolu(kok), JSON.stringify([...new Set([...tutulanlar(kok), isId])])); } catch { /* yazilamazsa is suren budamayla kalir */ }
+}
+export const fotograflariBirak = (kok: string): void => rmSync(tutYolu(kok), { force: true });
+function tutulanlar(kok: string): number[] {
+  try { const x = JSON.parse(readFileSync(tutYolu(kok), 'utf8')) as unknown; return Array.isArray(x) ? x.filter((y): y is number => typeof y === 'number') : []; } catch { return []; }
+}
+
 /**
  * Eski fotograflari temizler: en son `sakla` kapanan isin fotografi kalir (0: hicbiri); acik islerinki hep kalir.
  * Sonra hicbir fotografin kullanmadigi icerikler silinir. Silinen is numaralarini doner.
@@ -117,7 +127,8 @@ export function fotograflariBuda(kok: string, sakla: number): number[] {
   if (!existsSync(d)) return [];
   const adlar = readdirSync(d);
   const kapali = [...new Set(adlar.map((a) => /^is-(\d+)-son\.json$/.exec(a)?.[1]).filter((x): x is string => x !== undefined).map(Number))].sort((a, b) => b - a);
-  const silinecek = kapali.slice(Math.max(0, sakla));
+  const tut = new Set(tutulanlar(kok));
+  const silinecek = kapali.slice(Math.max(0, sakla)).filter((x) => !tut.has(x));
   for (const id of silinecek) {
     for (const an of ['bas', 'son'] as const) {
       try {

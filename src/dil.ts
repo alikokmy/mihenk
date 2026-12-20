@@ -255,6 +255,7 @@ export const METINLER = {
   dn_eksik: { tr: 'Denetçi programı denedi, istenen şu şeyler yok: {liste}', en: 'The checker tried the program; these are missing: {liste}' },
   dn_atlandi: { tr: 'Denetçinin bulgusu kalan bir testle gösterilemedi, hükme katılmadı: {neden}', en: 'The checker\'s finding could not be shown with a failing test and was not counted: {neden}' },
   on_bozuldu: { tr: 'Bu iş önceki işlerin testlerini bozdu: {liste}', en: 'This job broke the tests of earlier jobs: {liste}' },
+  uy_uyarlandi: { tr: 'Önceki bir işin testi yeni akışa uyarlandı, ölçtüğü şey aynı ({komut}): {neden}', en: 'The test of an earlier job was adapted to the new flow; what it measures is unchanged ({komut}): {neden}' },
   pb_bolundu: { tr: 'İş bu haliyle bitmedi; {sayi} küçük işe bölündü ve listeye eklendi.', en: 'The job could not be finished as is; it was split into {sayi} smaller jobs and added to the list.' },
   kb_basliyor: { tr: 'Son kabul: plan {sayi} parça halinde çalışan programda deneniyor.', en: 'Final acceptance: the plan is being tried on the working program in {sayi} parts.' },
   kb_eksik: { tr: 'Son kabul: {sayi} eksik iş listeye eklendi.', en: 'Final acceptance: {sayi} missing items were added to the list as jobs.' },

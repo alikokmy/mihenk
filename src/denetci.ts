@@ -4,6 +4,7 @@
 //   2. Is kendi testini gecince ayri bir oturum (denetci) programi dener; istenip de olmayan bir sey bulursa bunu KALAN bir testle
 //      gosterir. Surucu testi kendisi kosar: kalan test yoksa denetcinin sozu hukum degildir (kanit bir komutun ciktisidir).
 //   3. Liste sonunda kapsamin her parcasi ayni yolla denenir (son kabul); eksikler yeni is olur.
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { gectiMi, komutuCalistir, komutuCoz } from './dogrulama.js';
@@ -21,6 +22,8 @@ export const EKRAN_TEST_TARIFI = [
   "  const { programAc } = await import('../.mihenk/ekran-test.mjs');  // test dosyasi test/ altindaysa; giris sayfasini gercek tarayicida acar",
   "  const p = await programAc(); await p.tikla('Yeni Oyun'); await p.yaz('Ad', 'Deniz'); assert.match(await p.metin(), /Sezon 1/); await p.yenile(); assert.deepEqual(p.hatalar, []); await p.kapat();",
   '  p.sayfa Playwright sayfasidir (evaluate, locator). Her testte p.kapat() cagir (finally icinde). Bekleyecegin sey gec geliyorsa p.sayfa.waitForFunction kullan.',
+  '  Sonraki isler ekran akisini degistirebilir: her olcumden once programi bastan ac (p.yenile) ve olculecek yere adimla git; bir onceki tiklamadan sonra ayni ekranda kalindigini varsayma. Yalniz bu isin istedigini olc, baska ekranlarin duzenini kosul yapma.',
+  '  Test bir dakikadan kisa surmeli (program testte 3 dakika sonra kendiliginden kapanir): yuzlerce benzer ogeyi tek tek tiklama, farkli yerlerden ornek sec; hepsi gerekiyorsa tek evaluate ile topluca oku.',
 ];
 
 const OKUR = /readFile(Sync)?\s*\(/;
@@ -40,7 +43,7 @@ export function yaziArayanTestler(kok: string, testler: readonly string[]): stri
   });
 }
 
-const ORTAK_KURALLAR = (izinli: readonly string[]): string[] => [
+export const ORTAK_KURALLAR = (izinli: readonly string[]): string[] => [
   ...EKRAN_TEST_TARIFI,
   'Kurallar:',
   '- Uygulama kodunu degistirme, sorunu duzeltme; yalniz yeni bir test dosyasi yaz (test/ klasorune). Var olan testleri degistirme.',
@@ -112,34 +115,37 @@ export function kabulParcalari(basliklar: readonly KapsamBasligi[]): KapsamBasli
 
 const DUGUM_TESTI = /^node --test((?: (?:"[^"]+"|[^\s"-][^\s"]*))+)$/;
 
-/** Tek kosuda birlikte denenen test komutu sayisi (Windows komut satiri 32 bin karakterle sinirli). */
-const BIRLIKTE_TEST = 100;
+/** Ayni anda en cok bu kadar test kosar; tarayici acan testler makineyi bogup birbirini geciktirmesin. */
+const PARALEL_TEST = 8;
+/** Kalan test sonsuza dek beklemez: gectigi surenin bu kati (en az asagidaki sure) dolunca kesilir ve kaldi sayilir. */
+const TEST_SURE_KATI = 4;
+const TEST_SURE_TABANI_MS = 60_000;
 
-/** Komutlari az kosuyla dener: "node --test x" olanlar birlikte (paralel); kalan grup ikiye bolunerek kalan komut bulunur. Donus: kalanlar. */
-export async function kalanKomutlar(kok: string, komutlar: readonly string[], izinli: readonly string[], o: { zamanAsimiSn: number; sonZamanMs: number }): Promise<string[]> {
-  const cikti = projeYolu(kok, '.mihenk/ciktilar/onceki-testler.txt', 'dosya');
-  mkdirSync(dirname(cikti), { recursive: true });
-  const gecer = async (k: string, kat = 1): Promise<boolean> => {
+export const testCiktisi = (kok: string, komut: string): string =>
+  projeYolu(kok, `.mihenk/ciktilar/onceki-${createHash('sha1').update(komut).digest('hex').slice(0, 8)}.txt`, 'dosya');
+
+/**
+ * Komutlari kosar, kalanlari doner. "node --test x" olanlar ayri sureclerde birlikte kosar; otekiler (paylasilan kaynak kullanabilir) sirayla.
+ * Her testin kendi suresi vardir (Asama 97: kalan iki test yuzunden ikiye bolerek arama 5 saat surmustu). sureler: gecen kosularin suresi (ms).
+ */
+export async function kalanKomutlar(kok: string, komutlar: readonly string[], izinli: readonly string[], o: { zamanAsimiSn: number; sonZamanMs: number; sureler?: Map<string, number> }): Promise<string[]> {
+  mkdirSync(dirname(testCiktisi(kok, '')), { recursive: true });
+  const kalan = new Set<string>();
+  const dene = async (k: string): Promise<void> => {
+    const onceki = o.sureler?.get(k);
+    const sinir = Math.min(o.zamanAsimiSn * 1000, onceki === undefined ? Infinity : Math.max(TEST_SURE_TABANI_MS, onceki * TEST_SURE_KATI));
     try {
-      return gectiMi(await komutuCalistir(komutuCoz(k, izinli), { cwd: kok, zamanAsimiMs: o.zamanAsimiSn * 1000 * kat, sonZamanMs: o.sonZamanMs, ciktiDosyasi: cikti }));
+      const s = await komutuCalistir(komutuCoz(k, izinli), { cwd: kok, zamanAsimiMs: sinir, sonZamanMs: o.sonZamanMs, ciktiDosyasi: testCiktisi(kok, k) });
+      if (gectiMi(s)) o.sureler?.set(k, s.sure_ms);
+      else kalan.add(k);
     } catch {
-      return false;
+      kalan.add(k);
     }
   };
-  const dugum = komutlar.filter((k) => DUGUM_TESTI.test(k));
-  const oteki = komutlar.filter((k) => !DUGUM_TESTI.test(k));
-  const kalan: string[] = [];
-  const ara = async (grup: readonly string[]): Promise<void> => {
-    if (grup.length > 1) {
-      if (await gecer(`node --test ${[...new Set(grup.map((k) => DUGUM_TESTI.exec(k)![1]!.trim()))].join(' ')}`, grup.length)) return;
-      const orta = Math.ceil(grup.length / 2);
-      await ara(grup.slice(0, orta));
-      await ara(grup.slice(orta));
-    } else if (grup.length && !(await gecer(grup[0]!))) kalan.push(grup[0]!);
-  };
-  for (let i = 0; i < dugum.length; i += BIRLIKTE_TEST) await ara(dugum.slice(i, i + BIRLIKTE_TEST));
-  for (const k of oteki) if (!(await gecer(k))) kalan.push(k);
-  return kalan;
+  const sira = komutlar.filter((k) => DUGUM_TESTI.test(k));
+  await Promise.all(Array.from({ length: PARALEL_TEST }, async () => { for (let k = sira.shift(); k !== undefined; k = sira.shift()) await dene(k); }));
+  for (const k of komutlar) if (!DUGUM_TESTI.test(k)) await dene(k);
+  return komutlar.filter((k) => kalan.has(k));
 }
 
 // --- Surucunun kendi actigi isler (takilan isin parcalari, son kabul eksikleri): liste yeniden baslatilinca kaybolmaz.

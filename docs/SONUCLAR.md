@@ -2250,3 +2250,26 @@ temel başlık bırakıldı, 15 iş çıktı. 15/15 "geçti", 80 dk (iş başın
 ## Sürüm 0.15.1 (2026-12-19)
 
 - Aşama 96 ve `--help` düzeltmesiyle yayımlandı. `npm test` 397/397. Önceki sürümün (v0.15.0) zip'leri yayın kuralı gereği silindi.
+
+## Aşama 97 sonucu: takılan futbol ölçümü (2026-12-20)
+
+**`s0151` sayılmaz; 305 işin 20.'sinde durduruldu.** 17 iş geçti, 2 iş bitmeyip bölündü, 20. iş 14 saat sürdü. Ajan bunun 18 dakikasında
+çalıştı; gerisi eski testlerin yeniden koşulmasıydı (bir denetim 5 saat 13 dakika).
+
+- **Neden 1:** "takım seçilince oyun başlar" işi, takım ekranında art arda kart tıklayan iki eski testi bozdu. İstenen akış buydu; sürücü "testi
+  değiştirme" dediği için iş geçemezdi.
+- **Neden 2:** bulunmayan her kart ayrı ayrı bekleniyordu; kalan testi bölerek arayan kod da bu süreyi katlıyordu (sınır, testin kendisi
+  değil grup büyüklüğü kadardı).
+- **Yapılan:** IS_PLANI 97. Kanıt: `test/uyarla.test.ts` (10). `npm test` 407/407.
+- **Gerçek ajanla (Haiku), takılan işin kendisi:** ilk denemede geçti, 28 dakika. Denetim 7,5 dakika sürdü. Denetçi iki teste birer "Geri"
+  tıklaması ekledi, iddialar değişmedi; sürücü ikisini de eski işin yaptığı çıkarılmış programda koşup kaldıklarını gördü.
+- **Deneme sırasında bulunan iki kusur daha, düzeltildi:** yarım işle yeniden başlayan liste o işin bozduğu testleri unutuyordu; önceki denemenin
+  yedek klasörü duruyorsa hazırlık ya da denetim listeyi çökertebiliyordu.
+- **Plan kusuru:** kalan iki iş, kurulu olmayan Firefox'ta deneme istiyordu; ajan 2 GB tarayıcı indirdi. Plan artık yalnız bu bilgisayarda
+  denenebilen beklenti yazmalı. Bu kuralın etkisi yeni ölçümde görülecek, ayrıca denenmedi.
+- **Olumsuz / bilinen sınır:** tek gerçek örnek. İddia sayısı aynı kalıp içeriği gevşeyen uyarlama yakalanmayabilir; bu yüzden iş "geçti" ama
+  şüphe işaretli. Plandaki iki iş gerçekten çelişirse uyarlama reddedilir, iş yine takılır.
+
+## Sürüm 0.15.2 (2026-12-20)
+
+- Aşama 97 ile yayımlandı. `npm test` 407/407. Önceki sürümün (v0.15.1) zip'leri yayın kuralı gereği silinir.

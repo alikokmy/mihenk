@@ -47,7 +47,7 @@ export interface TestOnceSonucu {
 /** Bu boyutun ustundeki dosyanin eski icerigi bellekte tutulmaz; hazirlik onu degistirirse geri alinamaz, not duser. */
 const EN_BUYUK_YEDEK = 4 * 1024 * 1024;
 
-interface Iz { ozet: string; icerik?: Buffer }
+export interface Iz { ozet: string; icerik?: Buffer }
 
 /**
  * Hazirlikta sayilmayan dosyalar: mihenk'in kurdugu araç ayarlari ve araçlarin kendi klasorleri. Araçlar baslarken bunlara kendiliginden
@@ -55,7 +55,7 @@ interface Iz { ozet: string; icerik?: Buffer }
  */
 const ARAC_KLASORU = /^(\.mihenk|node_modules|\.git|\.claude|\.agents|\.codex|\.qwen|\.gemini|\.cline|\.kilocode|\.opencode)\//;
 
-function fotograf(kok: string, icerikle = false): Map<string, Iz> {
+export function fotograf(kok: string, icerikle = false): Map<string, Iz> {
   const m = new Map<string, Iz>();
   const kurulan = new Set(Object.keys(kayitOku(kok).dosyalar ?? {}));
   for (const y of projeDosyalari(kok)) {
@@ -74,7 +74,7 @@ function fotograf(kok: string, icerikle = false): Map<string, Iz> {
  * Reddedilen hazirligin degistirdigi dosyalari eski haline dondurur. Hazirliktaki hali once yedek klasorune kopyalanir (geri alma da
  * geri alinabilir). Yeni dosya kalkar, silinen ya da degisen dosya eski icerigine doner; eski icerigi tutulmayan dosyaya dokunulmaz.
  */
-function hazirligiGeriAl(kok: string, once: Map<string, Iz>, degisen: string[], yedek: string): { geri_alinan: string[]; geri_alinamayan: string[] } {
+export function hazirligiGeriAl(kok: string, once: Map<string, Iz>, degisen: string[], yedek: string): { geri_alinan: string[]; geri_alinamayan: string[] } {
   const geri_alinan: string[] = [];
   const geri_alinamayan: string[] = [];
   for (const y of degisen) {

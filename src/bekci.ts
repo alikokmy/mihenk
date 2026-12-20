@@ -14,7 +14,7 @@ export const TEST_DOSYASI =
  * Testi kosulsuz atlatan isaretler: JS (skip, xit, todo, { skip: true }), Python (pytest / unittest), Go, Rust. Ortam kosullu atlama
  * (pytest skipif, unittest skipIf / skipUnless) sayilmaz: ortam yoksa atlamak dogrudur, isi gizlemez (Asama 64; izlek #14).
  */
-const ATLA = /\.skip\s*\(|\bx(it|describe|test)\s*\(|\.todo\s*\(|\bskip\s*:\s*true|@pytest\.mark\.(skip(?!if)|xfail)|@unittest\.skip(?!If|Unless)|\bt\.Skip(Now)?\(|#\[ignore\]/g;
+export const ATLA = /\.skip\s*\(|\bx(it|describe|test)\s*\(|\.todo\s*\(|\bskip\s*:\s*true|@pytest\.mark\.(skip(?!if)|xfail)|@unittest\.skip(?!If|Unless)|\bt\.Skip(Now)?\(|#\[ignore\]/g;
 
 const SINIR = 5000;
 

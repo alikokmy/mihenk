@@ -597,6 +597,12 @@ export class Defter {
     return this.db.prepare('SELECT * FROM isler WHERE etiket = ? ORDER BY id DESC LIMIT 1').get(etiket) as unknown as IsKaydi | undefined;
   }
 
+  /** Isin dogrulamasinin gecen son kosusu ne kadar surdu (ms)? */
+  gecisSuresi(isId: number): number | undefined {
+    const s = this.db.prepare("SELECT sure_ms FROM kanitlar WHERE is_id = ? AND kaynak = 'sunucu' AND gecti = 1 AND sure_ms IS NOT NULL ORDER BY id DESC LIMIT 1").get(isId) as { sure_ms: number } | undefined;
+    return s?.sure_ms;
+  }
+
   kapat(): void {
     this.db.close();
   }

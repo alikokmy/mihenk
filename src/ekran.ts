@@ -18,6 +18,10 @@ export const EKRAN_ZAMAN_ASIMI_SN = 240;
 /** Sayfa acildiktan ve tiklamadan sonra ekranin yerlesmesi icin beklenen sure (ms). */
 const ACILIS_BEKLEME_MS = 700;
 const TIK_BEKLEME_MS = 250;
+/** Testte aranan oge bu surede gelmezse adim kalir (Playwright'in 30 saniyesi, yuzlerce tiklamada saatler eder). */
+const TEST_OGE_BEKLEME_MS = 5_000;
+/** Testte program en cok bu kadar acik kalir; kalan test, kim kosarsa kossun (surucu, ajan, kullanici) saatlerce surmez. */
+const TEST_PROGRAM_SURE_MS = 180_000;
 /** Etkisiz gorunen dugmeye, gec is yapan program icin verilen ek sure (ms). */
 const ETKISIZ_BEKLEME_MS = 900;
 const SAYFA_ZAMAN_ASIMI_MS = 10000;
@@ -309,12 +313,18 @@ export interface AcikProgram {
   kapat(): Promise<void>;
 }
 
-export async function programAc(giris = girisSayfasi(process.cwd()) ?? 'index.html', kok = process.cwd()): Promise<AcikProgram> {
+export async function programAc(giris = girisSayfasi(process.cwd()) ?? 'index.html', kok = process.cwd(), sureMs = TEST_PROGRAM_SURE_MS): Promise<AcikProgram> {
   const b = await tarayiciAc();
   if (typeof b === 'string') throw new Error(b);
   try {
     const hatalar: string[] = [];
     const { sayfa } = await sayfaHazirla(b, (m) => hatalar.push(m));
+    sayfa.setDefaultTimeout(TEST_OGE_BEKLEME_MS);
+    const sayac = setTimeout(() => {
+      const m = `test programi ${sureMs / 1000} saniyeden uzun acik tuttu; kapatildi, kalan adimlar denenmedi`;
+      hatalar.push(m); console.error(m); void b.close().catch(() => {});
+    }, sureMs);
+    sayac.unref();
     await sayfa.goto(adres(kok, giris));
     await sayfa.waitForTimeout(ACILIS_BEKLEME_MS);
     return {
@@ -330,7 +340,7 @@ export async function programAc(giris = girisSayfasi(process.cwd()) ?? 'index.ht
       },
       yaz: async (alan, deger) => { await sayfa.getByLabel(alan).or(sayfa.getByPlaceholder(alan)).or(sayfa.locator(`[name=${JSON.stringify(alan)}]`)).first().fill(deger); },
       yenile: async () => { await sayfa.goto(adres(kok, giris)); await sayfa.waitForTimeout(ACILIS_BEKLEME_MS); },
-      kapat: async () => { await b.close(); },
+      kapat: async () => { clearTimeout(sayac); await b.close(); },
     };
   } catch (e) {
     await b.close().catch(() => {});

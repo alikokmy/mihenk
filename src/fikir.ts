@@ -52,6 +52,7 @@ export function fikirIstemi(fikir: string, dosyalar: readonly string[], kapsam: 
     '- Is sayisinin siniri yok: ne gerekiyorsa ayri is yaz, kisa olsun diye birlestirme ya da atlama. Is sirayla yapilacak; her is tek basina bitirilip denetlenebilir olmali.',
     '- Her isin bittigi bir testle gosterilebilmeli (beklenti somut ve olculebilir olmali: "x yapilinca y gorulur").',
     '- Isler tek bir programin parcalaridir. Ilk is programin acilan iskeletini kurar: giris ekrani ve otekilerin baglanacagi yerler. Sonraki her is kendi parcasini o programa baglar.',
+    '- Her beklenti bu bilgisayarda, kurulu olanla denenebilmeli: kurulu olmayan tarayici, baska isletim sistemi, telefon, baska bilgisayar ya da insan deneyi sart kosma. Denemek icin program indirmeyi gerektiren is yazma.',
     '- beklenti, kullanicinin giris ekranindan o ozellige nasil ulasip ne gorecegini de soyler (ekrani olan programda).',
     '- Fikirdeki her istek (sayilar, gorunum, verilmek istenen his dahil) en az bir isin beklentisinde somut olarak gecmeli; hicbirini atlama.',
     '- Metinleri fikrin yazildigi dilde, kodlama terimi kullanmadan, kisa yaz; o dilin kendi harfleriyle (bu yonerge yalniz teknik nedenle Turkce harfsizdir).',
