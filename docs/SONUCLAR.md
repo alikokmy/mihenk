@@ -2356,6 +2356,9 @@ başlamadı (`spawn ENAMETOOLONG`) ve mihenk bunu "eksik kalmadı" saydı. Kota,
   gerçekten gerekliydi, bu yüzden tek boş tur yetmez; ölçüt "art arda 2 turda yeni temel yok". Bu veride 7. turdan sonra durulurdu.
 - **Olumsuz / sınır:** ölçüt geçmiş veriye bakılarak seçildi, ön kayıtlı değil. Durduktan sonra yeni temel çıkıp çıkmadığı ölçülmedi.
   Model bir eksiği "önemli" diye işaretlerse ölçüt onu temel saymaz.
+- **izlek ayrıntısı (sonradan geldi):** devam taramasında yeni temeller turlara göre 4, 1, 0, 0, 1, 0, 0. Yeni ölçüt 4. turda dururdu ve
+  5. turdaki 1 temeli kaçırırdı; maliyeti 3 tur daha (yaklaşık 1,2 usd) ile karşılaştırıldı, ölçüt değiştirilmedi. 102 başlıklı ilk
+  taramanın 4-7. turları da +6, +3, +10, +4 idi: 14 turda yeni başlık sayısı düşmedi.
 - `npm test` 427/427. Sürüm 0.16.3: paket açılış denemesinden geçti, indirme bağlantıları boyutla doğrulandı,
   izlek'e kuruldu (doktor 0 sorun), v0.16.2'nin zip'leri silindi.
 
