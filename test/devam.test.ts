@@ -82,7 +82,7 @@ test('KABUL plan surerken kapanan pencere: yeniden acilinca kendiliginden surer,
   const sayac = join(kok, '.mihenk', 'sayac.txt');
   const b = (ad: string): object => ({ ad, grup: 'g', oncelik: 'temel', ozellikler: ['o'], olculer: [] });
   writeFileSync(betik, `import { appendFileSync, existsSync, readFileSync } from 'node:fs'; const istem = process.argv[2]; const s = ${JSON.stringify(sayac)};
-const ilk = !istem.includes('Notlar'); appendFileSync(s, ilk ? 'A' : 'B');
+const ilk = !istem.includes('Notlar'); if (istem.includes('SON DENETIM')) { console.log(JSON.stringify({ kapsam: { basliklar: [] } })); process.exit(0); } appendFileSync(s, ilk ? 'A' : 'B');
 if (!ilk && !existsSync(${JSON.stringify(join(kok, '.mihenk', 'kesildi'))})) setInterval(() => {}, 1000);
 else console.log(existsSync(${JSON.stringify(join(kok, '.mihenk', 'bozuk'))}) ? '{bozuk}' : JSON.stringify({ kapsam: { alan: 'not', kaynaklar: [], basliklar: ilk ? [${JSON.stringify(b('Notlar'))}] : [] } }));`);
   const ajan: AjanTanimi = { ad: 'sahte', istemci: /^sahte$/, komutBul: () => ({ program: process.execPath, onEk: [betik] }), argumanlar: (i) => [i], kullanimOku: () => undefined, metinOku: (s) => (typeof s === 'string' ? s : JSON.stringify(s)) };
