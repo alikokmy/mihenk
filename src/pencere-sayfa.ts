@@ -32,13 +32,14 @@ pre{white-space:pre-wrap;font:12.5px/1.45 ui-monospace,Consolas,monospace;margin
 .ayar-satir{display:flex;gap:12px;align-items:center;justify-content:space-between} .ayar-metin{flex:1;min-width:0} .ayar-baslik{font-weight:600}
 .anahtar{display:flex;gap:6px;align-items:center;white-space:nowrap;cursor:pointer} .anahtar input{width:18px;height:18px} .sayi{width:80px}
 .baglanti{background:none;border:0;padding:2px 0;margin-top:4px;color:var(--vurgu);font:inherit;font-size:.85rem;cursor:pointer;text-decoration:underline}
-details summary{cursor:pointer;color:var(--soluk)}
+#surum{margin:20px 0;padding-top:10px;border-top:1px solid var(--cizgi)} details summary{cursor:pointer;color:var(--soluk)}
 </style></head><body>
 <header><div class="satir arasi"><h1 id="baslik">mihenk</h1><button class="dugme ikincil kucuk" id="proje-degistir" hidden></button></div><div class="klasor" id="klasor"></div>
 <nav role="tablist" id="sekmeler"></nav></header>
 <main>
 <section id="baslangic" hidden></section><section id="proje"></section><section id="liste" hidden></section><section id="defter" hidden></section>
 <section id="ayarlar" hidden></section><section id="oneri" hidden></section>
+<footer id="surum" class="soluk"></footer>
 </main>
 <script>
 let M = {}; let D = null;
@@ -62,7 +63,7 @@ function sekmeleriCiz() {
 }
 function sekmeAc(id) { secili = id; for (const [s] of SEKMELER) $(s).hidden = s !== id; sekmeleriCiz(); ciz(id); }
 async function yukle() {
-  D = await api('/api/durum'); M = D.metinler; document.documentElement.lang = D.dil;
+  D = await api('/api/durum'); M = D.metinler; void surumCiz(); document.documentElement.lang = D.dil;
   // Baslangic ekrani (Asama 31): proje secilmemisse sekmeler gizlenir.
   const secim = D.secim === true; $('baslangic').hidden = !secim; $('sekmeler').hidden = secim; for (const [s] of SEKMELER) $(s).hidden = secim || s !== secili;
   const pd = $('proje-degistir'); pd.hidden = secim; pd.textContent = m('p_bs_proje_degistir');
@@ -71,7 +72,25 @@ async function yukle() {
   $('klasor').textContent = m('p_proje_klasoru') + ': ' + D.proje.kok; sekmeleriCiz(); ciz(secili);
 }
 // Sayfa acik oldukca sunucuya nabiz: sayfa kapaninca sunucu kendiliginden kapanir (liste calisirken kapanmaz).
-setInterval(() => { api('/api/nabiz', {}).catch(() => {}); }, 15000);
+let kapandi = false;
+setInterval(() => { if (!kapandi) { api('/api/nabiz', {}).catch(() => {}); void surumCiz(); } }, 15000);
+
+// Surum satiri (Asama 98): yeni surum kendiliginden iner ve pencere kapaninca kurulur; burada yalniz ne oldugu yazar.
+async function surumCiz() {
+  let v; try { v = await api('/api/surum'); } catch (e) { return; }
+  const yer = $('surum'); const sonuc = el('div', { class: 'ileti' });
+  const yap = async (eylem) => { try { const r = await api('/api/surum', { eylem }); if (r.kapaniyor) { kapandi = true; document.body.replaceChildren(el('main', {}, el('div', { class: 'kart', id: 'yeniden-aciliyor', metin: m('p_sr_yeniden') }))); } else await surumCiz(); } catch (e) { ileti(sonuc, m('p_hata', { hata: e.message }), true); } };
+  const satirlar = [el('div', { class: 'satir' }, el('span', { metin: 'mihenk ' + v.surum }),
+    v.durum === 'iniyor' ? el('span', { metin: m('p_sr_iniyor', { yuzde: v.yuzde }) }) : v.durum === 'deneniyor' ? el('span', { metin: m('p_sr_deneniyor') }) : null,
+    v.hazir && v.durum === 'hazir' ? el('span', { metin: m('p_sr_hazir', { surum: v.hazir }) }) : null,
+    v.hazir && v.durum === 'hazir' ? el('button', { class: 'dugme ikincil kucuk', 'data-eylem': 'surum-gec', metin: m('p_sr_simdi'), onclick: () => yap('gec') }) : null)];
+  if (v.sonuc) satirlar.push(el('div', { metin: m(v.sonuc.durum === 'gecildi' ? 'p_sr_gecildi' : 'p_sr_olmadi', { surum: v.sonuc.surum, eski: v.sonuc.eski, tarih: new Date(v.sonuc.zaman).toLocaleDateString(D.dil) }) }));
+  if (v.yenileme) satirlar.push(el('div', { metin: m('p_sr_proje', { surum: v.yenileme.surum }) + (v.yenileme.korunan.length ? ' ' + m('p_sr_korunan', { liste: v.yenileme.korunan.join(', ') }) : '') }));
+  if (v.paket) { const k = el('input', { type: 'checkbox', id: 'surum-kendiliginden' }); k.checked = v.acik; k.onchange = () => yap(k.checked ? 'ac' : 'kapa');
+    satirlar.push(el('div', { class: 'satir' }, el('label', { class: 'satir' }, k, document.createTextNode(' ' + m('p_sr_kendiliginden'))),
+      v.onceki ? el('button', { class: 'baglanti', 'data-eylem': 'surum-geri', metin: m('p_sr_geri', { surum: v.onceki }), onclick: () => yap('geri') }) : null)); }
+  koy(yer, ...satirlar, sonuc);
+}
 
 // Arac yoksa OpenCode onerisi (Asama 48): tek tikla indirip kurar; ilerleme sayfada. Arac varsa kart cikmaz.
 function aracKarti() {
@@ -241,7 +260,7 @@ async function listeCiz() {
   // Islerin durumu duz dille (Asama 32); teknik kayit "Ayrintili kayit" altinda kalir.
   const durumKarti = el('div', { class: 'kart', id: 'islerin-durumu' });
   const durumCizgisi = async () => { try { const l2 = await api('/api/liste-durum'); koy(durumKarti, ...(l2.length ? [el('b', { metin: m('p_ld_baslik') }), ...l2.map((x) => el('div', { class: 'is ' + (x.durum === 'gecti' ? 'gecti' : x.durum === 'kaldi' || x.durum === 'takildi' ? 'kaldi' : 'acik'), 'data-is-durumu': x.durum, style: 'padding:6px 10px;margin:6px 0' },
-    el('div', {}, el('span', { class: 'rozet', metin: m('p_ld_' + x.durum) }), document.createTextNode(' Â· ' + x.sira + '. ' + x.soru)), x.neden ? el('div', { class: 'soluk', metin: x.neden }) : null))] : [])); durumKarti.hidden = !l2.length; } catch (e) { durumKarti.hidden = true; } };
+    el('div', {}, el('span', { class: 'rozet', metin: m('p_ld_' + x.durum) }), document.createTextNode(' · ' + x.sira + '. ' + x.soru)), x.neden ? el('div', { class: 'soluk', metin: x.neden }) : null))] : [])); durumKarti.hidden = !l2.length; } catch (e) { durumKarti.hidden = true; } };
   async function izle() { clearInterval(izleyici); const tur = async () => { const d = await api('/api/sur'); kayit.textContent = d.satirlar.join('\\n'); baslat.disabled = d.calisiyor; ileti(sonuc, d.calisiyor ? m('p_calisiyor') : d.satirlar.length ? m('p_bitti') : ''); await durumCizgisi(); if (!d.calisiyor) clearInterval(izleyici); }; await tur(); izleyici = setInterval(tur, 1500); }
   // Fikir (Asama 32): yapay zeka fikri islere boler; onerilen isler forma eklenir, kullanici okuyup duzeltir.
   const fikir = el('textarea', { id: 'fikir', rows: '3', placeholder: m('p_fk_ornek') });

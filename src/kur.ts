@@ -10,6 +10,7 @@ import { OPENCODE } from './ajanlar.js';
 import { ayarlariOku } from './ayar.js';
 import { t } from './dil.js';
 import { bosDizinleriSil, dosyayiGeriAl, kayitOku, kayitYaz, ozet, yedegiSil, yedekYaz } from './kaldir.js';
+import { surumOku } from './surum.js';
 import { projeYolu } from './proje-yolu.js';
 
 /** Kurulu aracin surumunu sorarken en cok bekleme (ms). */
@@ -31,6 +32,8 @@ export interface KurSecenekleri {
    * "mihenk kur" komutu bunu kullanir; ozel bir arac listesiyle cagrilan kur (ornegin uyum senaryolari) eskileri silmez.
    */
   esitle?: boolean;
+  /** Surum degisince kendiliginden yenileme (Asama 98): tamami mihenk'in olan bir dosyayi kullanici degistirdiyse ona dokunulmaz. */
+  elleDegiseniKoru?: boolean;
   /** Kurulu OpenCode surumu (testler icin); verilmezse bilgisayarda aranir, null: bulunamadi. */
   opencodeSurumu?: string | null;
 }
@@ -41,6 +44,8 @@ export interface KurSonucu {
   uyarilar: string[];
   /** Esitlemede geri alinan dosyalar (kapatilan ozelliklerin). */
   geri_alinan?: string[];
+  /** Kullanici degistirdigi icin dokunulmayan dosyalar (elleDegiseniKoru). */
+  korunan?: string[];
 }
 
 const BURASI = dirname(fileURLToPath(import.meta.url)); // dist/src
@@ -94,9 +99,22 @@ export function kur(hedefDizin: string, secenek: KurSecenekleri = {}): KurSonucu
     kayit.dosyalar[egik(goreli)]!.ozet = ozet(icerik);
   };
 
-  const yaz = (goreli: string, icerik: string): void => {
+  /** Dosya kurulumdan sonra elle degistirilmis mi? git'in satir sonu cevirmesi degisiklik sayilmaz. */
+  const korunacakMi = (goreli: string, yol: string): boolean => {
+    const k = kayit.dosyalar[egik(goreli)];
+    if (!secenek.elleDegiseniKoru || !k || !existsSync(yol)) return false;
+    const metin = readFileSync(yol);
+    const lf = metin.toString('utf8').replace(/\r\n/g, '\n');
+    if ([metin, lf, lf.replace(/\n/g, '\r\n')].some((x) => ozet(x) === k.ozet)) return false;
+    (sonuc.korunan ??= []).push(egik(goreli));
+    return true;
+  };
+
+  /** butun: dosyanin tamami mihenk'indir (blok ya da JSON kaydi degil). */
+  const yaz = (goreli: string, icerik: string, butun = false): void => {
     istenen.add(egik(goreli));
     const yol = projeYolu(hedef, egik(goreli), 'dosya');
+    if (butun && korunacakMi(goreli, yol)) return;
     if (existsSync(yol) && readFileSync(yol, 'utf8') === icerik) {
       sonuc.degismeyen.push(goreli);
       return;
@@ -149,7 +167,7 @@ export function kur(hedefDizin: string, secenek: KurSecenekleri = {}): KurSonucu
         istenen.add(egik(goreli));
         if (existsSync(yol) && readFileSync(yol).equals(icerik)) {
           sonuc.degismeyen.push(egik(goreli));
-        } else {
+        } else if (!korunacakMi(goreli, yol)) {
           yazmadanOnce(goreli, yol);
           mkdirSync(dirname(yol), { recursive: true });
           agacKopyala(kaynak, yol);
@@ -251,7 +269,7 @@ export function kur(hedefDizin: string, secenek: KurSecenekleri = {}): KurSonucu
       '  },',
       '};',
       '',
-    ].join('\n'));
+    ].join('\n'), true);
   }
 
   if (araclar.includes('gemini')) {
@@ -346,22 +364,22 @@ export function kur(hedefDizin: string, secenek: KurSecenekleri = {}): KurSonucu
   else yaz('.gitignore', `${yoksay}${yoksay === '' || yoksay.endsWith('\n') ? '' : '\n'}.mihenk/\n`);
 
   // Surucu icin ornek is listesi: kullanici kopyalayip mihenk-isler.json adiyla duzenler.
-  yaz('mihenk-isler.ornek.json', JSON.stringify(ORNEK_LISTE, null, 2) + '\n');
+  yaz('mihenk-isler.ornek.json', JSON.stringify(ORNEK_LISTE, null, 2) + '\n', true);
 
   // Tek adimda baslatma (Ilke 3): Windows'ta cift tiklanir dosya. Baska sistemde denenmedigi icin yazilmaz.
   if (process.platform === 'win32') {
     const cli = egik(join(BURASI, 'cli.js'));
-    yaz('mihenk-baslat.cmd', ['@echo off', 'rem mihenk: is listesini (mihenk-isler.json) yurutur. Cift tiklayin.', `"${process.execPath}" --disable-warning=ExperimentalWarning "${cli}" sur --hedef "%~dp0."`, 'echo.', 'pause', ''].join('\r\n'));
+    yaz('mihenk-baslat.cmd', ['@echo off', 'rem mihenk: is listesini (mihenk-isler.json) yurutur. Cift tiklayin.', `"${process.execPath}" --disable-warning=ExperimentalWarning "${cli}" sur --hedef "%~dp0."`, 'echo.', 'pause', ''].join('\r\n'), true);
     yaz('mihenk-pencere.cmd', ['@echo off', 'rem mihenk: projeyi yoneteceginiz pencereyi tarayicida acar. Cift tiklayin; isiniz bitince bu siyah pencereyi kapatin.',
-      `"${process.execPath}" --disable-warning=ExperimentalWarning "${cli}" pencere --hedef "%~dp0."`, ''].join('\r\n'));
+      `"${process.execPath}" --disable-warning=ExperimentalWarning "${cli}" pencere --hedef "%~dp0."`, ''].join('\r\n'), true);
     yaz('mihenk-rapor.cmd', ['@echo off', 'rem mihenk: ne yapildigini duz dilde gosteren raporu acar. Cift tiklayin.',
-      `"${process.execPath}" --disable-warning=ExperimentalWarning "${cli}" rapor --hedef "%~dp0." --ac`, ''].join('\r\n'));
+      `"${process.execPath}" --disable-warning=ExperimentalWarning "${cli}" rapor --hedef "%~dp0." --ac`, ''].join('\r\n'), true);
     yaz('mihenk-ayarlar.cmd', ['@echo off', 'rem mihenk: ozellikleri acip kapatir (numara yazin, Enter). Cift tiklayin.',
-      `"${process.execPath}" --disable-warning=ExperimentalWarning "${cli}" ayar --hedef "%~dp0." --menu`, 'echo.', 'pause', ''].join('\r\n'));
+      `"${process.execPath}" --disable-warning=ExperimentalWarning "${cli}" ayar --hedef "%~dp0." --menu`, 'echo.', 'pause', ''].join('\r\n'), true);
     // Bu dosya en sonda kendini siler: "(goto) 2>nul & del" kalibi cmd'nin "batch file cannot be found" uyarisini onler.
     // Kaldirma (--cmd-den) bu dosyaya dokunmaz; icerik kurulumun yazdigi gibi degilse cmd de silmez.
     yaz('mihenk-kaldir.cmd', ['@echo off', 'rem mihenk: mihenk\'in bu projeye ekledigi her seyi geri alir; sizin dosyalariniza dokunmaz. Cift tiklayin.',
-      `"${process.execPath}" --disable-warning=ExperimentalWarning "${cli}" kaldir --hedef "%~dp0." --cmd-den`, 'if errorlevel 1 (pause & exit /b 1)', 'echo.', 'pause', '(goto) 2>nul & del "%~f0"', ''].join('\r\n'));
+      `"${process.execPath}" --disable-warning=ExperimentalWarning "${cli}" kaldir --hedef "%~dp0." --cmd-den`, 'if errorlevel 1 (pause & exit /b 1)', 'echo.', 'pause', '(goto) 2>nul & del "%~f0"', ''].join('\r\n'), true);
   }
 
   // Esitleme: kayitta olup bu kosuda istenmeyen dosyalar (kapatilan ozellik ya da arac) geri alinir. mihenk.json ayarlarin kendisidir.
@@ -379,7 +397,8 @@ export function kur(hedefDizin: string, secenek: KurSecenekleri = {}): KurSonucu
     bosDizinleriSil(hedef, kayit);
   }
   sonuc.geri_alinan = geriAlinan;
-  if (sonuc.yazilan.length > 0 || geriAlinan.length > 0) kayitYaz(hedef, kayit);
+  const surum = surumOku();
+  if (sonuc.yazilan.length > 0 || geriAlinan.length > 0 || kayit.mihenk_surumu !== surum) kayitYaz(hedef, { ...kayit, mihenk_surumu: surum });
   return sonuc;
 }
 

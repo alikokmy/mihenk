@@ -86,10 +86,15 @@ export function paketle(cikis: string, o: { zip?: boolean; depo?: string; openco
   const nodeYolu = '"%~dp0node\\node.exe" --disable-warning=ExperimentalWarning "%~dp0app\\dist\\src\\cli.js"';
   writeFileSync(join(klasor, 'mihenk.cmd'), ['@echo off', `${nodeYolu} %*`, ''].join('\r\n'));
   // Tek giris: sunucu kucultulmus ayri bir konsolda calisir, bu dosya hemen kapanir; tarayici kapaninca sunucu kendiliginden kapanir.
+  // Bekleyen surum gecisi (Asama 98) once yapilir. Parantez: gecis bu dosyayi da degistirir; cmd blogu bastan sona once okur.
   writeFileSync(join(klasor, 'Mihenk-Ac.cmd'), [
     '@echo off',
     'rem mihenk: cift tiklayin. Tarayicida mihenk penceresi acilir; projenizi orada secin ya da yeni proje acin.',
+    '(',
+    'if exist "%~dp0guncelleme\\arac\\gecis.js" "%~dp0guncelleme\\arac\\node.exe" "%~dp0guncelleme\\arac\\gecis.js"',
     'start "mihenk (pencereyi kapatinca kendiliginden kapanir)" /min "%~dp0node\\node.exe" --disable-warning=ExperimentalWarning "%~dp0app\\dist\\src\\cli.js" ac',
+    'exit /b',
+    ')',
     '',
   ].join('\r\n'));
   writeFileSync(join(klasor, 'Projeye-kur.cmd'), [
@@ -116,6 +121,9 @@ export function paketle(cikis: string, o: { zip?: boolean; depo?: string; openco
     '2. "Mihenk-Ac.cmd" dosyasina cift tiklayin. Tarayicinizda mihenk penceresi acilir.',
     '3. Pencerede projenizi secin ya da fikriniz icin yeni bir proje acin. Isleri orada yazar, orada takip edersiniz.',
     '   Bir dahaki sefere kolay acmak icin pencerede "Masaustune kisayol koy" dugmesine basabilirsiniz.',
+    '',
+    'Yeni surum cikinca mihenk onu kendisi indirir ve pencere kapaliyken kurar; onceki surum yedekte kalir. Pencerenin altindaki',
+    '"Yeni surumu kendiliginden kur" kutusundan kapatabilirsiniz.',
     '',
     'Tarayici penceresini kapatinca mihenk birkac dakika icinde kendiliginden kapanir (is listesi calisiyorsa bitmesini bekler).',
     '',

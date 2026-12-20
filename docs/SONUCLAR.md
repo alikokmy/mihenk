@@ -2273,3 +2273,17 @@ temel başlık bırakıldı, 15 iş çıktı. 15/15 "geçti", 80 dk (iş başın
 ## Sürüm 0.15.2 (2026-12-20)
 
 - Aşama 97 ile yayımlandı. `npm test` 407/407. Paket ve indirme bağlantıları boyutla doğrulandı (OpenCode 2.6.6); izlek'e kuruldu. Önceki sürümün (v0.15.1) zip'leri yayın kuralı gereği silindi.
+
+## Aşama 98 sonucu: mihenk kendini günceller (2026-12-20)
+
+- **Önce:** yeni sürümü fark etmiyordu; zip elle indiriliyor, her projede "Kur / güncelle"ye ayrıca basmak gerekiyordu.
+- **Kanıt:** `test/guncelle.test.ts` (11). Gerçek paketle, `Ömer (ev) & iş` adlı klasörde uçtan uca (sahte GitHub): indirme, doğrulama ve deneme
+  5-7 sn; kullanımdayken geçmedi, pencere eski sürümle açıldı; kullanım bitince geçiş ve açılış 0,9 sn; pencereden önceki sürüme dönüp yeniden
+  açılma 3 sn. `npm test` 418/418.
+- **Yanlış varsayım, testle bulundu:** çalışan `node.exe`'nin klasörü Windows'ta taşınabiliyor; "taşınamıyorsa kullanımdadır" denetimi çalışmıyordu.
+  Artık dosyanın yazmaya açılıp açılmadığına bakılır (çalışırken EBUSY).
+- **Yan bulgu (ciddi):** Node 24.13'te tek dosya silen `rmSync` de yolda ASCII dışı harf varsa sessizce silmiyor (Aşama 96'da yalnız klasör silme
+  sanılmıştı). Windows kullanıcı adı "Ömer" olan birinde bitmiş listenin Başlangıç dosyası silinmez, her açılışta yeniden denenirdi. `src/`
+  içindeki bütün `rmSync` çağrıları `agac.ts`'e geçti; `test/agac.test.ts` geri gelmesini engeller.
+- **Bilinen sınırlar:** 0.15.2 ve öncesi bu özelliği almak için bir kez elle indirilmeli. Pakete eklenen OpenCode güncellenmez. Ajan oturumu hep
+  açıksa geçiş bekler. GitHub'dan gerçek bir güncelleme ancak 0.16.0'dan sonraki sürümde görülecek.

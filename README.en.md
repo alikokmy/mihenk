@@ -28,6 +28,10 @@ Then:
 1. Right-click the downloaded zip and choose **Extract All**.
 2. Put the extracted folder somewhere permanent, for example **Documents**, and don't move it afterwards.
 
+From then on it is automatic: when a new version comes out, mihenk downloads it, tries it, and installs it when you close the window (since
+version 0.16). You can turn this off, or go back to the previous version, at the bottom of the window. It only asks for version information;
+nothing from your project is sent.
+
 You need internet: the AI works through a model running online. OpenCode's free models change over time; some may use your data to
 improve the model while free (see [OpenCode Zen](https://opencode.ai/docs/zen)). For stronger or private work, choose a paid tool or a model
 on your own computer (see "Offline use with a local model" below).
@@ -101,7 +105,7 @@ a job list without you watching, and measures which agent to give which kind of 
 to test gold. The project tests two things: whether the work is actually correct, and how good each agent is at each kind of job
 (correctness, time, cost).
 
-**Status: version 0.15.** History and open items are in [docs/IS_PLANI.md](docs/IS_PLANI.md) and [docs/SONUCLAR.md](docs/SONUCLAR.md)
+**Status: version 0.16.** History and open items are in [docs/IS_PLANI.md](docs/IS_PLANI.md) and [docs/SONUCLAR.md](docs/SONUCLAR.md)
 (Turkish).
 
 Messages are in Turkish by default. From the command line: `mihenk ayar dil en` (or `sistem` to follow the computer's language).

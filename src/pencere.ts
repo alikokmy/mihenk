@@ -20,6 +20,7 @@ import { agaciOldur, PROGRAM_ADI, VARSAYILAN_IZINLI } from './dogrulama.js';
 import { geriAl, geriAlinanIsler } from './geri.js';
 import { kaldir } from './kaldir.js';
 import { kur } from './kur.js';
+import { geriDonusuHazirla, guncellemeAcKapa, guncellemeBak, guncellemeSuruyor, projeyiYenile, surumDurumu } from './guncelle.js';
 import { oneriMetni, projeOneriAyarlari } from './oneri.js';
 import { projeOnerisi } from './proje-onerisi.js';
 import { isNedeni, raporHtml } from './rapor.js';
@@ -44,6 +45,8 @@ const ISTEK_ZAMAN_ASIMI_MS = 30000;
 const BASLIK_ZAMAN_ASIMI_MS = 10000;
 /** "Islere bol" planlamasinin ajan zaman asimi (ms). */
 const PLANLAMA_ZAMAN_ASIMI_MS = 900000;
+/** Acik kalan pencerede yeni surum denetiminin araligi (ms); gunde bir kosulu guncelle.ts'tedir. */
+const GUNCELLEME_BAK_MS = 3_600_000;
 /** Otomatik kapanma denetiminin araligi (ms). */
 const KAPANMA_DENETIMI_MS = 10000;
 
@@ -131,6 +134,7 @@ export const SECENEK_ESLEME: Record<string, SecenekKarsiligi[]> = {
   '--uyanik-tut': [{ ayar: 'uyanik_tut' }, { liste: 'uyanik_tut' }],
   '--baglam-esigi': [{ liste: 'baglam_esigi' }],
   '--port': [{ yok: 'pencerenin kendisi: dolu portta kendiliginden baska port secer' }],
+  '--sina': [{ yok: 'ic kullanim: yeni surumun acilis denemesi (Asama 98)' }],
   '--acma': [{ yok: 'pencerenin kendisi' }],
   '--devam': [{ ayar: 'otomatik_devam' }],
   '--help': [{ yok: 'komut satiri yardimi' }],
@@ -290,7 +294,9 @@ export interface PencereSecenekleri {
   /** Sayfa kapaninca kendiliginden kapanma (Asama 31): nabiz bu kadar gelmezse ve liste calismiyorsa. */
   otomatikKapan?: { sureMs: number; denetimMs?: number };
   /** Kendiliginden kapandiktan sonra cagrilir (komut satiri sureci bitirir). */
-  kapaninca?: () => void;
+  kapaninca?: (yenidenAc: boolean) => void;
+  /** Yeni surumu arka planda denetle ve indir (Asama 98); yalniz gercek pencerede acik. */
+  guncelleme?: boolean;
   /** OpenCode kurulumu (Asama 48): GitHub API koku, kurulum klasoru, surum denetimi; testler sahtesini verir. */
   opencodeApi?: string;
   opencodeHedef?: string;
@@ -377,6 +383,8 @@ export function pencereAc(hedef: string | null, o: PencereSecenekleri = {}): Pro
   let sonNabiz = 0;
   let fikirIsi: { calisiyor: boolean; ajan: string; sonuc: Awaited<ReturnType<typeof fikriBol>> | KapsamSonucu | null; fikir: string } | null = null;
   let zamanlayici: NodeJS.Timeout | undefined;
+  let yenileme: ReturnType<typeof projeyiYenile> = null;
+  let guncellemeZamanlayici: NodeJS.Timeout | undefined;
   const listeCalisiyor = (): boolean => surucu !== null && !surucu.bitti;
   const listeyiBaslat = (): void => {
     // Kullanici "Listeyi baslat"a basti: ek onay sorulmaz (kullanici dongude en az). Saklama kipi projenin ayarindan gelir.
@@ -495,6 +503,20 @@ export function pencereAc(hedef: string | null, o: PencereSecenekleri = {}): Pro
       sonNabiz = Date.now(); // sayfadan gelen her istek nabizdir
       // --- Baslangic ekrani (Asama 31): proje secmek, yeni proje, klasor secici, kisayol. Proje acikken de calisir.
       if (yol === 'POST /api/nabiz') return json(res, 200, { tamam: true });
+      // Surum (Asama 98): durum, ac / kapa, simdi gec, onceki surume don. Proje secilmeden de calisir.
+      if (yol === 'GET /api/surum') return json(res, 200, { ...surumDurumu(), yenileme });
+      if (yol === 'POST /api/surum') {
+        const g = await govde(req);
+        if (g.eylem === 'ac' || g.eylem === 'kapa') {
+          guncellemeAcKapa(g.eylem === 'ac');
+          if (g.eylem === 'ac' && o.guncelleme) void guncellemeBak();
+          return json(res, 200, { ...surumDurumu(), yenileme });
+        }
+        if (listeCalisiyor() || fikirIsi?.calisiyor || guncellemeSuruyor()) return json(res, 409, { hata: METINLER.p_sr_mesgul[hangiDil()] });
+        if (g.eylem === 'geri' ? !geriDonusuHazirla() : g.eylem !== 'gec' || surumDurumu().hazir === null) return json(res, 400, { hata: METINLER.p_sr_yok[hangiDil()] });
+        res.once('finish', () => kendiKapan(true));
+        return json(res, 200, { kapaniyor: true });
+      }
       if (yol === 'GET /api/durum' && !kok) return json(res, 200, { ...baslangicDurumu(), arac_var: aracVar(), opencode_site: OPENCODE_SITESI });
       // OpenCode'u tek tikla kurma (Asama 48): arka planda indirir; sayfa durumu sorar. Proje secilmeden de calisir.
       if (yol === 'GET /api/opencode-kur') return json(res, 200, ocKur);
@@ -516,6 +538,7 @@ export function pencereAc(hedef: string | null, o: PencereSecenekleri = {}): Pro
         if (!kurulu) kur(u2.kok, { esitle: true });
         kok = u2.kok;
         surucu = null;
+        yenileme = kurulu ? projeyiYenile(kok) : null;
         planiSurdur();
         sonProjeEkle(kok);
         return json(res, 200, { kurulu: true, kok });
@@ -732,6 +755,12 @@ export function pencereAc(hedef: string | null, o: PencereSecenekleri = {}): Pro
     }
   });
 
+  const kendiKapan = (yenidenAc: boolean): void => {
+    clearInterval(zamanlayici);
+    clearInterval(guncellemeZamanlayici);
+    sunucu.close(() => o.kapaninca?.(yenidenAc));
+    sunucu.closeAllConnections?.();
+  };
   // Port cakismasi: istenen port doluysa sonraki 20 port, o da olmazsa isletim sisteminin verdigi bos port.
   const adaylar = o.port === undefined || o.port === 0 ? [0] : [...Array.from({ length: 21 }, (_, i) => o.port! + i), 0];
   const dene = (i: number, ok: () => void, red: (e: Error) => void): void => {
@@ -752,14 +781,18 @@ export function pencereAc(hedef: string | null, o: PencereSecenekleri = {}): Pro
       if (o.otomatikKapan) {
         const { sureMs, denetimMs = KAPANMA_DENETIMI_MS } = o.otomatikKapan;
         zamanlayici = setInterval(() => {
-          if (!kapanmaliMi({ sonNabiz, simdi: Date.now(), sureMs, listeCalisiyor: listeCalisiyor() || fikirIsi?.calisiyor === true })) return;
-          clearInterval(zamanlayici);
-          sunucu.close(() => o.kapaninca?.());
-          sunucu.closeAllConnections?.();
+          if (!kapanmaliMi({ sonNabiz, simdi: Date.now(), sureMs, listeCalisiyor: listeCalisiyor() || fikirIsi?.calisiyor === true || guncellemeSuruyor() })) return;
+          kendiKapan(false);
         }, denetimMs);
         zamanlayici.unref();
       }
+      if (o.guncelleme) {
+        void guncellemeBak();
+        guncellemeZamanlayici = setInterval(() => void guncellemeBak(), GUNCELLEME_BAK_MS);
+        guncellemeZamanlayici.unref();
+      }
       if (kok) {
+        yenileme = projeyiYenile(kok);
         planiSurdur();
         if (o.devam) {
           const ne = devamBak(kok, kapananIsSayisi(kok));
@@ -772,6 +805,7 @@ export function pencereAc(hedef: string | null, o: PencereSecenekleri = {}): Pro
           kapandi = true;
           kapanis.abort(); // plan oturumu geride calismasin; sonraki acilista kaldigi yerden surer
           clearInterval(zamanlayici);
+          clearInterval(guncellemeZamanlayici);
           if (surucu && !surucu.bitti) agaciOldur(surucu.cocuk);
           sunucu.close(() => k());
           sunucu.closeAllConnections?.();

@@ -32,6 +32,8 @@ import { ayarKomutu } from './ayar-cli.js';
 import { arkaPlanBitti } from './arka-plan.js';
 import { devamSil, devamYaz } from './devam.js';
 import { kuyrukBekleyenler } from './kapi.js';
+import { gecisiBaslat, projeyiYenile } from './guncelle.js';
+import { get } from 'node:http';
 import { ayarlariOku } from './ayar.js';
 import { dilAyarla, sistemDili, t } from './dil.js';
 import { oneriHesapla, oneriMetni, projeOneriAyarlari, uyumRaporuYolu, VARSAYILAN_ONERI_AYARLARI, type OneriAyarlari } from './oneri.js';
@@ -246,8 +248,21 @@ function kurKomutu(): number {
   return 0;
 }
 
+/** Yeni surumun acilis denemesi (Asama 98): pencere sunucusu baslar, sayfayi ve durumu verir. Kullanicinin dosyasina dokunmaz. */
+async function acilisiSina(): Promise<boolean> {
+  const p = await pencereAc(null, { port: 0 });
+  const iste = (yol: string): Promise<string> => new Promise((ok, red) => {
+    get(`http://127.0.0.1:${p.port}${yol}`, { headers: { 'x-mihenk-anahtar': p.anahtar } }, (y) => {
+      let s = '';
+      y.setEncoding('utf8').on('data', (x: string) => { s += x; }).on('end', () => (y.statusCode === 200 ? ok(s) : red(new Error(String(y.statusCode)))));
+    }).on('error', red);
+  });
+  return (await iste('/')).includes('</html>') && (JSON.parse(await iste('/api/durum')) as { secim?: boolean }).secim === true;
+}
+
 async function surKomutu(): Promise<number> {
   const kok = resolve(secenek('--hedef') ?? process.cwd());
+  projeyiYenile(kok);
   const listeYolu = resolve(secenek('--liste') ?? join(kok, 'mihenk-isler.json'));
   const liste = listeOku(listeYolu);
   const saklama = secenek('--saklama') as SaklamaKipi | undefined;
@@ -338,12 +353,14 @@ try {
     console.log(t('pk_sonuc', { klasor: p.klasor, zip: p.zip ?? '-', paket: p.paket_sayisi, mb: p.boyut_mb }));
   }
   else if (komut === 'hata-paketi') console.log(t('hp_yazildi', { yol: hataPaketi(resolve(secenek('--hedef') ?? process.cwd())) }));
+  else if (komut === 'ac' && gerisi.includes('--sina')) process.exit(await acilisiSina() ? 0 : 1);
   else if (komut === 'pencere' || komut === 'ac') {
     // "ac": proje secmeden baslangic ekrani (Asama 31; paketteki Mihenk-Ac.cmd). Ikisi de sayfa kapaninca kendiliginden kapanir
     // (liste calisiyorsa kapanmaz).
     const hedef = komut === 'ac' ? (secenek('--hedef') ?? null) : resolve(secenek('--hedef') ?? process.cwd());
     const p = await pencereAc(hedef === null ? null : resolve(hedef), {
-      port: sayi('--port') ?? VARSAYILAN_PORT, devam: gerisi.includes('--devam'), otomatikKapan: { sureMs: OTOMATIK_KAPANMA_MS }, kapaninca: () => process.exit(0),
+      port: sayi('--port') ?? VARSAYILAN_PORT, devam: gerisi.includes('--devam'), otomatikKapan: { sureMs: OTOMATIK_KAPANMA_MS }, guncelleme: true,
+      kapaninca: (yenidenAc) => { gecisiBaslat(yenidenAc); process.exit(0); },
     });
     console.log(t('pencere_acildi', { url: gerisi.includes('--acma') ? p.url : new URL(p.url).origin }));
     console.log(t('pencere_kapat'));

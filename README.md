@@ -27,6 +27,10 @@ Sonra:
 1. İndirilen zip dosyasına sağ tıklayıp **Tümünü ayıkla**'yı seçin.
 2. Çıkan klasörü kalıcı bir yere koyun, örneğin **Belgeler**. Sonra yerini değiştirmeyin.
 
+Bundan sonrası kendiliğinden: yeni sürüm çıkınca mihenk onu indirir, dener ve siz pencereyi kapatınca kurar (sürüm 0.16'dan beri).
+Pencerenin altındaki kutudan kapatabilir, aynı yerden önceki sürüme dönebilirsiniz. Bunun için yalnız sürüm bilgisi sorulur; projenizden
+hiçbir şey gönderilmez.
+
 İnternet gerekir: yapay zekâ, işi internet üzerinden çalışan bir modelle yapar. OpenCode'un ücretsiz modelleri zamanla değişebilir;
 bazıları ücretsiz dönemde verileri modeli geliştirmek için kullanabilir (ayrıntı: [OpenCode Zen](https://opencode.ai/docs/zen)). Daha güçlü
 ya da gizli çalışma için ücretli bir araç ya da kendi bilgisayarınızdaki model (aşağıda "İnternetsiz ortam ve yerel model") seçilebilir.
@@ -101,7 +105,7 @@ mihenk, kodlama ajanlarının bağlandığı, işi kayda alan, kanıtı kendisi 
 ajana verileceğini ölçerek öneren ince bir katmandır. Ad: mihenk taşı, altının ayarını sınamak için kullanılan taştır. Proje iki şeyi
 sınar: yapılan işin doğruluğunu ve işi yapan ajanın o iş türündeki değerini (doğruluk, süre, maliyet).
 
-**Durum: sürüm 0.15.** Ayrıntılı geçmiş ve açık kalemler [docs/IS_PLANI.md](docs/IS_PLANI.md) ve [docs/SONUCLAR.md](docs/SONUCLAR.md)
+**Durum: sürüm 0.16.** Ayrıntılı geçmiş ve açık kalemler [docs/IS_PLANI.md](docs/IS_PLANI.md) ve [docs/SONUCLAR.md](docs/SONUCLAR.md)
 içinde.
 
 | Araç | Kurulum | Gerçek denemede | Kapı (kanca) |
@@ -164,7 +168,8 @@ Kurulum ayrıca proje klasörüne örnek bir iş listesi (`mihenk-isler.ornek.js
 OpenCode'un son sürümünü indirip SHA-256'sını doğrular ve lisansıyla pakete koyar (`mihenk-opencode-...zip`, yaklaşık 180 MB). Hedef bilgisayarda internet, `npm install`,
 Node.js kurulumu ya da yönetici izni gerekmez. Zip kalıcı bir klasöre açılır (ör. `Belgeler\mihenk`). Ardından proje klasörü
 `Mihenk-Ac.cmd` dosyasına çift tıklanır ve proje pencerede seçilir (ya da yeni proje açılır); ayrıntılı adımlar paketteki `KURULUM.txt` içindedir. Kurulumun yazdığı ayarlar
-paketteki `node.exe` dosyasını tam yoluyla çağırır, bu yüzden klasörün yeri sonradan değiştirilmemelidir.
+paketteki `node.exe` dosyasını tam yoluyla çağırır, bu yüzden klasörün yeri sonradan değiştirilmemelidir. İnternet yoksa yeni sürüm
+denetimi sessizce geçilir; pencerenin altındaki kutudan tümüyle kapatılabilir.
 
 **OpenCode.** Kurulum `opencode.json` içine yalnız mihenk kaydını ekler. Sizin sağlayıcı (`provider`), model ve öteki MCP
 ayarlarınıza dokunmaz. Kayıt, bilgisayardaki OpenCode sürümüne göre yazılır:
