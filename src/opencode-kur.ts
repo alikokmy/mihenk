@@ -5,11 +5,11 @@
 //   3. Windows'un kendi tar'iyla kullanici klasorune (%LOCALAPPDATA%\mihenk\opencode) acilir; yonetici izni gerekmez;
 //   4. "opencode --version" ile calistigi denetlenir. Eski kopya ancak yenisi hazir olunca degistirilir.
 import { spawnSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
-import { createWriteStream, existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { agacSil } from './agac.js';
 import { mihenkOpencodeDizini } from './ajanlar.js';
+import { depoMetni, dogrulayarakIndir, sonSurum, zipAc } from './indir.js';
 
 /** Kurulan OpenCode'un "--version" ile denetiminde en cok bekleme (ms); ilk acilis yavas olabilir. */
 const SURUM_DENETIMI_MS = 60000;
@@ -46,49 +46,26 @@ export function opencodeZipAdi(platform = process.platform, mimari = process.arc
 }
 
 export async function opencodeKur(o: OpencodeKurSecenekleri = {}): Promise<{ surum: string; yol: string }> {
-  const api = o.api ?? 'https://api.github.com';
   const hedef = o.hedef ?? mihenkOpencodeDizini();
   const bildir = (d: OpencodeKurDurumu): void => o.ilerleme?.(d);
   const ad = opencodeZipAdi();
   if (!ad) throw new Error('OpenCode kurulumu yalniz Windows icin hazir; bu sistemde OpenCode kendi sitesinden kurulur: https://opencode.ai');
-  const basliklar = { 'user-agent': 'mihenk', accept: 'application/vnd.github+json' };
-  const bilgiYaniti = await fetch(`${api}/repos/${OPENCODE_DEPOSU}/releases/latest`, { headers: basliklar });
-  if (!bilgiYaniti.ok) throw new Error(`OpenCode surum bilgisi alinamadi (GitHub ${bilgiYaniti.status}). Internet baglantisini denetleyin.`);
-  const bilgi = (await bilgiYaniti.json()) as { tag_name?: string; assets?: Array<{ name: string; size: number; digest?: string; browser_download_url: string }> };
-  const varlik = bilgi.assets?.find((a) => a.name === ad);
+  const bilgi = await sonSurum(OPENCODE_DEPOSU, 'OpenCode', o.api);
+  const varlik = bilgi.dosyalar.find((a) => a.ad === ad);
   if (!varlik) throw new Error(`OpenCode surumunde ${ad} bulunamadi.`);
-  const beklenen = /^sha256:([0-9a-f]{64})$/.exec(varlik.digest ?? '')?.[1];
-  if (!beklenen) throw new Error('OpenCode surumu dosya ozetini (SHA-256) yayinlamamis; dogrulanamayan dosya kurulmaz.');
-  const surum = (bilgi.tag_name ?? '').replace(/^v/, '') || 'bilinmiyor';
+  const surum = bilgi.surum || 'bilinmiyor';
 
   mkdirSync(dirname(hedef), { recursive: true });
   const zip = `${hedef}.indirilen.zip`;
   const yeni = `${hedef}.yeni`;
-  rmSync(zip, { force: true });
   agacSil(yeni);
+  const toplam = varlik.boyut;
   try {
-    const yanit = await fetch(varlik.browser_download_url, { headers: { 'user-agent': 'mihenk' } });
-    if (!yanit.ok || !yanit.body) throw new Error(`OpenCode indirilemedi (${yanit.status}).`);
-    const toplam = varlik.size;
-    let inen = 0;
-    const ozet = createHash('sha256');
-    const yaz = createWriteStream(zip);
-    bildir({ durum: 'indiriliyor', inen, toplam, surum });
-    let son = 0;
-    for await (const parca of yanit.body as unknown as AsyncIterable<Uint8Array>) {
-      ozet.update(parca);
-      inen += parca.length;
-      if (!yaz.write(parca)) await new Promise<void>((ok) => yaz.once('drain', () => ok()));
-      if (inen - son > 1024 * 1024 || inen === toplam) { son = inen; bildir({ durum: 'indiriliyor', inen, toplam, surum }); }
-    }
-    await new Promise<void>((ok, red) => yaz.end((e?: Error | null) => (e ? red(e) : ok())));
-    if (ozet.digest('hex') !== beklenen) throw new Error('Indirilen OpenCode dosyasi dogrulanamadi (SHA-256 uymuyor); kurulmadi. Yeniden deneyin.');
-
+    await dogrulayarakIndir(varlik, zip, 'OpenCode', (inen) => bildir({ durum: 'indiriliyor', inen, toplam, surum }));
+    const inen = toplam;
     bildir({ durum: 'aciliyor', inen, toplam, surum });
     mkdirSync(yeni, { recursive: true });
-    const tar = process.platform === 'win32' ? join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe') : 'tar';
-    const r = spawnSync(tar, ['-xf', zip, '-C', yeni], { encoding: 'utf8', windowsHide: true });
-    if (r.status !== 0) throw new Error(`OpenCode zip'i acilamadi: ${(r.stderr || r.error?.message || '').split('\n')[0]}`);
+    await zipAc(zip, yeni, 'OpenCode');
     const exe = join(yeni, process.platform === 'win32' ? 'opencode.exe' : 'opencode');
     if (!existsSync(exe)) throw new Error('OpenCode zip\'inde program bulunamadi.');
     let gercekSurum = surum;
@@ -99,9 +76,9 @@ export async function opencodeKur(o: OpencodeKurSecenekleri = {}): Promise<{ sur
       gercekSurum = m[1]!;
     }
     if (o.lisans) {
-      const l = await fetch(`https://raw.githubusercontent.com/${OPENCODE_DEPOSU}/${bilgi.tag_name}/LICENSE`, { headers: { 'user-agent': 'mihenk' } });
-      if (!l.ok) throw new Error('OpenCode lisans metni indirilemedi; lisanssiz dagitim yapilmaz.');
-      writeFileSync(join(yeni, 'LICENSE'), await l.text());
+      const l = await depoMetni(OPENCODE_DEPOSU, bilgi.etiket, 'LICENSE');
+      if (l === null) throw new Error('OpenCode lisans metni indirilemedi; lisanssiz dagitim yapilmaz.');
+      writeFileSync(join(yeni, 'LICENSE'), l);
     }
     agacSil(hedef);
     renameSync(yeni, hedef);
@@ -109,7 +86,7 @@ export async function opencodeKur(o: OpencodeKurSecenekleri = {}): Promise<{ sur
     bildir({ durum: 'tamam', inen, toplam, surum: gercekSurum, yol });
     return { surum: gercekSurum, yol };
   } finally {
-    rmSync(zip, { force: true });
+    agacSil(zip);
     agacSil(yeni);
   }
 }
