@@ -2362,3 +2362,14 @@ başlamadı (`spawn ENAMETOOLONG`) ve mihenk bunu "eksik kalmadı" saydı. Kota,
 - `npm test` 427/427. Sürüm 0.16.3: paket açılış denemesinden geçti, indirme bağlantıları boyutla doğrulandı,
   izlek'e kuruldu (doktor 0 sorun), v0.16.2'nin zip'leri silindi.
 
+## Aşama 102 sonucu: kapsam araması durmadan önce isteği denetler (2026-12-21)
+
+- **Bulgu (izlek oturumu):** 0.16.3'ün ölçütü devam taramasında 4. turda dururdu. 5. turda gelen tek yeni temel ("adım başına otomasyon
+  düzeyi") kullanıcının istekte açıkça söylediği bir şeydi ve var olan bir başlıkta yalnız kısmen geçiyordu. Sonraki iki tur yeni temel
+  getirmedi. İlk taramada durduktan sonra temel gelmedi.
+- **Değişiklik:** durmadan önce bir tur yalnız "istekte söylenip karşılığı olmayan ne kaldı?" diye sorar. Temel ya da istenen bir başlık
+  çıkarsa arama sürer. Testteki örnek izlek'in durumunu canlandırıyor, gerçek modelle denenmedi.
+- **Olumsuz / sınır:** her kapsam bir tur uzar. Bu turu da model yapar; isteği yanlış okursa kaçırabilir. Mekanik bir eşleştirme
+  (istekteki sözcükleri başlıklarda aramak) eş anlamlıları kaçıracağı için seçilmedi.
+- `npm test` 428/428. Sürüm 0.16.4.
+

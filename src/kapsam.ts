@@ -122,6 +122,13 @@ const kapsamSorunu = (k: HazirlikKosusu): string | null => {
 };
 
 /** bulunan: daha once cikmis basliklar; verilirse ilk tur atlanir, eksik aramasi onlardan surer (izlek oturumunun onerisi, 2026-12-21). */
+/** Durmadan once sorulan tur (Asama 102): izlek'te erken durmada kacan temel, kullanicinin istekte acikca soyledigi bir seydi. */
+const ISTEK_DENETIMI = [
+  'SON DENETIM: aramayi bitirmeden once ISTEK metnini cumle cumle oku.',
+  'Kullanicinin soyledigi (ya da acikca ima ettigi) ama yukaridaki basliklarin hicbirinde karsiligi olmayan her sey icin bir baslik yaz; istendi: true.',
+  'Bir baslikta yalniz kismen geciyorsa o yuzunu ayri baslik yap. Hepsinin karsiligi varsa "basliklar" bos dizi olsun.',
+].join('\n');
+
 export async function kapsamCikar(o: { fikir: string; dosyalar: readonly string[]; tanim: AjanTanimi; bulunan?: readonly KapsamBasligi[]; kosucu: (tanim: AjanTanimi, istem: string, cwd: string) => Promise<HazirlikKosusu> }): Promise<KapsamSonucu> {
   if (o.fikir.trim().length < 10) return { tamam: false, neden: t('fk_kisa') };
   const onceki = basliklariTemizle(o.bulunan ?? []);
@@ -134,9 +141,11 @@ export async function kapsamCikar(o: { fikir: string; dosyalar: readonly string[
   }
   let eksikArama: string | null = t('kp_tur_siniri', { sayi: EKSIK_TURU });
   let temelsiz = 0, doydu = 0;
+  /** Siradaki tur istek denetimi mi; bu turda temel ya da istenen baslik cikmazsa arama biter. */
+  let istekTuru = false;
   const ad = (b: KapsamBasligi): string => b.ad.toLocaleLowerCase('tr');
   for (let i = 0; i < EKSIK_TURU; i++) {
-    const istem = kapsamIstemi(o.fikir.trim(), o.dosyalar, kapsam.basliklar);
+    const istem = kapsamIstemi(o.fikir.trim(), o.dosyalar, kapsam.basliklar) + (istekTuru ? `\n${ISTEK_DENETIMI}` : '');
     let ek = await planlamaKos(o.tanim, istem, o.kosucu);
     let sorun = kapsamSorunu(ek);
     // Bir kez daha sorulur. Ek cumle istemi degistirir: saklanan okunamaz yanit (planBellegi) geri gelmez.
@@ -145,12 +154,21 @@ export async function kapsamCikar(o: { fikir: string; dosyalar: readonly string[
     const bulunan = kapsamAyikla(ek.son_metin);
     const var_ = new Set(kapsam.basliklar.map(ad));
     const yeni = bulunan?.basliklar.filter((b) => !var_.has(ad(b))) ?? [];
-    if (!yeni.length) { eksikArama = null; break; }
-    kapsam.basliklar = basliklariTemizle([...kapsam.basliklar, ...yeni]);
-    kapsam.kaynaklar = [...new Set([...kapsam.kaynaklar, ...bulunan!.kaynaklar])];
+    if (yeni.length) {
+      kapsam.basliklar = basliklariTemizle([...kapsam.basliklar, ...yeni]);
+      kapsam.kaynaklar = [...new Set([...kapsam.kaynaklar, ...bulunan!.kaynaklar])];
+    }
+    if (istekTuru) {
+      istekTuru = false;
+      // Istek denetimi temel ya da istenen bir sey buldu: o yonde baska eksik de olabilir, arama surer.
+      if (yeni.some((b) => b.oncelik === 'temel' || b.istendi)) { temelsiz = 0; continue; }
+      eksikArama = null;
+      if (temelsiz >= DOYMA_TURU) doydu = DOYMA_TURU;
+      break;
+    }
     // Buyuk alanda elestirmen her turda akla yatkin ek ozellik bulur (izlek: 7 turda hep 5-11 yeni); dogal son temelin tukenmesidir.
     temelsiz = yeni.some((b) => b.oncelik === 'temel') ? 0 : temelsiz + 1;
-    if (temelsiz >= DOYMA_TURU) { eksikArama = null; doydu = DOYMA_TURU; break; }
+    if (!yeni.length || temelsiz >= DOYMA_TURU) istekTuru = true;
   }
   return { tamam: true, kapsam, ...(eksikArama ? { eksik_arama: eksikArama } : {}), ...(doydu ? { doydu } : {}) };
 }

@@ -72,10 +72,27 @@ test('KABUL arama art arda iki turda yeni temel cikmayinca durur; onemli ve ek b
   let n = 0;
   const r = await kapsamCikar({ fikir: FIKIR, dosyalar: [], tanim, kosucu: async () => kosu({ kapsam: { alan: 'a', basliklar: yanit[n++] } }) });
   assert.ok(r.tamam);
-  assert.ok(n >= 5, String(n));
+  assert.equal(n, 6, 'istek denetimi bir tur daha sorar');
   assert.deepEqual(r.kapsam.basliklar.map((x) => x.ad).sort(), ['A', 'B', 'C', 'D', 'E', 'F']);
   assert.equal(r.doydu, 2);
   assert.equal(r.eksik_arama, undefined);
+});
+
+test('KABUL durmadan once istek denetlenir: istekte gecip basliklarda olmayan bulunursa arama surer (Asama 102)', async () => {
+  const bo = (ad: string, oncelik: string, istendi = false): object => ({ ...b(ad), oncelik, istendi });
+  // izlek ornegi: temeller tukendi, istek denetimi kullanicinin soyledigi "otomasyon duzeyi"ni buldu, sonra yine tukendi.
+  const yanit = [[bo('A', 'temel')], [bo('B', 'ek')], [bo('C', 'ek')], [bo('Otomasyon', 'onemli', true)], [bo('D', 'ek')], [bo('E', 'ek')], [bo('F', 'ek')], [bo('G', 'temel')]];
+  const istemler: string[] = [];
+  const r = await kapsamCikar({ fikir: FIKIR, dosyalar: [], tanim, kosucu: async (_t, i) => { istemler.push(i); return kosu({ kapsam: { alan: 'a', basliklar: yanit[istemler.length - 1] } }); } });
+  assert.ok(r.tamam);
+  assert.deepEqual(istemler.map((x) => x.includes('SON DENETIM')), [false, false, false, true, false, false, true]);
+  assert.deepEqual(r.kapsam.basliklar.map((x) => x.ad).sort(), ['A', 'B', 'C', 'D', 'E', 'F', 'Otomasyon']);
+  assert.equal(r.doydu, 2);
+  // Dogal son ("eksik yok") da istek denetiminden gecer; orada bir sey cikmazsa doyma notu dusmez.
+  const y2 = [[bo('A', 'temel')], [], []];
+  let n = 0;
+  const s = await kapsamCikar({ fikir: FIKIR, dosyalar: [], tanim, kosucu: async () => kosu({ kapsam: { alan: 'a', basliklar: y2[n++] } }) });
+  assert.ok(s.tamam && n === 3 && s.doydu === undefined && s.eksik_arama === undefined);
 });
 
 test('KABUL bolme: is cikmayan baslikla birlikte son hata da doner', async () => {
