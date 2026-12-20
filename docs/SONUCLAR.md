@@ -2315,4 +2315,6 @@ temel başlık bırakıldı, 15 iş çıktı. 15/15 "geçti", 80 dk (iş başın
 ## Sürüm 0.16.1 (2026-12-20)
 
 - Aşama 99 ile yayımlandı. `npm test` 419/419. Yayından önceki koşu takıldı: test dosyaları Başlangıç klasörünü paylaşıyordu, kalan test de
-  pencereyi açık bıraktığı için koşu bitmiyordu. Test düzeltildi (kasten kaldırılınca 40 sn'de bitiyor); programda kusur yoktu. 0.16.0 paketi bu sürüme kendisi geçti: @GECIS@.
+  pencereyi açık bıraktığı için koşu bitmiyordu. Test düzeltildi (kasten kaldırılınca 40 sn'de bitiyor); programda kusur yoktu. **İlk gerçek güncelleme:** yayımlanmış
+  0.16.0 paketi 0.16.1'i GitHub'dan indirdi, sayfa kapandıktan yaklaşık 3 dakika sonra pencere kapanınca kendiliğinden geçti, 0.16.0 yedekte.
+  İndirme bağlantıları boyutla doğrulandı; izlek'e kuruldu; v0.16.0'ın zip'leri yayın kuralı gereği silindi.
