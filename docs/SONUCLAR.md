@@ -2398,4 +2398,8 @@ başlamadı (`spawn ENAMETOOLONG`) ve mihenk bunu "eksik kalmadı" saydı. Kota,
   almıyor; iş listesinde Firefox, Edge ya da winget geçmiyor. Bitince kurulum kaydına yeniden bakılacak.
 - İlk tam koşuda 1 test kaldı (432/433): kural her oturumun ortak taşıma koduna (`ajaniKostur`) eklenmişti, uzun istemin araca
   harfi harfine ulaştığını sınayan test bozuldu. Kural istemlerin yazıldığı üç yere taşındı.
-- `npm test` 433/433 (yeni: `test/kurulum.test.ts` 4, `test/dongu.test.ts` +1). Sürüm 0.16.5.
+- `npm test` 433/433 (yeni: `test/kurulum.test.ts` 4, `test/dongu.test.ts` +1). Sürüm 0.16.5. Paketler açılış denemesinden (`ac --sina`) geçti, indirme bağlantıları boyutla doğrulandı
+  (45518747 ve 177329726 bayt), v0.16.4'ün zip'leri silindi, izlek'e kuruldu (doktor 0 sorun, `mihenk_surumu` 0.16.5).
+  **Olumsuz:** izlek'e kurarken `--kok` yazıldı; `kur` bu seçeneği tanımadığı için (doğrusu `--hedef`) mihenk deposunun kendisine
+  kurdu. Aynı dakika `mihenk kaldir --hedef` ile geri alındı (eklenen 41 dosya silindi, AGENTS.md yedekten döndü), depo temiz.
+  Tanınmayan seçeneğin sessizce yok sayılması (bu sınanırken ikinci kez depoya kuruldu ve yine geri alındı) ayrı bir iştir.
