@@ -2378,3 +2378,24 @@ başlamadı (`spawn ENAMETOOLONG`) ve mihenk bunu "eksik kalmadı" saydı. Kota,
   **Olumsuz:** yayın kaydından önceki tam koşuda 1 test kaldı (427/428); çıktısı okunmadan silindi, hangi test olduğu bilinmiyor.
   Hemen ardından 428/428 geçti.
 
+## Aşama 103 sonucu: ajan bilgisayara program kurmaz, gerekiyorsa izin ister (2026-12-21)
+
+- **Bulgu (kullanıcı):** futbol ölçümünün eski koşusunda (p078fc0, 19 Aralık 17:09–17:14) ajanlar plan Firefox ve Edge'de denemeyi
+  istediği için Edge Beta'yı winget ile, Firefox 162 ve 161'i proje klasörüne indirdikleri MSI ile bilgisayara kurdu. Kanıt: Windows
+  uygulama kaydı (MsiInstaller 1033/1040, kurulum dosyalarının yolu `.gecici/oyun/...`) ve winget günlükleri. Kullanıcı istemedi;
+  üçü kullanıcının onayıyla kaldırıldı (Firefox ve bakım servisi tam; Edge Beta'nın "Programlar" listesinde boş bir kaydı kaldı,
+  MSI kaldırıcısı silinmiş programı aradığı için 1721 hatası veriyor). Masaüstünü çizen Gezgini'nin ilk çöküşü (17:14:02) Firefox
+  kurulumuyla aynı saniyelerde; bugün 9 çöküş var. Bağ kesin değil, kaldırmadan sonra izlenecek.
+- **Değişiklik (kullanıcı kararı 2026-12-21: "ajan izin alarak kurabilir yoksa serbestçe değil"):** iş, kabul testi, denetçi ve
+  planlama oturumlarının istemi "bilgisayara program kurma" der. Kurulum gerekiyorsa iş ajanı `.mihenk/kurulum-istegi.json` yazar
+  ve durur. İş kapanmaz, liste sürer; sonraki çalıştırmada iş izin gelene dek ajana verilmez. Pencerenin liste uyarısında
+  "kurulmasına izin ver" düğmesi çıkar; izin `mihenk.json` `kurulum_izinleri`ne yazılır, iş yeniden verilince istem izni söyler.
+  İş oturumundan önce ve sonra kurulu programlar (Windows kayıt defterinin üç kaldırma yeri, sürüm numarası ayıklanmış adlar)
+  karşılaştırılır; izinsiz yeni program işi GEÇERSİZ yapar ve not program adını söyler. Okuma 0,25 sn sürüyor.
+- **Olumsuz / sınır:** yalnız iş oturumu kurulum için ölçülür; kabul testi ve denetçi oturumu yalnız kuralı alır. Mağaza uygulamaları
+  ve kayıt bırakmayan kurulumlar (ör. tarayıcı indiren test aracı) görülmez. Oturum sırasında kendi kendine güncellenen bir program
+  sürüm dışında adını değiştirirse haksız GEÇERSİZ olabilir. Çalışan futbol ölçümü (s0152) 0.15.2 kopyasıyla koşuyor ve bu kuralı
+  almıyor; iş listesinde Firefox, Edge ya da winget geçmiyor. Bitince kurulum kaydına yeniden bakılacak.
+- İlk tam koşuda 1 test kaldı (432/433): kural her oturumun ortak taşıma koduna (`ajaniKostur`) eklenmişti, uzun istemin araca
+  harfi harfine ulaştığını sınayan test bozuldu. Kural istemlerin yazıldığı üç yere taşındı.
+- `npm test` 433/433 (yeni: `test/kurulum.test.ts` 4, `test/dongu.test.ts` +1). Sürüm 0.16.5.

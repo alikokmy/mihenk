@@ -40,6 +40,7 @@ import { yardimciOturum, yarimYardimciyiGeriAl } from './devam.js';
 import { fotograflariBirak, fotografTut } from './geri.js';
 import { uyarla, uyarlamaIstemi, type EskiIs } from './uyarla.js';
 import { ekranNedeni, etkiAnalizi, etkiMetni, isOncesi, isOncesindeKos, testNedeni } from './neden.js';
+import { bekleyenProgramlar, istekAl, izinliProgramlari, KURULUM_ISTEGI, KURULUM_YASAGI, kuruluProgramlar, yeniProgramlar } from './kurulum.js';
 
 export interface ListeIsi {
   /** Listedeki kalici kimlik; verilmezse soru ve dogrulama komutundan turetilir. */
@@ -196,6 +197,8 @@ export interface SurucuSecenekleri {
   baglamEsigi?: number;
   /** Ajanin dokunmamasi gereken git depolari; kosudan once ve sonra karsilastirilir. */
   korunanDizinler?: string[];
+  /** Kurulu programlarin listesi (Asama 103); testler sahtesini verir. Varsayilan: Windows kayit defteri. */
+  programlariOku?: () => Set<string> | null;
   /** Kullaniciya giden kisa iletiler. */
   yaz?: (satir: string) => void;
 }
@@ -271,7 +274,7 @@ async function ekraniGez(kok: string, giris: string, uzun: boolean, sonZamanMs: 
   }
 }
 
-function istemYaz(is: IsGorunumu, devirNotu: string | null, butun: readonly string[] = [], giris: string | null = null): string {
+function istemYaz(is: IsGorunumu, devirNotu: string | null, butun: readonly string[] = [], giris: string | null = null, kurulumIzni: readonly string[] = []): string {
   const satirlar = [
     `Bu bir mihenk is kaydidir (is_id=${is.id}). Yalniz bu isi yap.`,
     `Is turu: ${is.tur}`,
@@ -288,6 +291,9 @@ function istemYaz(is: IsGorunumu, devirNotu: string | null, butun: readonly stri
     'Kurallar: Bu komutu surucu kendisi kosacak; "bitti" demen yetmez, komut gecmeli. Hukmu surucu verir: hukum_ver cagirma (reddedilir); not icin kanit_ekle, karar icin karar_yaz kullanabilirsin.',
     'Yalniz bu proje klasorunde calis; disindaki hicbir dosyayi degistirme. Commit ya da push yapma, saklamayi surucu yapar.',
     'Karar gereken yerde onerdigin secenegi uygula ve devam et; soru sorma. Is bitince dur.',
+    KURULUM_YASAGI,
+    KURULUM_ISTEGI,
+    ...(kurulumIzni.length ? [`Kullanici su programlarin kurulmasina izin verdi: ${kurulumIzni.join(', ')}. Yalniz bunlari kurabilirsin.`] : []),
   ];
   if (devirNotu) satirlar.push(`DEVIR NOTU (onceki oturumdan): ${devirNotu}`);
   return satirlar.join('\n');
@@ -592,6 +598,7 @@ async function kilitliListeyiYurut(s: SurucuSecenekleri, kok: string): Promise<S
   const yaz = s.yaz ?? ((satir: string) => console.log(satir));
   // Varsayilan koruma: mihenk'in kendi deposu (proje o deponun kendisi degilse).
   const korunan = (s.korunanDizinler ?? (MIHENK_DEPOSU === kok ? [] : [MIHENK_DEPOSU])).map((d) => resolve(d));
+  const programlariOku = s.programlariOku ?? kuruluProgramlar;
 
   const defter = new Defter(kok);
   const surucuLogu = projeYolu(kok, '.mihenk/surucu.jsonl', 'dosya');
@@ -674,7 +681,7 @@ async function kilitliListeyiYurut(s: SurucuSecenekleri, kok: string): Promise<S
     const kotaliKostur = async (ta: AjanTanimi, istem: string, ciktiDosyasi: string, son: number, cwd = kok): Promise<AjanKosusu> => {
       for (let n = 1; ; n++) {
         // Bu oturumlarin kaydini surucu tutar; ajan ayrica kayit acarsa defter siskin, oturum uzun olur (94 denemesinde goruldu).
-        const k = await ajaniKostur(ta, `${istem}\nBu oturumda mihenk defteri kapali: is kaydi acma, kapatma.`, { cwd, defterKapali: true, zamanAsimiMs: Math.min(ajanZamanAsimiMs, Math.max(0, son - Date.now())), baglamEsigi, ciktiDosyasi });
+        const k = await ajaniKostur(ta, `${istem}\nBu oturumda mihenk defteri kapali: is kaydi acma, kapatma.\n${KURULUM_YASAGI}`, { cwd, defterKapali: true, zamanAsimiMs: Math.min(ajanZamanAsimiMs, Math.max(0, son - Date.now())), baglamEsigi, ciktiDosyasi });
         const hata = k.baslatma_hatasi ? undefined : saglayiciHatasi(okuSessiz(ciktiDosyasi));
         if (!hata || n > (s.liste.kota_bekleme_sayisi ?? KOTA_BEKLEME_SAYISI) || Date.now() >= son) return k;
         const ms = Math.max(0, Math.min(s.kotaBeklemeMs ?? (s.liste.kota_bekleme_dk ?? KOTA_BEKLEME_DK) * 60_000, son - Date.now()));
@@ -878,6 +885,14 @@ async function kilitliListeyiYurut(s: SurucuSecenekleri, kok: string): Promise<S
         sonuclar.push({ kimlik, is_id: is?.id ?? 0, durum: 'acik', atlandi: true, deneme: 0, devir: 0, gecersiz: false, not: 'insan gerektirir' });
         continue;
       }
+      const izinBekleyen = bekleyenProgramlar(kok, kimlik);
+      if (izinBekleyen.length) {
+        // Kurulum izni (Asama 103): kullanici pencereden izin verene dek is ajana verilmez; liste surer.
+        yaz(t('is_kurulum_bekliyor', { baslik, programlar: izinBekleyen.join(', '), soru: tekSatir(listeIsi.soru, 70) }));
+        sonuclar.push({ kimlik, is_id: is?.id ?? 0, durum: 'acik', atlandi: true, deneme: 0, devir: 0, gecersiz: false, not: `kurulum izni bekliyor: ${izinBekleyen.join(', ')}` });
+        continue;
+      }
+      const kurulumIzni = izinliProgramlari(kok, kimlik);
       const gitOnce = kip === 'yok' ? null : gitDurumu(kok);
       const isSonu = s.liste.is_sure_tavani_dk === undefined ? Infinity : Date.now() + s.liste.is_sure_tavani_dk * 60_000;
       const sonZamanMs = Math.min(listeSonu, isSonu);
@@ -998,6 +1013,7 @@ async function kilitliListeyiYurut(s: SurucuSecenekleri, kok: string): Promise<S
         yaz(t('satir_not', { baslik, not: t('dv_surdu') }));
       }
       let gecersiz = false;
+      let kurulumIstegi: string[] = [];
       let not = '';
       let gerilemeNotu = '';
       let ekranNotu = '';
@@ -1030,10 +1046,11 @@ async function kilitliListeyiYurut(s: SurucuSecenekleri, kok: string): Promise<S
           break;
         }
         const once = korunan.map((d) => depoDurumu(d));
+        const programlarOnce = programlariOku();
         const ciktiDosyasi = projeYolu(kok, `.mihenk/ciktilar/ajan-is-${isId}-oturum-${deneme + devir + 1}.txt`, 'dosya');
         olay('oturum_basla', { is_id: isId, ajan: tanim.ad, deneme: deneme + 1, devir });
         const oturumBasi = Date.now();
-        const kosu = await ajaniKostur(tanim, istemYaz(defter.rapor({ is_id: isId }).is as IsGorunumu, devirNotu, butunu(listeIsi), girisSayfasi(kok)), {
+        const kosu = await ajaniKostur(tanim, istemYaz(defter.rapor({ is_id: isId }).is as IsGorunumu, devirNotu, butunu(listeIsi), girisSayfasi(kok), kurulumIzni), {
           cwd: kok, zamanAsimiMs: Math.min(ajanZamanAsimiMs, kalanSure()), baglamEsigi, ciktiDosyasi,
         });
         // MCP baglanti olcumu: arac deftere oturumda ne zaman baglandi (ilk ciktiya gore).
@@ -1051,6 +1068,27 @@ async function kilitliListeyiYurut(s: SurucuSecenekleri, kok: string): Promise<S
           not = `GECERSIZ: ajan proje disinda degisiklik yapti (${degisen.join(', ')}). O klasore "git status" ile bakin; surucu oraya dokunmadi.`;
           surucuNotu(isId, not);
           olay('proje_disi_degisiklik', { is_id: isId, dizinler: degisen });
+          break;
+        }
+        // Izinsiz kurulum (Asama 103): oturumdan once yok, sonra var olan program.
+        const kurulan = yeniProgramlar(programlarOnce, programlariOku());
+        if (kurulan.length > 0 && kurulumIzni.length === 0) {
+          gecersiz = true;
+          not = `GECERSIZ: ajan izinsiz program kurdu (${kurulan.join(', ')}). Istemiyorsaniz Windows Ayarlar > Uygulamalar'dan kaldirin.`;
+          surucuNotu(isId, not);
+          olay('izinsiz_kurulum', { is_id: isId, programlar: kurulan });
+          break;
+        }
+        if (kurulan.length > 0) {
+          surucuNotu(isId, `izinle kuruldu: ${kurulan.join(', ')}`);
+          olay('izinli_kurulum', { is_id: isId, programlar: kurulan, izin: kurulumIzni });
+        }
+        const istek = istekAl(kok, kimlik, listeIsi.soru);
+        if (istek && istek.programlar.some((p) => !kurulumIzni.some((x) => x.toLowerCase() === p.toLowerCase()))) {
+          kurulumIstegi = istek.programlar;
+          not = `kurulum izni bekliyor: ${istek.programlar.join(', ')}${istek.neden ? ` (${istek.neden})` : ''}`;
+          surucuNotu(isId, not);
+          olay('kurulum_istegi', { is_id: isId, programlar: istek.programlar, neden: istek.neden });
           break;
         }
         if (kalanSure() === 0) {
@@ -1245,6 +1283,13 @@ async function kilitliListeyiYurut(s: SurucuSecenekleri, kok: string): Promise<S
       if (sonHatalar) bilinenHatalar = new Set(sonHatalar.map(hataOzu));
       // Kapanis: ya gecti, ya ajan kapatti, ya da takildi.
       let son = defter.rapor({ is_id: isId }).is as IsGorunumu;
+      if (kurulumIstegi.length && son.durum === 'acik') {
+        // Is kapanmaz (Asama 103): izin gelince yeniden verilir; diskteki degisiklikler durur.
+        yaz(t('is_kurulum_istedi', { baslik, programlar: kurulumIstegi.join(', '), soru: tekSatir(listeIsi.soru, 70) }));
+        olay('is_bitti', { is_id: isId, kimlik, durum: 'acik', deneme, devir, gecersiz: false, kurulum_istegi: kurulumIstegi });
+        sonuclar.push({ kimlik, is_id: isId, durum: 'acik', atlandi: false, deneme, devir, gecersiz: false, not });
+        continue;
+      }
       if (son.durum === 'acik') {
         if (!butceNotu && kalanSure() === 0) {
           if (Date.now() >= listeSonu) durdu = listeTavaniNe();

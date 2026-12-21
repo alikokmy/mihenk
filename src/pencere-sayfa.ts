@@ -246,8 +246,13 @@ async function listeCiz() {
     try { const g = await api('/api/gelismis'); await api('/api/gelismis', { alan: 'izinli_programlar', deger: g.izinli_programlar.concat([program]) }); await kaydet(); ileti(sonuc, m('p_izin_verildi', { program })); }
     catch (e) { ileti(sonuc, m('p_hata', { hata: e.message }), true); }
   };
+  const kurulumIzni = async (program) => {
+    try { await api('/api/kurulum-izni', { program }); await kaydet(); ileti(sonuc, m('p_kurulum_izin_verildi', { program })); }
+    catch (e) { ileti(sonuc, m('p_hata', { hata: e.message }), true); }
+  };
   const uyarilariGoster = (u) => { koy(uyariKutusu, ...(u && u.length ? [el('b', { metin: m('p_uyarilar') }), el('ul', {}, ...u.map((x) => el('li', { metin: x.is === 0 ? x.uyari : m('p_uyari_satir', { n: x.is, uyari: x.uyari }) },
-    x.program ? el('button', { class: 'dugme ikincil kucuk', 'data-izin-ver': x.program, metin: m('p_izin_ver', { program: x.program }), onclick: () => izinVer(x.program) }) : null)))] : [])); uyariKutusu.hidden = !(u && u.length); };
+    x.program ? el('button', { class: 'dugme ikincil kucuk', 'data-izin-ver': x.program, metin: m('p_izin_ver', { program: x.program }), onclick: () => izinVer(x.program) }) : null,
+    x.kurulum ? el('button', { class: 'dugme ikincil kucuk', 'data-kurulum-izni': x.kurulum, metin: m('p_kurulum_izin_ver', { program: x.kurulum }), onclick: () => kurulumIzni(x.kurulum) }) : null)))] : [])); uyariKutusu.hidden = !(u && u.length); };
   uyarilariGoster(l.uyarilar);
   const kaydet = async () => { const r = await api('/api/liste', { isler, ajan: ajan.value, liste_ayarlari: la }); uyarilariGoster(r.uyarilar); };
   const baslat = el('button', { class: 'dugme', 'data-eylem': 'baslat', metin: m('p_baslat') });

@@ -8,6 +8,8 @@ import { AJANLAR, type AjanTanimi } from './ajanlar.js';
 import { t } from './dil.js';
 import { komutuCoz, PROGRAM_ADI, VARSAYILAN_IZINLI } from './dogrulama.js';
 import { Ret } from './hata.js';
+import { bekleyenProgramlar, istekleriOku } from './kurulum.js';
+import { isKimligi } from './liste-kimlik.js';
 
 export interface ListeUyarisi {
   /** 1'den baslayan is sirasi. */
@@ -15,9 +17,11 @@ export interface ListeUyarisi {
   uyari: string;
   /** Uyari izinsiz bir programdan geliyorsa o programin adi: pencere "izin ver" dugmesi gosterir (Asama 30). */
   program?: string;
+  /** Uyari bir kurulum isteginden geliyorsa program adi: pencere "kurulmasina izin ver" dugmesi gosterir (Asama 103). */
+  kurulum?: string;
 }
 
-interface DenetlenecekIs { soru?: string; beklenti?: string; yanlissa?: string; dogrulama_komutu?: string; ajan?: string; zorluk?: string }
+interface DenetlenecekIs { kimlik?: string; soru?: string; beklenti?: string; yanlissa?: string; dogrulama_komutu?: string; ajan?: string; zorluk?: string }
 
 function izinliProgramlar(kok: string): readonly string[] {
   try {
@@ -58,6 +62,12 @@ export function listeDenetimi(kok: string, isler: DenetlenecekIs[], o: { ajan?: 
   isler.forEach((is, i) => {
     const n = i + 1;
     const ekle = (uyari: string, program?: string): void => { sonuc.push({ is: n, uyari, ...(program ? { program } : {}) }); };
+    // Kurulum istegi (Asama 103): ajan program kurmak istedi; izin verilene dek is ajana verilmez.
+    const kimlik = isKimligi({ soru: String(is.soru ?? ''), dogrulama_komutu: String(is.dogrulama_komutu ?? ''), ...(is.kimlik ? { kimlik: is.kimlik } : {}) });
+    const istek = istekleriOku(kok)[kimlik];
+    for (const program of bekleyenProgramlar(kok, kimlik)) {
+      sonuc.push({ is: n, uyari: t('l_kurulum', { program, neden: istek?.neden ? `: ${istek.neden}` : '' }), kurulum: program });
+    }
     // Komut zorunlu degil (Asama 32): bos komutlu iste ajan once kabul testini yazar.
     for (const alan of ['soru', 'beklenti', 'yanlissa'] as const) {
       if (!String(is[alan] ?? '').trim()) ekle(t('l_bos_alan', { alan }));

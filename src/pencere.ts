@@ -34,6 +34,7 @@ import { AJANLAR, type AjanTanimi } from './ajanlar.js';
 import { PENCERE_SAYFASI } from './pencere-sayfa.js';
 import { doktor, hataPaketi } from './doktor.js';
 import { listeDenetimi } from './liste-denetim.js';
+import { KURULUM_YASAGI, kurulumaIzinVer } from './kurulum.js';
 import { elOturumlariniTopla } from './el-oturumu.js';
 
 /** Acilis baglantisindaki tek kullanimlik anahtarin gecerlilik suresi (ms). */
@@ -415,7 +416,7 @@ export function pencereAc(hedef: string | null, o: PencereSecenekleri = {}): Pro
     devamYaz(proje, 'plan');
     const bellek = planBellegi(proje, async (ta: AjanTanimi, istem: string, cwd: string) => {
       if (kapandi) throw new Error('pencere kapandi');
-      return ajaniKostur(ta, istem, { cwd, iptal: kapanis.signal, zamanAsimiMs: PLANLAMA_ZAMAN_ASIMI_MS, baglamEsigi: 10_000_000, ciktiDosyasi: join(proje, '.mihenk', 'ciktilar', 'planlama.txt') });
+      return ajaniKostur(ta, `${istem}\n${KURULUM_YASAGI}`, { cwd, iptal: kapanis.signal, zamanAsimiMs: PLANLAMA_ZAMAN_ASIMI_MS, baglamEsigi: 10_000_000, ciktiDosyasi: join(proje, '.mihenk', 'ciktilar', 'planlama.txt') });
     });
     // Once kapsam (Asama 93): kullanici basliklari gorur, ekler, cikarir; sonra ayni yol secilen kapsamla islere boler.
     const ortak = { tanim: ajanlar[ad]!, kosucu: bellek.kosucu };
@@ -635,6 +636,15 @@ export function pencereAc(hedef: string | null, o: PencereSecenekleri = {}): Pro
           d.kapat();
         }
       }
+      if (yol === 'POST /api/kurulum-izni') {
+        // Kurulum izni (Asama 103; kullanici karari 2026-12-21): ajanin istedigi program "kurulum_izinleri"ne eklenir.
+        const g = await govde(req);
+        try {
+          return json(res, 200, { izinler: kurulumaIzinVer(kok, String(g.program ?? '')) });
+        } catch (e) {
+          return json(res, 400, { hata: e instanceof Error ? e.message : String(e) });
+        }
+      }
       if (yol === 'GET /api/liste') {
         // Liste alan alan doner (pencere JSON gostermez). Dosya yoksa ornekten, o da yoksa bos.
         const dosya = join(kok, 'mihenk-isler.json');
@@ -649,7 +659,7 @@ export function pencereAc(hedef: string | null, o: PencereSecenekleri = {}): Pro
         const alan = (x: Record<string, unknown>, a: string): string => (typeof x[a] === 'string' ? (x[a] as string) : '');
         const liste = Array.isArray(ham.isler) ? (ham.isler as Record<string, unknown>[]) : [];
         const araclar = Object.entries(AJANLAR).filter(([, t]) => t.komutBul() !== null).map(([a]) => a);
-        const listeIsleri = liste.map((x) => ({ soru: alan(x, 'soru'), beklenti: alan(x, 'beklenti'), yanlissa: alan(x, 'yanlissa'), dogrulama_komutu: alan(x, 'dogrulama_komutu'), ...(alan(x, 'ajan') ? { ajan: alan(x, 'ajan') } : {}), ...(x.zorluk !== undefined ? { zorluk: String(x.zorluk) } : {}) }));
+        const listeIsleri = liste.map((x) => ({ ...(alan(x, 'kimlik') ? { kimlik: alan(x, 'kimlik') } : {}), soru: alan(x, 'soru'), beklenti: alan(x, 'beklenti'), yanlissa: alan(x, 'yanlissa'), dogrulama_komutu: alan(x, 'dogrulama_komutu'), ...(alan(x, 'ajan') ? { ajan: alan(x, 'ajan') } : {}), ...(x.zorluk !== undefined ? { zorluk: String(x.zorluk) } : {}) }));
         return json(res, 200, {
           var: existsSync(dosya), bozuk, ajan: typeof ham.ajan === 'string' ? ham.ajan : '', araclar,
           uyarilar: existsSync(dosya) ? listeDenetimi(kok, listeIsleri, { ...(typeof ham.ajan === 'string' ? { ajan: ham.ajan } : {}) }) : [],
