@@ -2403,3 +2403,18 @@ başlamadı (`spawn ENAMETOOLONG`) ve mihenk bunu "eksik kalmadı" saydı. Kota,
   **Olumsuz:** izlek'e kurarken `--kok` yazıldı; `kur` bu seçeneği tanımadığı için (doğrusu `--hedef`) mihenk deposunun kendisine
   kurdu. Aynı dakika `mihenk kaldir --hedef` ile geri alındı (eklenen 41 dosya silindi, AGENTS.md yedekten döndü), depo temiz.
   Tanınmayan seçeneğin sessizce yok sayılması (bu sınanırken ikinci kez depoya kuruldu ve yine geri alındı) ayrı bir iştir.
+
+## Aşama 104 sonucu: komut tanımadığı seçeneği yok saymaz (2026-12-21)
+
+- **Bulgu:** Aşama 103'ün yayınında `cli.js kur --kok izlek` `--kok`'u tanımadı, sessizce yok saydı ve mihenk'i bulunulan klasöre
+  (mihenk deposunun kendisine) kurdu; bilinmeyen bir seçenekle sınanınca ikinci kez kurdu. İkisi de geri alındı. Kök neden: her komut
+  yalnız bildiği seçeneği arıyordu (`secenek('--hedef')`), kalanına hiç bakılmıyordu.
+- **Değişiklik:** `src/cli-secenek.ts` her komutun seçeneklerini (değer alan / tek başına) bir tabloda tutar. Komut çalışmadan önce
+  argümanlar denetlenir: tanınmayan seçenek, değeri eksik seçenek (`--hedef` tek başına ya da ardından başka bir seçenek) ya da
+  beklenmeyen çıplak argüman (`kur E:/izlek`) komutu hiçbir iş yapmadan 2 ile bitirir; ileti geçerli seçenekleri söyler. `geri-al`
+  iş numarasını çıplak alır; `ayar` kendi ayrıştırıcısıyla kalır. Ayrıca `--hedef` değersiz verilince dil ayarı okunurken çökme giderildi.
+- **Denetim:** `test/cli-secenek.test.ts` (3): denetimin kuralları; `kur --kok <klasör>`, `kur <klasör>` ve `kur --hedef` 2 ile biter ve
+  bulunulan klasöre tek dosya yazmaz; `cli.ts`'te okunan her seçenek tabloda (yeni seçenek tabloya yazılmazsa kırmızı).
+- **Sınır:** fazladan seçenekle çalışan bir dış betik artık hata alır. mihenk'in kendi çağrıları (`ac --sina`, `kaldir --cmd-den`,
+  `pencere --devam`, `hukum --is --agac`) tabloda.
+- `npm test` 436/436 (yeni: `test/cli-secenek.test.ts` 3). Sürüm 0.16.6.

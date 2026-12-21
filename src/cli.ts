@@ -29,6 +29,7 @@ import { listeDenetimi, listeDenetimMetni } from './liste-denetim.js';
 import { spawnSync } from 'node:child_process';
 import { isabetSatiri } from './sonradan.js';
 import { ayarKomutu } from './ayar-cli.js';
+import { secenekHatasi } from './cli-secenek.js';
 import { arkaPlanBitti } from './arka-plan.js';
 import { devamSil, devamYaz } from './devam.js';
 import { kuyrukBekleyenler } from './kapi.js';
@@ -47,7 +48,7 @@ const [komut, ...gerisi] = process.argv.slice(2);
 // Dil: projenin "dil" ayari (sistem / tr / en). Proje --hedef ile verilir, yoksa calisilan klasor.
 {
   const i = gerisi.indexOf('--hedef');
-  const d = ayarlariOku(resolve(i >= 0 ? gerisi[i + 1]! : process.cwd())).dil;
+  const d = ayarlariOku(resolve(i >= 0 ? gerisi[i + 1] ?? process.cwd() : process.cwd())).dil;
   dilAyarla(d === 'en' || d === 'tr' ? d : sistemDili());
 }
 const secenek = (ad: string): string | undefined => {
@@ -321,6 +322,11 @@ async function surKomutu(): Promise<number> {
 try {
   // Yardim istemek hicbir komutta is yapmaz (2026-12-19: "kur --help" bulunulan klasore kuruyordu).
   if (gerisi.includes('--help') || gerisi.includes('-h')) kullanim();
+  // Tanimayan secenek ya da arguman: hicbir is yapmadan hata (Asama 104; "kur --kok x" bulunulan klasore kuruyordu).
+  else if (secenekHatasi(komut, gerisi) !== null) {
+    console.error(secenekHatasi(komut, gerisi));
+    process.exitCode = 2;
+  }
   else if (komut === 'kur') process.exitCode = kurKomutu();
   else if (komut === 'sur') process.exitCode = await surKomutu();
   else if (komut === 'uyum') process.exitCode = await uyumKomutu();
