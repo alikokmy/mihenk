@@ -2439,3 +2439,21 @@ başlamadı (`spawn ENAMETOOLONG`) ve mihenk bunu "eksik kalmadı" saydı. Kota,
 - `npm test` 438/438 (yeni: `test/defter.test.ts` +2). Sürüm 0.16.7. Paketler açılış denemesinden (`ac --sina`) geçti, indirme
   bağlantıları boyutla doğrulandı (45522870 ve 177333885 bayt), v0.16.6'nın zip'leri silindi, izlek'e kuruldu (doktor 0 sorun,
   `mihenk_surumu` 0.16.7).
+
+## Aşama 106 sonucu: beklenti değişikliği bildirilebilir (2026-12-21)
+
+- **Bulgu (izlek, iş #143):** iş yalnız bir testin beklentisini gevşetti (tam eşitlik yerine "RISK ve DEGISIKLIK listede"). Kapanırken
+  ağaçta sonraki işin (6f) commit'lenmemiş kaynak değişikliği vardı; eski kodda koşu bu yüzden başladı, gevşetilmiş test eski kodda da
+  geçti ve "testler işi ölçmüyor olabilir" kuşkusu yazıldı. Beklenti değişikliğinde eski ve yeni kodda geçmek istenen sonuçtur (beklenti
+  commit'i davranış commit'inden ayrıdır ve ikisinde de geçer); kuşku yanlış nedeni söylüyordu ve bu tür iş hep kuşkulu çıkacaktı.
+- **Değişiklik:** `is_ac` `beklenti_degisikligi: true` alır (git ve doğrulama komutu ister, yoksa reddeder). Bu işte eski kodda koşu tersine
+  okunur: geçerse kuşku yazılmaz, kalırsa "beklenti değişikliği bildirildi ama değişen testler eski kodda kalıyor" yazılır. "Var olan test
+  dosyası değişti" notu kalır, başına "bildirilen beklenti değişikliği:" eklenir.
+- **Karşı görüş (izlek'in önerisi notun da kalkmasıydı):** bayrağı ajan kendisi koyar; test gevşetmeyi bütünüyle sessizleştirmek, kaldığı
+  için testi gevşeten ajana kaçış yolu olur. Not kaldığı için iş yine dikkat işaretiyle "geçti" kapanır; kabul pencereden (bekçi kararı
+  değişmedi). Kabul testi bayrağın dalı devre dışıyken kırmızıya düştü, açıkken yeşil.
+- **Olumsuz / sınır:** başka işin commit'lenmemiş kaynak değişikliği eski kodda koşuyu tetiklemeye sürüyor (iş başına fark ayrılamıyor);
+  beklenti işinde bu zararsız, öteki işlerde kuşku nedeni yine ad eşleşmesine bağlı. Araç tanımı yeniden ölçüldü: 7225 karakter (önce 7017).
+  İlk tam koşuda `test/gerileme.test.ts` "ölçüme dayalı öneri" bir kez kaldı (arka planda futbol ölçümü koşarken; zamana dayalı test),
+  tek başına iki koşuda 8/8 geçti.
+- `npm test` 439/439 (yeni: `test/defter.test.ts` +1). Sürüm 0.16.8.

@@ -150,6 +150,11 @@ export interface IsGirdisi {
    * dogrulamayi is acilirkenki kodda da kosar; suzulmus (sure, yol, zaman damgasi) ciktilar ayni degilse is "gecti" olmaz.
    */
   esdeger?: boolean;
+  /**
+   * Beklenti degisikligi (Asama 106; izlek #143): is yalniz test beklentisini degistirir (gevsetir), davranisi degil. true ise eski
+   * kodda kosunun gecmesi istenen sonuctur ("testler isi olcmuyor" yazilmaz); kalirsa kusku yazilir. Test degisikligi notu kalir.
+   */
+  beklenti_degisikligi?: boolean;
 }
 
 export type Zorluk = 'kolay' | 'orta' | 'zor';
@@ -190,6 +195,8 @@ export interface IsKaydi {
   baslangic_head?: string | null;
   /** Esdegerlik kipi (Asama 86): 1 ise hukum eski kodla ciktiyi karsilastirir. */
   esdeger?: number | null;
+  /** Beklenti degisikligi (Asama 106): 1 ise eski kodda gecmek istenir. */
+  beklenti_degisikligi?: number | null;
   /** Acilista dogrulama kosuldu mu: 1 gecti, 0 kaldi, null kosulmadi. */
   baslangic_dogrulama?: number | null;
   /** Bekcilerin "gecti" kapanisina dustugu notlar (JSON dizi) ya da null. */
@@ -586,7 +593,7 @@ export class Defter {
     }
     this.db.exec("UPDATE kararlar SET kisit_turu = 'gecici' WHERE kisit_ekler = 1 AND kisit_turu IS NULL");
     const sutunlar = this.db.prepare('PRAGMA table_info(isler)').all() as Array<{ name: string }>;
-    for (const [ad, tur] of [['etiket', 'TEXT'], ['testler_ozeti', 'TEXT'], ['baslangic_dogrulama', 'INTEGER'], ['supheler', 'TEXT'], ['zorluk', 'TEXT'], ['aile', 'TEXT'], ['bolme_plani', 'TEXT'], ['vites', 'TEXT'], ['bilgi_komutu', 'TEXT'], ['bilgi_notu', 'TEXT'], ['mihenk_surumu', 'TEXT'], ['hukum_yapisi', 'INTEGER'], ['ust_is', 'INTEGER'], ['agac', 'TEXT'], ['baslangic_head', 'TEXT'], ['esdeger', 'INTEGER'], ['baslangic_kod', 'TEXT'], ['kayit_notu', 'TEXT']] as const) {
+    for (const [ad, tur] of [['etiket', 'TEXT'], ['testler_ozeti', 'TEXT'], ['baslangic_dogrulama', 'INTEGER'], ['supheler', 'TEXT'], ['zorluk', 'TEXT'], ['aile', 'TEXT'], ['bolme_plani', 'TEXT'], ['vites', 'TEXT'], ['bilgi_komutu', 'TEXT'], ['bilgi_notu', 'TEXT'], ['mihenk_surumu', 'TEXT'], ['hukum_yapisi', 'INTEGER'], ['ust_is', 'INTEGER'], ['agac', 'TEXT'], ['baslangic_head', 'TEXT'], ['esdeger', 'INTEGER'], ['beklenti_degisikligi', 'INTEGER'], ['baslangic_kod', 'TEXT'], ['kayit_notu', 'TEXT']] as const) {
       if (sutunlar.some((s) => s.name === ad)) continue;
       try {
         this.db.exec(`ALTER TABLE isler ADD COLUMN ${ad} ${tur}`);
@@ -672,6 +679,9 @@ export class Defter {
       if (g.esdeger === true && (basCommit === null || komut === '')) {
         throw new Ret('GECERSIZ_DEGER', 'esdeger: true icin dogrulama komutu ve en az bir commit iceren git deposu gerekir (eski kodun ciktisi is acilirkenki committen alinir).');
       }
+      if (g.beklenti_degisikligi === true && (basCommit === null || komut === '')) {
+        throw new Ret('GECERSIZ_DEGER', 'beklenti_degisikligi: true icin dogrulama komutu ve en az bir commit iceren git deposu gerekir (degisen test is acilirkenki kodda da kosulur).');
+      }
       const sonuc = this.db
         .prepare(
           `INSERT INTO isler (tur, soru, beklenti, yanlissa, dogrulama_komutu, zaman_asimi_sn, ajan, model, istemci, etiket, zorluk, aile, bolme_plani, vites, bilgi_komutu, baslangic, testler_ozeti, mihenk_surumu, hukum_yapisi, ust_is)
@@ -680,8 +690,8 @@ export class Defter {
         .run(tur, soru, beklenti, yanlissa, komut, zamanAsimi, ajan, model, g.istemci ?? null, etiket, zorluk, aile, bolmePlani, vites, bilgiKomutu, new Date().toISOString(),
           this.ozellikler.bekci_test_kurcalama === false ? null : JSON.stringify(testOzeti(this.kok)), MIHENK_SURUMU, HUKUM_YAPISI, ustIs);
       // Eski kodda kosunun tabani (Asama 85): is acilirkenki commit; ajan sonradan commit'lese de degisiklik bununla ayrilir.
-      this.db.prepare('UPDATE isler SET baslangic_head = ?, esdeger = ?, baslangic_kod = ? WHERE id = ?')
-        .run(basCommit, g.esdeger === true ? 1 : null, kodDegisikligi(this.kok, basCommit)?.ozet ?? null, Number(sonuc.lastInsertRowid));
+      this.db.prepare('UPDATE isler SET baslangic_head = ?, esdeger = ?, beklenti_degisikligi = ?, baslangic_kod = ? WHERE id = ?')
+        .run(basCommit, g.esdeger === true ? 1 : null, g.beklenti_degisikligi === true ? 1 : null, kodDegisikligi(this.kok, basCommit)?.ozet ?? null, Number(sonuc.lastInsertRowid));
       const is = this.isGetir(Number(sonuc.lastInsertRowid));
       this.fotograf(is.id, 'bas');
       this.dokumYaz();
@@ -916,10 +926,11 @@ ${ham}`;
           }
         }
         if (yeniDurum === 'gecti' && oz.bekci_test_kurcalama !== false && is.testler_ozeti) {
+          const bildirilen = is.beklenti_degisikligi === 1 ? 'bildirilen beklenti degisikligi: ' : '';
           supheler.push(...kurcalamaFarki(JSON.parse(is.testler_ozeti) as Record<string, TestDosyasi>, testOzeti(this.kok), {
             eski: (ozet) => nesneOku(this.kok, ozet)?.toString('utf8') ?? null,
             yeni: (yol) => { try { return readFileSync(projeYolu(this.kok, yol, 'dosya'), 'utf8'); } catch { return null; } },
-          }));
+          }).map((x) => bildirilen + x));
         }
         // Eski kodda kosu (Asama 85; metamorfik mutant sayilari): is yeni ya da degisen test getirdiyse, kaynak degisikligi geri alinmis
         // kodda (is acilirkenki commit + yeni testler) dogrulama kalmalidir. Geciyorsa yeni testler isi olcmuyor olabilir.
@@ -934,7 +945,14 @@ ${ham}`;
               kok: this.kok, taban, komut: is.dogrulama_komutu, izinli: this.ayarlar.izinli_programlar, zamanAsimiMs: is.zaman_asimi_sn * 1000,
               ...(g.sonZamanMs === undefined ? {} : { sonZamanMs: g.sonZamanMs }), tasinan: yeniTestler, ad: `is-${is.id}-eski-kod`,
             });
-            if (e && gectiMi(e.sonuc)) {
+            if (is.beklenti_degisikligi === 1) {
+              // Asama 106 (izlek #143): beklenti degisikligi eski ve yeni kodda gecmelidir; gecmesi kanittir, kalmasi kusku.
+              if (e === null) supheler.push('beklenti degisikligi bildirildi ama eski kod kopyasi kurulamadi: degisen testin eski kodda gectigi gosterilemedi');
+              else if (!gectiMi(e.sonuc)) {
+                supheler.push(`beklenti degisikligi bildirildi ama degisen testler (${yeniTestler.slice(0, 3).join(', ')}) eski kodda kaliyor: ` +
+                  `degisiklik yalniz beklenti degil, davranis da istiyor olabilir. Cikti: ${e.goreliDosya}`);
+              }
+            } else if (e && gectiMi(e.sonuc)) {
               // Asama 105 (izlek #144): dogrulamanin kosmadigi test dosyasi "isi olcmuyor" diye suclanmaz; ayri nedenle yazilir.
               const oku = (d: string): string => { try { return readFileSync(projeYolu(this.kok, d, 'dosya'), 'utf8'); } catch { return ''; } };
               const metin = [is.dogrulama_komutu, oku(goreliDosya), oku(e.goreliDosya)].join('\n');

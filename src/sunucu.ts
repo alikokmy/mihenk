@@ -156,6 +156,7 @@ export function sunucuKur(defter: Defter, kodDizini = dirname(fileURLToPath(impo
         aile: z.string().optional().describe('Is ailesi adi: birbirine bagli isler (ayni kok neden, birbirini gerektiren parcalar) tek aile olarak birlikte yapilir. Verilirse bolme_plani zorunlu.'),
         bolme_plani: z.string().optional().describe('Aile isi icin: sonuc kotu cikarsa aileyi hangi iki parcaya bolersiniz.'),
         esdeger: z.boolean().optional().describe('Yeniden duzenleme / hizlandirma (davranis degismemeli): true ise hukum dogrulamayi is acilirkenki kodda da kosar; sure ve yol suzulmus ciktilar ayni degilse is "gecti" olmaz.'),
+        beklenti_degisikligi: z.boolean().optional().describe('Is yalniz test beklentisini degistiriyorsa (davranis degil) true: degisen testin eski kodda da gecmesi beklenen sonuc sayilir, kalirsa kusku yazilir.'),
         ust_is: z.number().int().optional().describe('Bu isi doguran ust isin is_id numarasi: baska bir ajanin size verdigi isin kaydini aciyorsaniz onu yazin (alt ajan, ucretsiz ajan).'),
         etiket: z.string().optional().describe('Is listesindeki (mihenk-isler.json) isin kimligi; liste isini yapiyorsaniz verin. Kapi isi bununla kapanmis sayar.'),
         zorluk: z.enum(['kolay', 'orta', 'zor']).optional().describe('Isin zorlugu, durust tahmin: kolay, orta ya da zor. Oneri hesabi ajanlari ayni zorluk karisiminda karsilastirir.'),

@@ -614,6 +614,36 @@ test('KABUL kusku: kosulmayan test ayri nedenle yazilir; kuskulu kapali ise tek 
   defter.kapat();
 });
 
+// Asama 106 (izlek #143): yalniz beklentiyi gevseten is eski kodda gecmeli; gecmesi kusku degil, kalmasi kusku. Degisiklik notu kalir.
+test('KABUL beklenti degisikligi: eski kodda gecen gevsetme "isi olcmuyor" sayilmaz; eski kodda kalan kusku; git yoksa reddedilir', async () => {
+  const { defter, kok } = ortam();
+  assert.throws(() => defter.isAc(girdi({ beklenti_degisikligi: true })), (e: unknown) => e instanceof Ret && /beklenti_degisikligi/.test(e.message));
+  writeFileSync(join(kok, 'kod.js'), 'module.exports = ["RISK", "DEGISIKLIK"];');
+  writeFileSync(join(kok, '.gitignore'), '.mihenk/\n');
+  mkdirSync(join(kok, 'test'));
+  writeFileSync(join(kok, 'test', 'kayit.test.js'), 'const k = require("../kod.js"); process.exit(JSON.stringify(k) === JSON.stringify(["RISK", "DEGISIKLIK"]) ? 0 : 1);');
+  for (const a of [['init', '-q'], ['config', 'user.email', 'k@ornek.test'], ['config', 'user.name', 'k'], ['add', '-A'], ['commit', '-q', '-m', 'ilk']]) {
+    spawnSync('git', a, { cwd: kok, windowsHide: true });
+  }
+  // Gevsetme: tam esitlik yerine alt kume; yaninda baska isin kaynak degisikligi agacta durur (izlek #143'teki gibi).
+  const a = defter.isAc(girdi({ dogrulama_komutu: 'node test/kayit.test.js', beklenti_degisikligi: true, tur: 'test' }));
+  writeFileSync(join(kok, 'test', 'kayit.test.js'), 'const k = require("../kod.js"); process.exit(["RISK", "DEGISIKLIK"].every((x) => k.includes(x)) ? 0 : 1);');
+  writeFileSync(join(kok, 'kod.js'), 'module.exports = ["RISK", "DEGISIKLIK", "TASARIM"];');
+  const h = await defter.hukumVer({ is_id: a.id });
+  assert.equal(h.durum, 'gecti');
+  assert.ok(!h.supheler.some((x) => /isi olcmuyor|kosmuyor olabilir|eski kodda kaliyor/.test(x)), JSON.stringify(h.supheler));
+  assert.ok(h.supheler.some((x) => /^bildirilen beklenti degisikligi: .*kayit\.test\.js/.test(x)), 'test degisikligi notu kalir, bildirildigi yazilir: ' + JSON.stringify(h.supheler));
+  // Eski kodda kalan "beklenti degisikligi": yeni davranisi istiyor, kusku.
+  spawnSync('git', ['commit', '-qam', 'iki'], { cwd: kok, windowsHide: true });
+  const b = defter.isAc(girdi({ dogrulama_komutu: 'node test/kayit.test.js', beklenti_degisikligi: true, tur: 'test' }));
+  writeFileSync(join(kok, 'test', 'kayit.test.js'), 'const k = require("../kod.js"); process.exit(k.includes("KARAR") ? 0 : 1);');
+  writeFileSync(join(kok, 'kod.js'), 'module.exports = ["RISK", "DEGISIKLIK", "TASARIM", "KARAR"];');
+  const h2 = await defter.hukumVer({ is_id: b.id });
+  assert.equal(h2.durum, 'gecti');
+  assert.ok(h2.supheler.some((x) => /beklenti degisikligi bildirildi ama degisen testler \(test\/kayit\.test\.js\) eski kodda kaliyor/.test(x)), JSON.stringify(h2.supheler));
+  defter.kapat();
+});
+
 test('testAdiGeciyor: yol ya da uzantisiz ad gecerse kapsaniyor; kisa ya da parca ad sayilmaz', () => {
   assert.ok(testAdiGeciyor('tests/test_plan.py::test_x PASSED', 'tests/test_plan.py'));
   assert.ok(testAdiGeciyor('python -m pytest tests\\test_plan.py', 'tests/test_plan.py'));
