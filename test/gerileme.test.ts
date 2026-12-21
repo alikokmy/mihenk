@@ -126,7 +126,7 @@ test('gerileme "gonderirken" (varsayilan): yerel kipte tam takim kosmaz; yerel_g
 test('olcume dayali oneri: butun testler listenin buyuk payini yiyorsa daha hizli kip onerilir; ucuzsa onerilmez', async () => {
   const kok = proje();
   ayarYaz(kok, { gerileme: 'liste_sonunda' });
-  writeFileSync(join(kok, 'tum.js'), "const f=require('node:fs');const t=Date.now();while(Date.now()-t<400){}process.exit(f.readFileSync('ortak.txt','utf8')==='saglam'?0:1);");
+  writeFileSync(join(kok, 'tum.js'), "const f=require('node:fs');const t=Date.now();while(Date.now()-t<1500){}process.exit(f.readFileSync('ortak.txt','utf8')==='saglam'?0:1);");
   const satirlar: string[] = [];
   await listeyiYurut({ kok, liste: liste('temiz'), saklama: 'yok', ajanlar: AJANLAR, korunanDizinler: [], yaz: (s) => satirlar.push(s), denemeSiniri: 1, gerilemeOneriEsigi: { enAzMs: 300, oran: 0.3 } });
   assert.ok(satirlar.some((s) => /^ONERI: butun testler bu listede [\d.]+ dakika surdu \(listenin %\d+'i\)/.test(s)), satirlar.join('\n'));

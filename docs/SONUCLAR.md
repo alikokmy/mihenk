@@ -2471,4 +2471,11 @@ başlamadı (`spawn ENAMETOOLONG`) ve mihenk bunu "eksik kalmadı" saydı. Kota,
 - **Olumsuz / sınır:** ajanın fazladan açtığı kayıtlar defterde açık kalıyor (kapatılmıyor, yalnız işi yeniden açtırmıyor). Ölçüm dondurulmuş
   0.15.2 kopyasıyla koşuyor; sürdürmenin doğru olması için aynı tek satırlık düzeltme o kopyaya da uygulandı (ölçülen davranışa değil,
   yeniden başlamaya dokunuyor). Kesintiye kadar 94 iş bitmişti; yanlış sürdürmede iş 19 iki dakika içinde durduruldu, projeye bir dosya yazmadan (dosya saatleri kesintiden önce).
-- `npm test` 440/440 (yeni: `test/defter.test.ts` +1). Sürüm 0.16.9.
+- `npm test` 440/440 (yeni: `test/defter.test.ts` +1). Sürüm 0.16.9. Paketler açılış denemesinden geçti, bağlantılar boyutla doğrulandı
+  (45523413 ve 177334428 bayt), v0.16.8'in zip'leri silindi, izlek'e kuruldu (doktor 0 sorun, `mihenk_surumu` 0.16.9). Ölçüm
+  düzeltilmiş kopyayla yeniden başladı: 10. iş "zaten kapalı" geçildi, hiç başlamamış 50. iş yeniden denendi.
+
+- **Test kararsızlığı (0.16.9 yayın kaydından önce):** `test/gerileme.test.ts` "ölçüme dayalı öneri" futbol ölçümü arka planda koşarken
+  üç tam koşudan ikisinde kaldı. Test bütün testlerin listenin en az %30'unu sürmesini bekler; sahte bütün testler 400 ms idi, yükte
+  listenin geri kalanı uzayınca oran eşiğin altına düştü. Beklenti değişmedi; sahte koşu 1500 ms'ye uzatıldı (ayrı, yalnız test commit'i).
+  Yükte dosya tek başına 3/3 geçti.
