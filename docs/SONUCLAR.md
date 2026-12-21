@@ -2456,4 +2456,6 @@ başlamadı (`spawn ENAMETOOLONG`) ve mihenk bunu "eksik kalmadı" saydı. Kota,
   beklenti işinde bu zararsız, öteki işlerde kuşku nedeni yine ad eşleşmesine bağlı. Araç tanımı yeniden ölçüldü: 7225 karakter (önce 7017).
   İlk tam koşuda `test/gerileme.test.ts` "ölçüme dayalı öneri" bir kez kaldı (arka planda futbol ölçümü koşarken; zamana dayalı test),
   tek başına iki koşuda 8/8 geçti.
-- `npm test` 439/439 (yeni: `test/defter.test.ts` +1). Sürüm 0.16.8.
+- `npm test` 439/439 (yeni: `test/defter.test.ts` +1). Sürüm 0.16.8. Paketler açılış denemesinden (`ac --sina`) geçti, indirme
+  bağlantıları boyutla doğrulandı (45523357 ve 177334372 bayt), v0.16.7'nin zip'leri silindi, izlek'e kuruldu (doktor 0 sorun,
+  `mihenk_surumu` 0.16.8).
