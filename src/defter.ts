@@ -614,7 +614,8 @@ export class Defter {
 
   /** Is listesindeki kimligiyle acilmis en son isi doner; yoksa undefined. */
   etiketleBul(etiket: string): IsKaydi | undefined {
-    return this.db.prepare('SELECT * FROM isler WHERE etiket = ? ORDER BY id DESC LIMIT 1').get(etiket) as unknown as IsKaydi | undefined;
+    // Asama 107: gecmis kayit varsa o doner; ajanin ayni etiketle fazladan acip biraktigi kayit isi yeniden actirmaz.
+    return this.db.prepare("SELECT * FROM isler WHERE etiket = ? ORDER BY (durum = 'gecti') DESC, id DESC LIMIT 1").get(etiket) as unknown as IsKaydi | undefined;
   }
 
   /** Isin dogrulamasinin gecen son kosusu ne kadar surdu (ms)? */

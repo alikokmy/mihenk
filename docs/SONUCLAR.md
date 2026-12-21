@@ -2459,3 +2459,16 @@ başlamadı (`spawn ENAMETOOLONG`) ve mihenk bunu "eksik kalmadı" saydı. Kota,
 - `npm test` 439/439 (yeni: `test/defter.test.ts` +1). Sürüm 0.16.8. Paketler açılış denemesinden (`ac --sina`) geçti, indirme
   bağlantıları boyutla doğrulandı (45523357 ve 177334372 bayt), v0.16.7'nin zip'leri silindi, izlek'e kuruldu (doktor 0 sorun,
   `mihenk_surumu` 0.16.8).
+
+## Aşama 107 sonucu: yeniden başlayan liste geçmiş işi baştan yaptırmaz (2026-12-21)
+
+- **Bulgu (futbol ölçümü s0152):** bilgisayar yeniden başlayınca ölçüm 95. işte kesildi; yeniden başlatınca sürücü 10. işi "yarıda
+  kesilmişti" diye baştan açtı. 10. iş 13:36'da geçmişti (defter iş 18). Ajan (Haiku) iş 18 sürerken aynı etiketle ikinci bir kayıt
+  (iş 19) açıp açık bırakmıştı; `etiketleBul` en son kaydı döndürdüğü için sürücü açık iş 19'u gördü. Defterde ajanın açık bıraktığı
+  70'ten fazla kayıt var; çoğunun etiketi liste kimliğiyle çakışmıyor.
+- **Değişiklik:** etiketin geçmiş kaydı varsa o döner, yoksa eskisi gibi en son kayıt. Geri alma aynı etiketle kayıt açmaz, sürücü de
+  geçmiş etikete kayıt açmaz; geçmiş kaydın ardından açık kayıt yalnız ajanın fazladan kaydı olabilir. Kabul testi eski sorguyla kırmızı.
+- **Olumsuz / sınır:** ajanın fazladan açtığı kayıtlar defterde açık kalıyor (kapatılmıyor, yalnız işi yeniden açtırmıyor). Ölçüm dondurulmuş
+  0.15.2 kopyasıyla koşuyor; sürdürmenin doğru olması için aynı tek satırlık düzeltme o kopyaya da uygulandı (ölçülen davranışa değil,
+  yeniden başlamaya dokunuyor). Kesintiye kadar 94 iş bitmişti; yanlış sürdürmede iş 19 iki dakika içinde durduruldu, projeye bir dosya yazmadan (dosya saatleri kesintiden önce).
+- `npm test` 440/440 (yeni: `test/defter.test.ts` +1). Sürüm 0.16.9.

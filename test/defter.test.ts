@@ -229,6 +229,23 @@ test('ret: surucunun actigi iste hukmu ajan veremez; surucu verir (ajan not ekle
   defter.kapat();
 });
 
+// Asama 107 (futbol olcumu s0152): ajan surucunun isiyle ayni etiketle fazladan kayit acip acik birakmisti; yeniden baslarken surucu
+// en son (acik) kaydi bulup gecmis isi bastan yaptiriyordu. Etiketin gecmis kaydi varsa o doner.
+test('KABUL etiket: ayni etiketin gecmis kaydi, sonradan acilip acik kalan kayittan once gelir', async () => {
+  const { defter } = ortam();
+  const a = defter.isAc(girdi({ istemci: 'mihenk-surucu', etiket: 'liste-10' }));
+  const b = defter.isAc(girdi({ etiket: 'liste-10' }));
+  assert.equal(defter.etiketleBul('liste-10')?.id, b.id, 'gecmis kayit yokken en son kayit doner');
+  assert.equal((await defter.hukumVer({ is_id: a.id, surucu: true })).durum, 'gecti');
+  assert.equal(defter.etiketleBul('liste-10')?.id, a.id);
+  assert.equal(defter.etiketleBul('liste-10')?.durum, 'gecti');
+  const c = defter.isAc(girdi({ etiket: 'liste-11', dogrulama_komutu: 'node kalir.js' }));
+  assert.equal((await defter.hukumVer({ is_id: c.id, hukum: 'kaldi', gerekce: 'deneme bitti' })).durum, 'kaldi');
+  const d = defter.isAc(girdi({ etiket: 'liste-11' }));
+  assert.equal(defter.etiketleBul('liste-11')?.id, d.id, 'kalan kaydin ardindan acilan yeni deneme bulunur');
+  defter.kapat();
+});
+
 // ---- kullanim ve maliyet (Asama 5) ----
 
 const oturum = (isId: number, ek: Record<string, unknown> = {}) => ({
