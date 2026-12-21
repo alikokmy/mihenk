@@ -197,7 +197,7 @@ export function sunucuKur(defter: Defter, kodDizini = dirname(fileURLToPath(impo
       title: 'Kanit / not ekle',
       description:
         'Acik bir ise ajanin notunu ekler (gozlem, olcum, ara sonuc). Bu bir BEYANDIR: kayda "ajan" kaynagiyla girer ve hukmu etkilemez. ' +
-        'Isi kapatan tek sey hukum_ver\'in kostugu dogrulamadir.',
+        'Isi kapatan tek sey hukum_ver\'in kostugu dogrulamadir. SUPHELI kapanan ise bir kez kusku yaniti da yazilir.',
       inputSchema: z.object({
         is_id: z.number().int().describe('is_ac\'in dondurdugu numara'),
         icerik: z.string().describe('Not (en fazla 4000 karakter)'),

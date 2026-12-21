@@ -168,7 +168,7 @@ function isler(kok: string) {
       const is = defter.rapor({ is_id: x.id }).is!;
       return {
         id: is.id, tur: is.tur, soru: is.soru, durum: is.durum, ajan: is.ajan, sure_sn: is.sure_sn, deneme: is.deneme_sayisi,
-        gerekce: is.gerekce, supheler: is.supheler, maliyet_usd: is.kullanim_toplami.maliyet_usd,
+        gerekce: is.gerekce, supheler: is.supheler, kusku_yaniti: defter.kuskuYaniti(is.id)?.icerik ?? null, maliyet_usd: is.kullanim_toplami.maliyet_usd,
         geri_alindi: geriAlinan.has(is.id),
         // Otomatik karar kullanicinin dikkatine sunulur: supheli notlu "gecti" ya da "belirsiz"; kabul edilince isaret kalkar.
         onaylandi: onaylanan.get(is.id) ?? null,

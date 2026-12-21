@@ -2420,3 +2420,20 @@ başlamadı (`spawn ENAMETOOLONG`) ve mihenk bunu "eksik kalmadı" saydı. Kota,
 - `npm test` 436/436 (yeni: `test/cli-secenek.test.ts` 3). Sürüm 0.16.6. Paketler açılış denemesinden (`ac --sina`) geçti; paketteki `kur --kok x`
   2 ile bitti ve klasöre hiçbir şey yazmadı. İndirme bağlantıları boyutla doğrulandı (45521268 ve 177332283 bayt), v0.16.5'in
   zip'leri silindi, izlek'e `--hedef` ile kuruldu (doktor 0 sorun, `mihenk_surumu` 0.16.6).
+
+## Aşama 105 sonucu: kuşku doğru nedeni söyler, kuşkuya yanıt yazılabilir (2026-12-21)
+
+- **Bulgu (izlek, Aşama 6):** (1) iş #144'te doğrulama `python araclar/e2e.py` idi, pytest koşmuyordu; değişen `tests/test_plan.py` eski kod
+  çıktısında hiç geçmediği hâlde "testler işi ölçmüyor" kuşkusu yazıldı. (2) Kuşku iş "geçti" kapandıktan sonra geliyor, kapalı işe
+  `kanit_ekle` `IS_KAPALI` ile reddediliyordu; #143'te test beklentisi bilerek eski ve yeni kodda geçecek biçimde gevşetilmişti
+  (test-only commit kuralı), bu deftere yazılamadı.
+- **Değişiklik:** (1) eski kodda koşu geçince değişen test dosyaları ikiye ayrılır: yolu ya da uzantısız adı doğrulama komutunda ya da iki
+  koşunun çıktısında geçenler eski kuşkuya girer; geçmeyenler ayrı notla yazılır ("doğrulama komutu bunları koşmuyor olabilir, bu
+  durumda bu işte kanıt sayılmazlar"). (2) şüpheli notla kapanan işe `kanit_ekle` bir kez yanıt yazar; yanıt yeni, değişmez
+  `kusku_yanitlari` tablosuna girer (veritabanı tetikleyicisi yalnız kuşkulu kapalı işe ve tek kez izin verir). Kapalı iş ve kanıtları
+  yine değişmez, hüküm ve dikkat işareti kalır; yanıt raporda (`kusku_yaniti`) ve pencerede iş kartında "Yapay zekânın yanıtı" diye görünür.
+- **Olumsuz / sınır:** ad eşleşmesi kesin değil; adları basmayan sessiz bir test koşucusu (`pytest -q`) koştuğu dosyayı da "geçmiyor" gösterir.
+  Bu yüzden kapsanmayan dosya kuşkudan düşmez, yalnız nedeni değişir. Yanıt yolunu hükmün mesajına yazmak bir testin beklentisini
+  değiştirdiği için yapılmadı; yol `kanit_ekle` aracının açıklamasında. Araç açıklaması uzayınca tanım boyutu yeniden ölçüldü:
+  7017 karakter (sabit 6334'tü; aradaki büyümenin çoğu önceki eklerden, %10 sınırı içinde kaldığı için ölçülmemişti).
+- `npm test` 438/438 (yeni: `test/defter.test.ts` +2). Sürüm 0.16.7.

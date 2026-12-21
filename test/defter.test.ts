@@ -9,6 +9,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { Defter, type IsGirdisi } from '../src/defter.js';
 import { Ret } from '../src/hata.js';
 import { agacOzeti } from '../src/arka-plan.js';
+import { testAdiGeciyor } from '../src/ters.js';
 import { spawnSync } from 'node:child_process';
 
 function ortam(): { kok: string; defter: Defter } {
@@ -580,6 +581,46 @@ test('KABUL eski kodda kosu: yeni test eski kodda kaliyorsa supheli yok; eski ko
   assert.ok(existsSync(join(kok, 'node_modules', 'dep', 'index.js')), 'bagimlilik silinmedi');
   assert.equal(spawnSync('git', ['worktree', 'list'], { cwd: kok, encoding: 'utf8', windowsHide: true }).stdout.trim().split('\n').length, 1, 'kopya kaldirildi');
   defter.kapat();
+});
+
+// Asama 105 (izlek #144, #143): dogrulamanin kosmadigi degisen test "isi olcmuyor" diye suclanmaz, ayri nedenle yazilir;
+// kuskulu kapanan ise ajan bir kez yanit yazabilir, hukum degismez.
+test('KABUL kusku: kosulmayan test ayri nedenle yazilir; kuskulu kapali ise tek yanit yazilir', async () => {
+  const { defter, kok } = ortam();
+  writeFileSync(join(kok, 'kod.js'), 'module.exports = 1;');
+  writeFileSync(join(kok, '.gitignore'), '.mihenk/\n');
+  for (const a of [['init', '-q'], ['config', 'user.email', 'k@ornek.test'], ['config', 'user.name', 'k'], ['add', '-A'], ['commit', '-q', '-m', 'ilk']]) {
+    spawnSync('git', a, { cwd: kok, windowsHide: true });
+  }
+  mkdirSync(join(kok, 'test'));
+  const a = defter.isAc(girdi({ dogrulama_komutu: 'node test/kosulan.test.js' }));
+  writeFileSync(join(kok, 'test', 'kosulan.test.js'), 'process.exit(0);');
+  writeFileSync(join(kok, 'test', 'plan_kosulmayan.test.js'), 'process.exit(1);');
+  writeFileSync(join(kok, 'kod.js'), 'module.exports = 2;');
+  const h = await defter.hukumVer({ is_id: a.id });
+  assert.equal(h.durum, 'gecti');
+  const olcmuyor = h.supheler.find((x) => /isi olcmuyor/.test(x)) ?? '';
+  const kosmuyor = h.supheler.find((x) => /kosmuyor olabilir/.test(x)) ?? '';
+  assert.match(olcmuyor, /kosulan\.test\.js/);
+  assert.doesNotMatch(olcmuyor, /plan_kosulmayan/, 'kosulmayan test "isi olcmuyor" diye suclanmaz');
+  assert.match(kosmuyor, /plan_kosulmayan\.test\.js/);
+  const y = defter.kanitEkle({ is_id: a.id, icerik: 'test beklentisi bilerek eski ve yeni kodda gecer (test-only commit kurali)' });
+  assert.equal(y.is_id, a.id);
+  assert.throws(() => defter.kanitEkle({ is_id: a.id, icerik: 'ikinci yanit' }), (e: unknown) => e instanceof Ret && e.kod === 'IS_KAPALI');
+  const r = defter.rapor({ is_id: a.id });
+  assert.equal(r.is!.durum, 'gecti', 'hukum degismez');
+  assert.match(r.kusku_yaniti?.icerik ?? '', /^test beklentisi bilerek/);
+  assert.equal(y.kusku_yaniti, true);
+  defter.kapat();
+});
+
+test('testAdiGeciyor: yol ya da uzantisiz ad gecerse kapsaniyor; kisa ya da parca ad sayilmaz', () => {
+  assert.ok(testAdiGeciyor('tests/test_plan.py::test_x PASSED', 'tests/test_plan.py'));
+  assert.ok(testAdiGeciyor('python -m pytest tests\\test_plan.py', 'tests/test_plan.py'));
+  assert.ok(testAdiGeciyor('ok 1 - test_plan', 'tests/test_plan.py'));
+  assert.ok(!testAdiGeciyor('frontend ok, build ok', 'tests/test_plan.py'));
+  assert.ok(!testAdiGeciyor('test_plan_eski gecti', 'tests/test_plan.py'), 'parca ad sayilmaz');
+  assert.ok(!testAdiGeciyor('a b c', 'test/a.js'), 'kisa ad sayilmaz');
 });
 
 // Asama 86 (metamorfik OK-689 "ayni is" sinamasi): esdeger isinde eski ve yeni kodun suzulmus ciktisi ayni olmali.

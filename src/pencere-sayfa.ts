@@ -337,6 +337,7 @@ async function defterCiz() {
       el('div', {}, el('span', { class: 'rozet', metin: m('p_durum_' + i.durum) }), document.createTextNode(' · ' + m('p_is', { id: i.id }) + (i.geri_alindi ? ' · ' + m('p_geri_alindi_rozet') : ''))),
       el('p', { metin: i.soru }),
       i.supheler.length ? el('p', { class: 'soluk', metin: m('p_supheli') + ': ' + i.supheler.join('; ') }) : null,
+      i.kusku_yaniti ? el('p', { class: 'soluk', 'data-kusku-yaniti': String(i.id), metin: m('p_kusku_yaniti') + ': ' + i.kusku_yaniti }) : null,
       i.onay_bekliyor ? el('p', { class: 'satir' }, el('span', { metin: m('p_kabul_soru') + ' ' }),
         el('button', { class: 'dugme kucuk', 'data-eylem': 'kabul', metin: m('p_kabul'), onclick: async () => { try { await api('/api/onayla', { id: i.id }); await defterCiz(); } catch (e) { ileti(sonuc, m('p_hata', { hata: e.message }), true); } } })) : null,
       i.onaylandi ? el('p', { class: 'soluk', metin: m('p_kabul_edildi') }) : null,

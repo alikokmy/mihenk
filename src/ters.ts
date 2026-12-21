@@ -149,3 +149,16 @@ export function esdegerlikFarki(kok: string, yeniDosya: string, eskiDosya: strin
   const kes = (s: string | undefined): string => (s === undefined ? '(yok)' : JSON.stringify(s.slice(0, 120)));
   return `ciktinin ${i + 1}. satiri farkli: eski ${kes(e[i])}, yeni ${kes(y[i])}`;
 }
+
+/**
+ * Dogrulama bu test dosyasini kosuyor mu (Asama 105; izlek #144): dosyanin yolu ya da uzantisiz adi komutta ya da kosularin
+ * ciktisinda geciyorsa "kapsaniyor" sayilir. Kesin degildir: adlari basmayan sessiz bir test kosucusu kapsadigi dosyayi da
+ * "gecmiyor" gosterir; bu yuzden kapsanmayan dosya kuskudan dusmez, nedeni "kosmuyor olabilir" diye ayri yazilir.
+ */
+export function testAdiGeciyor(metin: string, yol: string): boolean {
+  const m = metin.toLowerCase().replace(/\\/g, '/');
+  const y = yol.toLowerCase().replace(/\\/g, '/');
+  if (m.includes(y)) return true;
+  const ad = y.slice(y.lastIndexOf('/') + 1).replace(/\.[^.]+$/, '');
+  return ad.length >= 4 && new RegExp(`(^|[^a-z0-9_])${ad.replace(/[.*+?^${}()|[\]\\-]/g, '\\$&')}([^a-z0-9_]|$)`).test(m);
+}

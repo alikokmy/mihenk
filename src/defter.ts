@@ -9,7 +9,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { atlananTestSayisi, gectiMi, ilkHataSatiri, komutuCalistir, komutuCoz, utf8Mi, VARSAYILAN_IZINLI } from './dogrulama.js';
 import type { SampiyonDegisimi, SampiyonKaydi } from './sampiyon.js';
 import { kurcalamaFarki, TEST_DOSYASI, testOzeti, type TestDosyasi } from './bekci.js';
-import { degisenDosyalar, esdegerlikFarki, eskiKoddaKos, suAnkiCommit, kodDegisikligi } from './ters.js';
+import { degisenDosyalar, esdegerlikFarki, eskiKoddaKos, suAnkiCommit, kodDegisikligi, testAdiGeciyor } from './ters.js';
 import { fotografCek, fotograflariBuda, geriAlinanIsler, nesneOku } from './geri.js';
 import { ayarlariOku as ozellikleriOku } from './ayar.js';
 import { projeYolu } from './proje-yolu.js';
@@ -367,6 +367,8 @@ export interface Rapor {
   kullanim: KullanimToplami;
   is?: Omit<IsKaydi, 'testler_ozeti' | 'supheler'> & { supheler: string[]; sure_sn: number | null; kullanim_toplami: KullanimToplami };
   kanitlar?: KanitKaydi[];
+  /** Kuskulu kapanisa ajanin yaniti (Asama 105). */
+  kusku_yaniti?: { zaman: string; icerik: string } | null;
   kararlar?: KararKaydi[];
   kullanimlar?: KullanimKaydi[];
   /** Bu isten acilan alt isler (Asama 69). */
@@ -425,6 +427,17 @@ CREATE TABLE IF NOT EXISTS kullanici_onaylari (
   is_id INTEGER PRIMARY KEY REFERENCES isler(id),
   zaman TEXT NOT NULL
 );
+-- Kuskulu kapanisa ajanin tek yaniti (Asama 105): yalniz supheli notla kapanmis ise, bir kez, degismez.
+CREATE TABLE IF NOT EXISTS kusku_yanitlari (
+  is_id INTEGER PRIMARY KEY REFERENCES isler(id),
+  zaman TEXT NOT NULL,
+  icerik TEXT NOT NULL
+);
+CREATE TRIGGER IF NOT EXISTS kusku_yaniti_kuskulu_kapali_ise BEFORE INSERT ON kusku_yanitlari
+WHEN (SELECT durum FROM isler WHERE id = NEW.is_id) IS 'acik' OR (SELECT supheler FROM isler WHERE id = NEW.is_id) IS NULL
+BEGIN SELECT RAISE(ABORT, 'mihenk: kusku yaniti yalniz supheli notla kapanmis ise girer'); END;
+CREATE TRIGGER IF NOT EXISTS kusku_yaniti_degismez BEFORE UPDATE ON kusku_yanitlari
+BEGIN SELECT RAISE(ABORT, 'mihenk: kusku yaniti degismez'); END;
 CREATE TABLE IF NOT EXISTS sampiyonlar (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   tur TEXT NOT NULL,
@@ -676,10 +689,19 @@ export class Defter {
     }, (is) => ({ is_id: is.id }));
   }
 
-  kanitEkle(g: { is_id: number; icerik: string }): { kanit_id: number; is_id: number; kaynak: 'ajan' } {
+  kanitEkle(g: { is_id: number; icerik: string }): { kanit_id: number | null; is_id: number; kaynak: 'ajan'; kusku_yaniti?: boolean } {
     return this.log.sar('kanit_ekle', g, () => {
-      this.acikIs(g.is_id);
+      // Kuskulu kapanisa yanit (Asama 105; izlek #143): supheli notla kapanan ise ajan bir kez yanit yazabilir. Kapali is ve
+      // kanitlari degismez; yanit ayri tabloya girer, hukum ve dikkat isareti degismez, kullanici pencereden okuyup kabul eder.
+      const is = this.isGetir(g.is_id);
       const icerik = dolu('icerik', g.icerik, SINIRLAR.kanit);
+      if (is.durum !== 'acik') {
+        if (is.supheler == null) this.acikIs(g.is_id);
+        if (this.kuskuYaniti(is.id)) throw new Ret('IS_KAPALI', `is ${is.id} kapali ve kuskuya yanit zaten yazildi; ikinci yanit girmez. Yeni calisma icin is_ac ile yeni kayit acin.`);
+        this.db.prepare('INSERT INTO kusku_yanitlari (is_id, zaman, icerik) VALUES (?, ?, ?)').run(is.id, new Date().toISOString(), icerik);
+        this.dokumYaz();
+        return { kanit_id: null, is_id: is.id, kaynak: 'ajan' as const, kusku_yaniti: true };
+      }
       const sonuc = this.db
         .prepare(`INSERT INTO kanitlar (is_id, zaman, kaynak, icerik) VALUES (?, ?, 'ajan', ?)`)
         .run(g.is_id, new Date().toISOString(), icerik);
@@ -913,8 +935,19 @@ ${ham}`;
               ...(g.sonZamanMs === undefined ? {} : { sonZamanMs: g.sonZamanMs }), tasinan: yeniTestler, ad: `is-${is.id}-eski-kod`,
             });
             if (e && gectiMi(e.sonuc)) {
-              const k = yeniTestler.slice(0, 3).join(', ') + (yeniTestler.length > 3 ? ` ve ${yeniTestler.length - 3} dosya daha` : '');
-              supheler.push(`yeni ya da degisen testler (${k}) kaynak degisikligi geri alininca da geciyor: testler isi olcmuyor olabilir. Cikti: ${e.goreliDosya}`);
+              // Asama 105 (izlek #144): dogrulamanin kosmadigi test dosyasi "isi olcmuyor" diye suclanmaz; ayri nedenle yazilir.
+              const oku = (d: string): string => { try { return readFileSync(projeYolu(this.kok, d, 'dosya'), 'utf8'); } catch { return ''; } };
+              const metin = [is.dogrulama_komutu, oku(goreliDosya), oku(e.goreliDosya)].join('\n');
+              const liste = (d: string[]): string => d.slice(0, 3).join(', ') + (d.length > 3 ? ` ve ${d.length - 3} dosya daha` : '');
+              const kapsanan = yeniTestler.filter((y) => testAdiGeciyor(metin, y));
+              const kapsanmayan = yeniTestler.filter((y) => !kapsanan.includes(y));
+              if (kapsanan.length > 0) {
+                supheler.push(`yeni ya da degisen testler (${liste(kapsanan)}) kaynak degisikligi geri alininca da geciyor: testler isi olcmuyor olabilir. Cikti: ${e.goreliDosya}`);
+              }
+              if (kapsanmayan.length > 0) {
+                supheler.push(`degisen testler (${liste(kapsanmayan)}) dogrulama ciktisinda adiyla gecmiyor: dogrulama komutu bunlari kosmuyor olabilir, ` +
+                  `bu durumda bu iste kanit sayilmazlar (kosuyorsa kaynak degisikligi geri alininca da geciyorlar). Cikti: ${e.goreliDosya}`);
+              }
             }
           }
         }
@@ -1051,7 +1084,7 @@ ${ham}`;
         return {
           ozet, kullanim,
           is: { ...disaAcik(is), sure_sn: sureSn(is), kullanim_toplami: this.kullanimToplami(is.id) },
-          kanitlar: this.kanitlar(is.id), kararlar: this.kararlar(is.id), kullanimlar: this.kullanimlar(is.id),
+          kanitlar: this.kanitlar(is.id), kusku_yaniti: this.kuskuYaniti(is.id), kararlar: this.kararlar(is.id), kullanimlar: this.kullanimlar(is.id),
           // Alt isler (Asama 69): bu isten acilan kayitlar, acan istemciyle.
           alt_isler: this.db.prepare('SELECT id, durum, istemci, ajan, soru FROM isler WHERE ust_is = ? ORDER BY id').all(is.id) as unknown as AltIs[],
         };
@@ -1208,6 +1241,11 @@ ${ham}`;
   /** Sonradan hukmun girdisi: is, durum, ajan ve ayni isi taniyan anahtar (etiket, yoksa soru). */
   sonradanGirdileri(): SonradanGirdi[] {
     return (this.db.prepare('SELECT id, durum, ajan, coalesce(etiket, soru) AS anahtar FROM isler ORDER BY id').all() as unknown as SonradanGirdi[]);
+  }
+
+  /** Kuskulu kapanisa ajanin yaniti (Asama 105); yoksa null. */
+  kuskuYaniti(isId: number): { zaman: string; icerik: string } | null {
+    return (this.db.prepare('SELECT zaman, icerik FROM kusku_yanitlari WHERE is_id = ?').get(isId) as { zaman: string; icerik: string } | undefined) ?? null;
   }
 
   /** Kullanicinin kabul ettigi isler: is numarasi -> zaman. */

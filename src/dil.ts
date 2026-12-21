@@ -394,6 +394,7 @@ export const METINLER = {
   p_geri_al: { tr: 'Değişikliklerini geri al', en: 'Undo its changes' },
   p_geri_alindi: { tr: 'Geri alındı: {sayi} dosya. Dokunulmayan: {cakisan}.', en: 'Undone: {sayi} files. Left untouched: {cakisan}.' },
   p_supheli: { tr: 'Dikkat', en: 'Attention' },
+  p_kusku_yaniti: { tr: 'Yapay zekânın yanıtı', en: 'AI\'s reply' },
   p_kabul_soru: { tr: 'mihenk bu kararı kendisi verdi. Sizce uygunsa kabul edin; uygun değilse "Değişikliklerini geri al" ile geri alabilirsiniz.', en: 'mihenk made this decision itself. Accept it if it looks right; if not, use "Undo its changes".' },
   p_kabul: { tr: 'Kabul ediyorum', en: 'I accept' },
   // Surum satiri (Asama 98)
