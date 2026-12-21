@@ -2436,4 +2436,6 @@ başlamadı (`spawn ENAMETOOLONG`) ve mihenk bunu "eksik kalmadı" saydı. Kota,
   Bu yüzden kapsanmayan dosya kuşkudan düşmez, yalnız nedeni değişir. Yanıt yolunu hükmün mesajına yazmak bir testin beklentisini
   değiştirdiği için yapılmadı; yol `kanit_ekle` aracının açıklamasında. Araç açıklaması uzayınca tanım boyutu yeniden ölçüldü:
   7017 karakter (sabit 6334'tü; aradaki büyümenin çoğu önceki eklerden, %10 sınırı içinde kaldığı için ölçülmemişti).
-- `npm test` 438/438 (yeni: `test/defter.test.ts` +2). Sürüm 0.16.7.
+- `npm test` 438/438 (yeni: `test/defter.test.ts` +2). Sürüm 0.16.7. Paketler açılış denemesinden (`ac --sina`) geçti, indirme
+  bağlantıları boyutla doğrulandı (45522870 ve 177333885 bayt), v0.16.6'nın zip'leri silindi, izlek'e kuruldu (doktor 0 sorun,
+  `mihenk_surumu` 0.16.7).
