@@ -2417,4 +2417,6 @@ başlamadı (`spawn ENAMETOOLONG`) ve mihenk bunu "eksik kalmadı" saydı. Kota,
   bulunulan klasöre tek dosya yazmaz; `cli.ts`'te okunan her seçenek tabloda (yeni seçenek tabloya yazılmazsa kırmızı).
 - **Sınır:** fazladan seçenekle çalışan bir dış betik artık hata alır. mihenk'in kendi çağrıları (`ac --sina`, `kaldir --cmd-den`,
   `pencere --devam`, `hukum --is --agac`) tabloda.
-- `npm test` 436/436 (yeni: `test/cli-secenek.test.ts` 3). Sürüm 0.16.6.
+- `npm test` 436/436 (yeni: `test/cli-secenek.test.ts` 3). Sürüm 0.16.6. Paketler açılış denemesinden (`ac --sina`) geçti; paketteki `kur --kok x`
+  2 ile bitti ve klasöre hiçbir şey yazmadı. İndirme bağlantıları boyutla doğrulandı (45521268 ve 177332283 bayt), v0.16.5'in
+  zip'leri silindi, izlek'e `--hedef` ile kuruldu (doktor 0 sorun, `mihenk_surumu` 0.16.6).
