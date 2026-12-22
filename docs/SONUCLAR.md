@@ -2495,5 +2495,8 @@ başlamadı (`spawn ENAMETOOLONG`) ve mihenk bunu "eksik kalmadı" saydı. Kota,
   son kabul (`KABUL_TURU`) planı baştan denerken görmesi beklenir, ölçülmedi.
 - **Ölçümün geçerliliği:** s0152'nin `var` kolu 143. sıraya kadar 0.15.2 davranışıyla, sonrası bu düzeltmeyle koşar. Sonuç bu iki parça ayrı
   yazılarak okunur; 14 saatlik duraklama mihenk'in zarar hanesindedir.
-- `npm test` 443/443 (yeni: `test/neden.test.ts` +3). Sürüm 0.16.10.
+- `npm test` 443/443 (yeni: `test/neden.test.ts` +3). Sürüm 0.16.10. Paketler açılış denemesinden geçti, bağlantılar boyutla doğrulandı
+  (45533026 ve 176775471 bayt), v0.16.9'un zip'leri silindi, izlek'e kuruldu (doktor 0 sorun, `mihenk_surumu` 0.16.10).
+- **Ölçüm sürüyor:** aynı düzeltme dondurulmuş 0.15.2 kopyasına taşındı; `test/neden.test.ts` o kopyada da 6/6. Yeniden başlayınca 86 kapalı
+  iş geçildi, sıradaki iş plandan geldi ("Transfer, kadro ve taktik değişikliklerini yapılır yapılmaz kaydet"); bekleyen onarımlar sona kaldı.
 - **Önceki tahmin yanlıştı:** kullanıcıya 9-12 gün denmişti; onarım işlerinin çoğalması hesaba katılmamıştı.
