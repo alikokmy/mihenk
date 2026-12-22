@@ -2479,3 +2479,21 @@ başlamadı (`spawn ENAMETOOLONG`) ve mihenk bunu "eksik kalmadı" saydı. Kota,
   üç tam koşudan ikisinde kaldı. Test bütün testlerin listenin en az %30'unu sürmesini bekler; sahte bütün testler 400 ms idi, yükte
   listenin geri kalanı uzayınca oran eşiğin altına düştü. Beklenti değişmedi; sahte koşu 1500 ms'ye uzatıldı (ayrı, yalnız test commit'i).
   Yükte dosya tek başına 3/3 geçti.
+
+## Aşama 108 sonucu: onarım, planın önüne geçmez (2026-12-22)
+
+- **Bulgu (futbol ölçümü s0152, mihenk'in zararı):** 22 Aralık 06:40'tan 20:16'ya kadar plandan tek iş yapılmadı; kalan plan işi hep 475'te
+  durdu (530'un 55'i geride). Plan dışı 88 iş araya girmişti. Zincir: iş eski bir testin kaldığını görür → kusur işi açılır → düzelince
+  "aynısı başka yerde" işi açılır → o kalınca 2-4 parçaya bölünür → parça yeni kusur görür. Zincir 10 kat indi. Her kattaki iş kendi
+  üstünün hemen ardından yapıldığı için plan bekledi. `BOLME_DERINLIGI` yalnız tek işin bölünmesini sayıyordu, zinciri saymıyordu.
+- **Ölçüm (defterden, kat = üstündeki onarım sayısı, kendisi dahil):** plandaki işin parçaları 16/19 geçti (ikinci bölmede 7/8). Onarımda ilk
+  kat 10/12; bölünen onarımın parçaları 2. katta 7/8, 3. kat ve sonrasında 15/44.
+- **Değişiklik:** onarımdan doğan onarım plandan sonraya kalır; kalan onarım bölünmez; ikinci kattaki onarım yeni iş doğurmaz, not düşer; yalnız
+  test değiştiren işten "aynısı başka yerde" araması yapılmaz. Üç yeni testten zinciri sınayan ikisi, değişiklik kapatılınca kırmızı.
+- **Karşı görüş / sınır:** 2. kattaki parçalar 7/8 geçiyordu; onarımı hiç bölmemek bu kazancı da bırakır. Parçaların geçmesi asıl kusurun
+  giderildiğini göstermediği ve sonraki katları onlar doğurduğu için bırakıldı. Not edilip geçilen gerçek bir kusur programda kalabilir;
+  son kabul (`KABUL_TURU`) planı baştan denerken görmesi beklenir, ölçülmedi.
+- **Ölçümün geçerliliği:** s0152'nin `var` kolu 143. sıraya kadar 0.15.2 davranışıyla, sonrası bu düzeltmeyle koşar. Sonuç bu iki parça ayrı
+  yazılarak okunur; 14 saatlik duraklama mihenk'in zarar hanesindedir.
+- `npm test` 443/443 (yeni: `test/neden.test.ts` +3). Sürüm 0.16.10.
+- **Önceki tahmin yanlıştı:** kullanıcıya 9-12 gün denmişti; onarım işlerinin çoğalması hesaba katılmamıştı.

@@ -9,9 +9,9 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import type { AjanTanimi } from '../src/ajanlar.js';
 import { ayarYaz } from '../src/ayar.js';
-import { kalanKomutlar } from '../src/denetci.js';
+import { ekIsleriOku, ekIsYaz, kalanKomutlar, onarimDerinligi, type EkIs } from '../src/denetci.js';
 import { fotografCek } from '../src/geri.js';
-import { etkiAnalizi, etkiMetni, isOncesi, testNedeni } from '../src/neden.js';
+import { etkiAnalizi, etkiMetni, isOncesi, testNedeni, yalnizTestDegisti } from '../src/neden.js';
 import { listeyiYurut, type ListeIsi } from '../src/surucu.js';
 
 const yaz = (kok: string, d: Record<string, string>): void => { for (const [y, m] of Object.entries(d)) { mkdirSync(dirname(join(kok, y)), { recursive: true }); writeFileSync(join(kok, y), m); } };
@@ -74,4 +74,52 @@ else sayfa('<p>Bir</p><script>\\nfunction puanla() {\\n  document.title = Math.r
   const istemler = readFileSync(join(kok, '.mihenk/istemler.txt'), 'utf8');
   assert.match(istemler, /Onceden|Önceden var olan ve sonraki bir iş/);
   assert.equal(existsSync(join(kok, '.mihenk/eski')) ? readdirSync(join(kok, '.mihenk/eski')).length : 0, 0);
+});
+
+// Asama 108 kabul olcutu (futbol olcumu s0152: onarimdan dogan onarimlar 10 kat indi, plan 14 saat ilerlemedi): (1) onarimdan dogan is
+// plandaki islerden sonra yapilir; (2) kalan onarim bolunmez; (3) ikinci kattaki onarim yeni is dogurmaz, sorun not edilir; (4) yalniz test
+// degistiren is "baska yerde de var mi" diye aranmaz.
+const ZINCIR = (kimlik: string, ust: string, soz: string): EkIs => ({ kimlik, ust, tur: 'hata_duzeltme', soru: kimlik, beklenti: 'b', yanlissa: 'y', fikir: 'Kucuk bir oyun istiyorum', dogrulama_komutu: `node denetle.cjs ${soz}` });
+
+test('KABUL onarimdan dogan is plandan sonra yapilir; kalan onarim bolunmez', { timeout: 300_000 }, async () => {
+  const kok = proje({ 'denetle.cjs': "process.exit(require('fs').readFileSync('index.html', 'utf8').includes(process.argv[2]) ? 0 : 1);", 'index.html': '<!doctype html><body>Bas</body>' });
+  ayarYaz(kok, { bekci_dongu: false, cikti_temizligi: false });
+  // Eski surumden kalan zincir: Bir -> kusur-a -> (parcasi, yayilma-b).
+  const bir = { ...is('Bir', 'Bir'), kimlik: 'plan-1' };
+  ekIsYaz(kok, [ZINCIR('kusur-a', 'plan-1', 'OLMAZ'), ZINCIR('kusur-a/p1', 'kusur-a', 'Parca'), ZINCIR('yayilma-b', 'kusur-a', 'Yayilma')]);
+  const ajan = sahte('zincir', `if (/mihenk PLANLAMA/.test(istem)) { writeFileSync('bolundu.txt', istem); de({ isler: [] }); }
+else sayfa('Bir Iki Parca Yayilma');`);
+  const r = await listeyiYurut({ kok, liste: { ajan: 'zincir', isler: [bir, { ...is('Iki', 'Iki'), kimlik: 'plan-2' }] }, saklama: 'yok', denemeSiniri: 1, ajanlar: { zincir: ajan }, korunanDizinler: [], yaz: () => {} } as Parameters<typeof listeyiYurut>[0]);
+  assert.deepEqual(r.isler.slice(0, 5).map((x) => [x.kimlik, x.durum]), [['plan-1', 'gecti'], ['kusur-a', 'kaldi'], ['plan-2', 'gecti'], ['kusur-a/p1', 'gecti'], ['yayilma-b', 'gecti']], JSON.stringify(r.isler));
+  assert.ok(!existsSync(join(kok, 'bolundu.txt')), 'kalan onarim bolunmez');
+  const ekler = ekIsleriOku(kok);
+  assert.deepEqual(['plan-1', 'kusur-a', 'kusur-a/p1', 'yayilma-b', 'kabul-x'].map((k) => onarimDerinligi(k, ekler)), [0, 1, 2, 2, 0]);
+});
+
+test('KABUL ikinci kattaki onarim eski kusur gorurse yeni is acmaz, not eder; birinci kattaki acar', { timeout: 300_000 }, async () => {
+  for (const [ust, acilir] of [['plan-1', true], ['kusur-ilk', false]] as const) {
+    const kok = proje({ 'denetle.cjs': "process.exit(require('fs').readFileSync('index.html', 'utf8').includes(process.argv[2]) ? 0 : 1);" });
+    ayarYaz(kok, { bekci_dongu: false, cikti_temizligi: false });
+    ekIsYaz(kok, [...(acilir ? [] : [ZINCIR('kusur-ilk', 'plan-1', 'Bir')]), ZINCIR('kusur-son', ust, 'Son')]);
+    const ajan = sahte(acilir ? 'kat1' : 'kat2', `const gizli = '<p>Bir</p><script>\\nfunction puanla() {\\n  olmayanNesne.hesapla(3);\\n}\\n</script>';
+if (/Yapilacak: Bir|Yapilacak: kusur-ilk/.test(istem)) sayfa(gizli);
+else if (/Yapilacak: kusur-son/.test(istem)) sayfa(gizli + '<button onclick="puanla()">Son</button>');
+else sayfa('<p>Bir Son</p>');`);
+    const satirlar: string[] = [];
+    const r = await listeyiYurut({ kok, liste: { ajan: ajan.ad, isler: [{ ...is('Bir', 'Bir'), kimlik: 'plan-1' }] }, saklama: 'yok', ajanlar: { [ajan.ad]: ajan }, korunanDizinler: [], yaz: (x: string) => { satirlar.push(x); } });
+    assert.equal(r.isler.find((x) => x.kimlik === 'kusur-son')?.durum, 'gecti', JSON.stringify(r.isler));
+    assert.equal(ekIsleriOku(kok).some((e) => e.ust === 'kusur-son'), acilir, satirlar.join('\n'));
+    assert.match(satirlar.join('\n'), acilir ? /plandaki işlerden sonra/ : /yeni iş açılmadı, yalnız not edildi/);
+  }
+});
+
+test('KABUL yalniz test degistiren is taninir', () => {
+  const kok = proje({ 'index.html': 'a', 'stil.css': 'b', 'test/x.test.js': '1' });
+  fotografCek(kok, 1, 'bas');
+  const once = isOncesi(kok, 1);
+  assert.equal(yalnizTestDegisti(kok, null), false, 'fotograf yoksa eskisi gibi aranir');
+  yaz(kok, { 'test/x.test.js': '2', 'test/y.test.js': '1' });
+  assert.equal(yalnizTestDegisti(kok, once), true);
+  yaz(kok, { 'stil.css': 'c' });
+  assert.equal(yalnizTestDegisti(kok, once), false);
 });

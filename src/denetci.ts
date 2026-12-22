@@ -167,6 +167,17 @@ export function ekIsYaz(kok: string, yeni: readonly EkIs[]): void {
   writeFileSync(projeYolu(kok, EK_DOSYASI, 'dosya'), JSON.stringify([...hepsi, ...yeni.filter((x) => !var_.has(x.kimlik))], null, 1));
 }
 
+/** Kusur gidermek icin surucunun actigi is (parcalari dahil); plandaki is ya da son kabulun buldugu eksik degildir. */
+export const onarimMi = (kimlik: string): boolean => /^(kusur|yayilma|ekran)-/.test(kimlik);
+/** Isin ustundeki onarim zincirinin boyu, kendisi dahil; plandaki iste 0. */
+export function onarimDerinligi(kimlik: string, ekler: readonly EkIs[]): number {
+  const ust = new Map(ekler.map((e) => [e.kimlik, e.ust]));
+  const gorulen = new Set<string>();
+  let n = 0;
+  for (let k: string | undefined = kimlik; k && !gorulen.has(k); k = ust.get(k)) { gorulen.add(k); if (onarimMi(k)) n += 1; }
+  return n;
+}
+
 export function parcalamaIstemi(is: { soru: string; beklenti: string; yanlissa: string }, neden: string, butun: readonly string[]): string {
   return [
     'Bu bir mihenk PLANLAMA adimidir. Hicbir dosya yazma; yalniz plan cikar.',

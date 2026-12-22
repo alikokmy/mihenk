@@ -122,6 +122,16 @@ export function etkiAnalizi(kok: string, once: Map<string, Buffer> | null): Etki
   return e;
 }
 
+/** Is programa hic dokunmadi, yalniz test dosyalarini degistirdi mi? Fotograf yoksa bilinmez: false. */
+export function yalnizTestDegisti(kok: string, once: Map<string, Buffer> | null): boolean {
+  if (!once) return false;
+  const sayilir = (y: string): boolean => !TEST_DOSYASI.test(y) && !y.startsWith('.');
+  const simdi = new Set(projeDosyalari(kok).filter(sayilir));
+  if ([...once.keys()].some((y) => sayilir(y) && !simdi.has(y))) return false;
+  for (const y of simdi) { try { if (!once.get(y)?.equals(readFileSync(join(kok, y)))) return false; } catch { return false; } }
+  return true;
+}
+
 const kisaListe = (x: readonly string[], n: number): string => { let s = ''; for (const [i, y] of x.entries()) { if (s.length + y.length > n) return `${s} ... ve ${x.length - i} yer daha`; s += (s ? ', ' : '') + y; } return s; };
 
 /** Denetcinin ve onarimi yapan ajanin gordugu etki ozeti; etkilenen yer yoksa bos. */
