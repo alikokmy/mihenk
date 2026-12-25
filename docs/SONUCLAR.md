@@ -2540,5 +2540,10 @@ başlamadı (`spawn ENAMETOOLONG`) ve mihenk bunu "eksik kalmadı" saydı. Kota,
   aralıklı koşuda (Aşama 94) kaçan bozulma geri alınmaz. Elle yazılmış listelerde (fikirsiz) geri alma eskisi gibi kullanıcıya kalır. Eski
   listede kullanıcının ve mihenk'in aynı dosyadaki değişiklikleri ayrılamaz, ikisi birlikte yerel commit'e girer. Sürücünün iki iş arasında
   yazdığı testler (son kabul) commit'e girmeyebilir.
-- `npm test` 448/448 (yeni: `test/neden.test.ts` +1, `test/surucu.test.ts` +2). Sürüm 0.16.12.
+- `npm test` 448/448 (yeni: `test/neden.test.ts` +1, `test/surucu.test.ts` +2). Sürüm 0.16.12. Paketler açılış denemesinden geçti, bağlantılar boyutla
+  doğrulandı (45537759 ve 176780204 bayt), v0.16.11'in zip'leri silindi, izlek'e kuruldu (doktor 0 sorun, `mihenk_surumu` 0.16.12).
+- **Ölçüme takıldı (25 Aralık 20:40):** 109 ve 110 birlikte dondurulmuş kopyaya taşındı (`surucu` 22/22, `neden`'in yeni testleri 3/3). s0152 198. sırada,
+  iş 514'ün son denemesi yarıdayken durdurulup aynı işten sürdürüldü; o iş yeni deneme hakkı aldı. Projede kullanıcı değişikliği olmadığı için
+  `index.html` ve testlerin (46 dosya) sahibi elle mihenk yazıldı: yarıda kesilen işte dosyanın hali fotoğrafla tutmaz, eski listeyi tanıma
+  bu durumda çalışmaz (sınır). `var` kolunun üçüncü parçası buradan başlar; 109 ile 110'un etkisi ayrı okunamaz.
 
