@@ -2524,3 +2524,21 @@ başlamadı (`spawn ENAMETOOLONG`) ve mihenk bunu "eksik kalmadı" saydı. Kota,
   (45534126 ve 176776571 bayt), v0.16.10'un zip'leri silindi, izlek'e kuruldu (doktor 0 sorun, `mihenk_surumu` 0.16.11). Düzeltme dondurulmuş
   ölçüm kopyasına da taşındı; `test/neden.test.ts` orada 8/8.
 
+## Aşama 110 sonucu: bozan iş geri alınır, commit dosya atlamaz (2026-12-25)
+
+- **Bulgu:** Aşama 109'da görülen iki kusur. (1) 116. sıradaki iş kayıt bölümünü bozup "belirsiz" kapandı, değişikliği oyunda kaldı.
+  (2) `index.html` 20 Aralık 15:11'den beri commit'e girmedi: iş başlarken zaten değişik olan dosya kullanıcının sayılıyordu; bir iş geride
+  değişiklik bırakınca dosya bir daha hiç girmedi, satır yine "yerelde saklandı" dedi.
+- **Değişiklik 1:** fikirden çıkan listede kalan ya da belirsiz iş, işten önce geçen bir testi bozuk bırakıyorsa değişiklikleri geri alınır
+  (`geriAl`, Aşama 13). İşten sonra başka el değmiş dosya varsa hiçbir şey geri alınmaz. Hiçbir testi bozmayan yarım iş durur.
+- **Değişiklik 2:** `.mihenk/saklama.json` mihenk işlerinin bıraktığı dosyaların özetini tutar. Dosya o zamandan beri değişmediyse mihenk'indir ve
+  sonraki geçen işle commit'e girer; değiştiyse kullanıcınındır. Kayıt yokken (eski liste) sahibi iş fotoğraflarından bulunur; yalnız fikirden
+  çıkan listede ve "yerel" kipte, gönderim olan kipte değil. Commit'e giremeyen dosyanın adı satıra yazılır.
+- **Denetim:** üç yeni test; her düzeltme kapatılınca kendi testi kırmızı. Yan bulgu: Aşama 108'in "kalan onarım bölünmez" denetimi hiçbir
+  zaman kırmızı olamazdı (sahte ajan planlama klasöründe çöküyordu); düzeltildi, bölme açılınca kırmızı.
+- **Karşı görüş / sınır:** geri alma, işin işe yarayan kısmını da götürür; parçalar baştan yapar. Bozulma yalnız koşulan testlerden görülür:
+  aralıklı koşuda (Aşama 94) kaçan bozulma geri alınmaz. Elle yazılmış listelerde (fikirsiz) geri alma eskisi gibi kullanıcıya kalır. Eski
+  listede kullanıcının ve mihenk'in aynı dosyadaki değişiklikleri ayrılamaz, ikisi birlikte yerel commit'e girer. Sürücünün iki iş arasında
+  yazdığı testler (son kabul) commit'e girmeyebilir.
+- `npm test` 448/448 (yeni: `test/neden.test.ts` +1, `test/surucu.test.ts` +2). Sürüm 0.16.12.
+

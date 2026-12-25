@@ -96,6 +96,8 @@ for (const [ad, hakem, neden] of RED) test(`KABUL uyarlama reddedilir (${ad}): t
   assert.equal(readFileSync(join(kok, 'test/bir.test.mjs'), 'utf8'), TEST1);
   // Isin kapandigi andaki kod: uyarlama oturumu koda dokunduysa geri donmus olmali.
   assert.equal(nesneOku(kok, isFotografi(kok, r.isler[1]!.is_id, 'son')!.dosyalar['src/oyun.mjs']!)?.toString('utf8'), IKI);
+  // Eski testi bozup kalan is sonra butunuyle geri alinir (Asama 110).
+  assert.equal(readFileSync(join(kok, 'src/oyun.mjs'), 'utf8'), BIR);
   assert.match(readFileSync(join(kok, '.mihenk/is.txt'), 'utf8'), neden);
   assert.equal(existsSync(join(kok, '.mihenk/yardimci.json')), false);
 });

@@ -302,6 +302,9 @@ node <mihenk yolu>/dist/src/cli.js geri-al <iş numarası> --hedef <proje>
 
 İşin değiştirdiği dosyalar eski haline döner, eklediği dosyalar silinir, sildiği dosyalar geri gelir. İş bittikten sonra başka bir işin
 ya da sizin değiştirdiğiniz dosyalara dokunulmaz; bunlar "dokunulmadı" diye yazılır. Önce ne olacağını görmek için `--deneme` ekleyin.
+Yapay zekânın baştan yazdığı bir programda, bitmeyen bir iş önceki işlerin testlerini bozuk bıraktıysa mihenk o işi kendiliğinden geri alır ve
+bunu iş satırına yazar.
+
 5 MB'tan büyük dosyalar fotoğrafa girmez ve geri alınamaz. Varsayılan olarak son 5 işin fotoğrafı saklanır, eskileri silinir
 (`geri_alma_sakla`; 0 hiçbirini tutmaz, `geri_alma` kapatılırsa fotoğraf hiç alınmaz). Sürücü "kaldı" kapanan işte bu komutu kendisi hatırlatır.
 
@@ -349,7 +352,7 @@ Bilmeniz gerekenler:
   araç da seçilebilir.
 - **Saklama (`saklama`):** `yok` (yalnız kayıt tutulur), `yerel` (her geçen iş için yalnız bu bilgisayarda commit; varsayılan),
   `yerel_gonder` (commit ve uzak depoya gönderme). Gönderim ayardan gelir; her çalıştırmada ayrıca sorulmaz. Gönderim
-  yalnız liste başındaki dalın uzak hedefine yapılır; hedef değiştiyse gönderilmez. Mihenk işe başlamadan önce değişmiş dosyaları otomatik commit'e almaz. Hazırlama alanında değişiklik varsa commit kararını size bırakır.
+  yalnız liste başındaki dalın uzak hedefine yapılır; hedef değiştiyse gönderilmez. Mihenk, işe başlamadan önce sizin değiştirdiğiniz dosyaları otomatik commit'e almaz; bir iş onlara dokunduysa adlarını yazar. Önceki bir işin bırakıp sizin dokunmadığınız dosyalar sonraki geçen işle girer. Hazırlama alanında değişiklik varsa commit kararını size bırakır.
 - **Uyku:** bilgisayar uyursa liste durur. Uyku açıksa sürücü başlarken uyarır. Listede `"uyanik_tut": true` yazarsanız liste bitene dek
   bilgisayarı uyanık tutar (yalnız Windows; yönetici izni istemez; kapağı kapatmak ya da güç düğmesi yine uyutur).
 - **Yönetici izni gerekmez.** Sürücü yalnız proje klasörüne yazar. Ajan proje dışında bir şey değiştirirse o iş geçersiz sayılır ve

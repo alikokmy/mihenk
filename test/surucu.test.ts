@@ -9,6 +9,8 @@ import { join } from 'node:path';
 import type { AjanTanimi } from '../src/ajanlar.js';
 import { Defter } from '../src/defter.js';
 import { ayarYaz } from '../src/ayar.js';
+import { fotografCek } from '../src/geri.js';
+import { sakla, saklamaBasi, saklamaSonu } from '../src/saklama.js';
 import { isKimligi, listeOku, listeyiYurut, type ListeIsi } from '../src/surucu.js';
 import { uykuAyariniCoz, uykuUyarisi, uyanikTut } from '../src/uyanik.js';
 
@@ -210,6 +212,49 @@ test('yerel kayıt, işten önceki hazırlanmamış dosyaları commit dışında
   const dosyalar = spawnSync('git', ['diff-tree', '--no-commit-id', '--name-only', '-r', 'HEAD'], { cwd: kok, encoding: 'utf8' }).stdout.trim();
   assert.equal(dosyalar, 'teslim.txt');
   assert.equal(readFileSync(join(kok, 'kisisel-not.txt'), 'utf8'), 'önceki taslak');
+});
+
+// Asama 110 kabul olcutu (futbol olcumu s0152: oyunun ana dosyasi 5 gun hic commit'e girmedi, satir "yerelde saklandi" diyordu): (1) onceki
+// mihenk isinin biraktigi dosya sonraki gecen isle commit'e girer; (2) kullanicinin degistirdigi dosya girmez ve is ona dokunduysa adi yazilir;
+// (3) yarida kesilen is ayni baslangictan surer; (4) kayit yokken eski liste fotograflardan taninir.
+test('KABUL commit: mihenk isinin biraktigi dosya sonraki gecen isle girer; kullanicinin dosyasi girmez ve adi yazilir', () => {
+  const kok = proje(true);
+  const yaz = (ad: string, m: string): void => writeFileSync(join(kok, ad), m);
+  const git = (...a: string[]): string => spawnSync('git', a, { cwd: kok, encoding: 'utf8' }).stdout.trim();
+  const giren = (): string[] => git('diff-tree', '--no-commit-id', '--name-only', '-r', 'HEAD').split('\n').sort();
+  yaz('oyun.html', '1'); yaz('notum.txt', '1'); git('add', '.'); git('commit', '-q', '-m', 'ilk');
+  yaz('notum.txt', 'kullanici');
+  // Is 1 kalir, oyun.html'i degismis birakir.
+  const bir = saklamaBasi(kok, 'k1', false); yaz('oyun.html', '2'); saklamaSonu(kok, bir);
+  // Is 2 yarida kesilir, yeniden baslar, gecer; kullanicinin dosyasina da dokunur.
+  saklamaBasi(kok, 'k2', false); yaz('oyun.html', '3');
+  const iki = saklamaBasi(kok, 'k2', false); yaz('oyun.html', '4'); yaz('notum.txt', 'kullanici ve is'); yaz('yeni.txt', '1');
+  const s = sakla(kok, 'yerel', 'is 2', iki, null); saklamaSonu(kok, iki);
+  assert.deepEqual([s.commit, giren()], [true, ['oyun.html', 'yeni.txt']], s.not);
+  assert.match(s.not, /yerelde saklandi.*commit'e girmeyen.*notum\.txt/);
+  assert.equal(git('show', 'HEAD:oyun.html'), '4');
+  // Is 3 kalir; ardindan kullanici ayni dosyayi degistirir: artik onundur.
+  const uc = saklamaBasi(kok, 'k3', false); yaz('oyun.html', '5'); saklamaSonu(kok, uc);
+  yaz('oyun.html', 'kullanici');
+  const dort = saklamaBasi(kok, 'k4', false); yaz('oyun.html', '6'); yaz('yeni.txt', '2');
+  const s4 = sakla(kok, 'yerel', 'is 4', dort, null); saklamaSonu(kok, dort);
+  assert.deepEqual(giren(), ['yeni.txt'], s4.not);
+  assert.match(s4.not, /oyun\.html/);
+});
+
+test('KABUL commit: saklama kaydi olmayan eski listede dosyanin sahibi fotograftan bulunur; istenmezse kullanicinin sayilir', () => {
+  for (const [eski, girer] of [[true, true], [false, false]] as const) {
+    const kok = proje(true);
+    const git = (...a: string[]): string => spawnSync('git', a, { cwd: kok, encoding: 'utf8' }).stdout.trim();
+    writeFileSync(join(kok, 'oyun.html'), '1'); writeFileSync(join(kok, 'notum.txt'), '1'); git('add', '.'); git('commit', '-q', '-m', 'ilk');
+    writeFileSync(join(kok, 'notum.txt'), 'kullanici');
+    fotografCek(kok, 7, 'bas'); writeFileSync(join(kok, 'oyun.html'), '2'); fotografCek(kok, 7, 'son');
+    const b = saklamaBasi(kok, 'k', eski); writeFileSync(join(kok, 'oyun.html'), '3'); writeFileSync(join(kok, 'notum.txt'), '3');
+    const s = sakla(kok, 'yerel', 'is', b, null);
+    assert.equal(s.commit, girer, s.not);
+    if (girer) assert.equal(git('diff-tree', '--no-commit-id', '--name-only', '-r', 'HEAD'), 'oyun.html');
+    assert.match(s.not, /notum\.txt/);
+  }
 });
 
 test('yerel kayıt, kullanıcının hazırlama alanı doluyken sonraki commit kararını kullanıcıya bırakır', async () => {

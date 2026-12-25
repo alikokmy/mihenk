@@ -141,6 +141,8 @@ export const METINLER = {
   ekran_is_yanlissa: { tr: 'Hata çıkar, düğme bir şey yapmaz ya da bir ekrana hiç ulaşılamaz.', en: 'An error appears, a button does nothing or a screen can never be reached.' },
   is_sonucu: { tr: '{baslik} {durum}{gecersiz}: {not}', en: '{baslik} {durum}{gecersiz}: {not}' },
   gecersiz_ek: { tr: ' (GECERSIZ)', en: ' (INVALID)' },
+  gb_alindi: { tr: 'Bu iş bitmedi ve önceki işlerin {testler} testini bozuk bıraktı. {sayi} dosyadaki değişikliği geri alındı; program işten önceki haline döndü.', en: 'This job did not finish and left {testler} tests of earlier jobs failing. Its changes in {sayi} files were undone; the program is back to how it was before the job.' },
+  gb_olmadi: { tr: 'Bu iş önceki testleri bozuk bıraktı ama değişiklikleri kendiliğinden geri alınamadı: {liste}', en: 'This job left earlier tests failing, but its changes could not be undone automatically: {liste}' },
   geri_al_hatirlatma: { tr: '{baslik}   Bu isin yarim kalan degisikliklerini geri almak icin: mihenk geri-al {id}', en: '{baslik}   To undo this job\'s unfinished changes: mihenk geri-al {id}' },
   liste_durdu: { tr: 'LISTE DURDU: {neden}. Baslatilmayan is: {kalan}. Yeniden baslatinca kaldigi yerden surer.', en: 'LIST STOPPED: {neden}. Jobs not started: {kalan}. Restart to resume where it left off.' },
   liste_bitti: { tr: 'Liste bitti: {gecti} gecti, {kaldi} kaldi, {belirsiz} belirsiz (toplam {toplam}).', en: 'List finished: {gecti} passed, {kaldi} failed, {belirsiz} uncertain (total {toplam}).' },

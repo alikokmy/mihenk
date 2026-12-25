@@ -15,7 +15,7 @@ import { AJANLAR, istemiYerlestir, saglayiciHatasi, UCRETSIZ_YEDEK, ucretsizKota
 import { Defter, SURUCU_ISTEMCISI, type Durum, type IsGorunumu, type Zorluk } from './defter.js';
 import { agaciOldur, gectiMi, komutuCalistir, komutuCoz } from './dogrulama.js';
 import { Ret } from './hata.js';
-import { depoDurumu, gitDurumu, gonderimHedefi, sakla, SAKLAMA_KIPLERI, type SaklamaKipi } from './saklama.js';
+import { depoDurumu, gonderimHedefi, sakla, saklamaBasi, saklamaSonu, SAKLAMA_KIPLERI, type SaklamaKipi } from './saklama.js';
 import { ayarlariOku } from './ayar.js';
 import { t } from './dil.js';
 import { bildir } from './bildirim.js';
@@ -37,7 +37,7 @@ import { butunMetni, ekranIsi, isleriAyikla, kapsamOku } from './fikir.js';
 import { denetciIstemi, EKRAN_TEST_KOPRUSU, eksikleriAyikla, ekIsleriOku, ekIsYaz, kabulIstemi, kabulParcalari, kalanKomutlar, onarimDerinligi, onarimMi, parcalamaIstemi, testCiktisi, testKomutlari, testleriTopla, yayilmaIstemi, type EkIs } from './denetci.js';
 import { planlamaKos } from './kapsam.js';
 import { yardimciOturum, yarimYardimciyiGeriAl } from './devam.js';
-import { fotograflariBirak, fotografTut } from './geri.js';
+import { fotograflariBirak, fotografTut, geriAl } from './geri.js';
 import { uyarla, uyarlamaIstemi, type EskiIs } from './uyarla.js';
 import { ekranNedeni, etkiAnalizi, etkiMetni, isOncesi, isOncesindeKos, testNedeni, yalnizTestDegisti } from './neden.js';
 import { bekleyenProgramlar, istekAl, izinliProgramlari, KURULUM_ISTEGI, KURULUM_YASAGI, kuruluProgramlar, yeniProgramlar } from './kurulum.js';
@@ -768,6 +768,32 @@ async function kilitliListeyiYurut(s: SurucuSecenekleri, kok: string): Promise<S
       olay('uyarlama', { is_id: isId, sonuc: u });
       return u;
     };
+    /** Onceki isleri bozup kalan is: degisiklikleri geri alinir, program isten onceki haline doner (Asama 110). Is numaralari. */
+    const geriAlinan = new Set<number>();
+    /** Kalan isin bozdugu testler varsa isi geri alir; hala kalan testleri doner. Isten sonra baska el degmisse hicbir sey geri alinmaz. */
+    const bozaniGeriAl = async (isId: number, baslik: string, kalan: string[]): Promise<string[]> => {
+      const once = kalan.length ? isOncesi(kok, isId) : null;
+      if (!once) return kalan;
+      const sinif = await testNedeni(kok, once, kalan, (d, k) => kalanlar(d, k, listeSonu));
+      const bozdugu = kalan.filter((k) => sinif.get(k) === 'yeni');
+      const oteki = kalan.filter((k) => sinif.get(k) === 'onceden');
+      if (!bozdugu.length) return oteki;
+      try {
+        const d = geriAl(kok, isId, { deneme: true });
+        if (d.cakisan.length || d.atlanan.length) { surucuNotu(isId, t('gb_olmadi', { liste: [...d.cakisan, ...d.atlanan].slice(0, 5).join(', ') })); return [...bozdugu, ...oteki]; }
+        fotografTut(kok, isId);
+        const g = geriAl(kok, isId);
+        geriAlinan.add(isId);
+        const n = t('gb_alindi', { testler: bozdugu.length, sayi: g.geri_yuklenen.length + g.silinen.length + g.geri_getirilen.length });
+        surucuNotu(isId, `${n} ${bozdugu.join('; ')}`);
+        yaz(t('satir_not', { baslik, not: n }));
+        olay('bozan_geri_alindi', { is_id: isId, bozdugu, dosyalar: g });
+      } catch (e) {
+        surucuNotu(isId, t('gb_olmadi', { liste: (e as Error).message }));
+        return [...bozdugu, ...oteki];
+      }
+      return [...await kalanlar(kok, bozdugu, listeSonu), ...oteki];
+    };
     /** Bitirilemeyen fikir isi kucuk parcalara bolunur; parcalar onun hemen ardindan yapilir. */
     const parcala = async (x: ListeIsi): Promise<void> => {
       const k = isKimligi(x), sonuc = sonuclar.at(-1);
@@ -776,7 +802,7 @@ async function kilitliListeyiYurut(s: SurucuSecenekleri, kok: string): Promise<S
       const ta = ajanBul(x.ajan);
       if (!/^(takildi|test once)/.test(neden) || !ta) return;
       const cikti = projeYolu(kok, '.mihenk/ciktilar/parcalama.txt', 'dosya');
-      const kosu = await planlamaKos(ta, parcalamaIstemi(x, neden, butunu(x)), (y, i, cwd) => kotaliKostur(y, i, cikti, listeSonu, cwd));
+      const kosu = await planlamaKos(ta, parcalamaIstemi(x, geriAlinan.has(sonuc.is_id) ? `${neden}\n(Bu denemenin degisiklikleri geri alindi; program isten onceki halinde ve onceki testler geciyor. Bozulan testleri onaran ayri parca acma, her parca onlari bozmadan ilerlesin.)` : neden, butunu(x)), (y, i, cwd) => kotaliKostur(y, i, cikti, listeSonu, cwd));
       const parcalar = isleriAyikla(kosu.son_metin) ?? [];
       olay('parcalama', { kimlik: k, sayi: parcalar.length });
       if (parcalar.length < 2) return;
@@ -918,7 +944,7 @@ async function kilitliListeyiYurut(s: SurucuSecenekleri, kok: string): Promise<S
         continue;
       }
       const kurulumIzni = izinliProgramlari(kok, kimlik);
-      const gitOnce = kip === 'yok' ? null : gitDurumu(kok);
+      const gitOnce = kip === 'yok' ? null : saklamaBasi(kok, kimlik, kip === 'yerel' && !!listeIsi.fikir?.trim());
       const isSonu = s.liste.is_sure_tavani_dk === undefined ? Infinity : Date.now() + s.liste.is_sure_tavani_dk * 60_000;
       const sonZamanMs = Math.min(listeSonu, isSonu);
       const kalanSure = (): number => Math.max(0, sonZamanMs - Date.now());
@@ -1315,6 +1341,7 @@ async function kilitliListeyiYurut(s: SurucuSecenekleri, kok: string): Promise<S
         ).metin;
       }
 
+      const oncekiHatalar = bilinenHatalar;
       if (sonHatalar) bilinenHatalar = new Set(sonHatalar.map(hataOzu));
       // Kapanis: ya gecti, ya ajan kapatti, ya da takildi.
       let son = defter.rapor({ is_id: isId }).is as IsGorunumu;
@@ -1347,7 +1374,8 @@ async function kilitliListeyiYurut(s: SurucuSecenekleri, kok: string): Promise<S
         if (son.durum === 'gecti' && !gecersiz) for (const k of [is.dogrulama_komutu, denet?.komut]) { if (k && !kimlik.startsWith('ekran-')) { gecenTest(k, isId, listeIsi, k === is.dogrulama_komutu); fotografTut(kok, isId); } }
         else {
           // Yarim kalan is onceki testleri bozuk biraktiysa sonraki isler bundan sorumlu tutulmaz; son kabul yine gorur.
-          const kalan = await oncekileriKos(listeSonu);
+          const kalan = await bozaniGeriAl(isId, baslik, await oncekileriKos(listeSonu));
+          if (geriAlinan.has(isId)) bilinenHatalar = oncekiHatalar;
           gecenKomutlar = new Set([...gecenKomutlar].filter((k) => !kalan.includes(k)));
         }
       }
@@ -1370,7 +1398,8 @@ async function kilitliListeyiYurut(s: SurucuSecenekleri, kok: string): Promise<S
       }
       if (son.supheler.length > 0) not = `SUPHELI: ${son.supheler.join('; ')}. ${not}`;
       yaz(t('is_sonucu', { baslik, durum: son.durum.toUpperCase(), gecersiz: gecersiz ? t('gecersiz_ek') : '', not }));
-      if (son.durum !== 'gecti' && existsSync(join(defter.dizin, 'geri', `is-${isId}-son.json`))) {
+      saklamaSonu(kok, gitOnce);
+      if (son.durum !== 'gecti' && !geriAlinan.has(isId) && existsSync(join(defter.dizin, 'geri', `is-${isId}-son.json`))) {
         yaz(t('geri_al_hatirlatma', { baslik, id: isId }));
       }
       olay('is_bitti', { is_id: isId, kimlik, durum: son.durum, deneme, devir, gecersiz });

@@ -52,7 +52,7 @@ const BETIKLER = mkdtempSync(join(tmpdir(), 'mihenk-neden-ajan-'));
 const sahte = (ad: string, govde: string): AjanTanimi => {
   const yol = join(BETIKLER, `${ad}.mjs`);
   writeFileSync(yol, `import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
-const istem = process.argv[2] ?? ''; appendFileSync('.mihenk/istemler.txt', istem + '\\n=====\\n'); const de = (o) => console.log(JSON.stringify(o));
+const istem = process.argv[2] ?? ''; try { appendFileSync('.mihenk/istemler.txt', istem + '\\n=====\\n'); } catch { /* planlama ayri klasorde kosar */ } const de = (o) => console.log(JSON.stringify(o));
 const sayfa = (m) => writeFileSync('index.html', '<!doctype html><meta charset="utf-8"><body>\\n' + m + '\\n</body>');
 if (/mihenk DENETCI/.test(istem)) de({ eksikler: [] }); else if (/mihenk HAZIRLIK/.test(istem)) { writeFileSync('kusur.test.mjs', "import { spawnSync } from 'node:child_process'; process.exit(spawnSync(process.execPath, ['denetle.cjs', 'duzeldi']).status);"); de({ dogrulama_komutu: 'node kusur.test.mjs' }); } else { ${govde} }
 `);
@@ -87,11 +87,11 @@ test('KABUL onarimdan dogan is plandan sonra yapilir; kalan onarim bolunmez', { 
   // Eski surumden kalan zincir: Bir -> kusur-a -> (parcasi, yayilma-b).
   const bir = { ...is('Bir', 'Bir'), kimlik: 'plan-1' };
   ekIsYaz(kok, [ZINCIR('kusur-a', 'plan-1', 'OLMAZ'), ZINCIR('kusur-a/p1', 'kusur-a', 'Parca'), ZINCIR('yayilma-b', 'kusur-a', 'Yayilma')]);
-  const ajan = sahte('zincir', `if (/mihenk PLANLAMA/.test(istem)) { writeFileSync('bolundu.txt', istem); de({ isler: [] }); }
+  const ajan = sahte('zincir', `if (/mihenk PLANLAMA/.test(istem)) { writeFileSync(process.argv[1] + '.bolme', istem); de({ isler: [] }); }
 else sayfa('Bir Iki Parca Yayilma');`);
   const r = await listeyiYurut({ kok, liste: { ajan: 'zincir', isler: [bir, { ...is('Iki', 'Iki'), kimlik: 'plan-2' }] }, saklama: 'yok', denemeSiniri: 1, ajanlar: { zincir: ajan }, korunanDizinler: [], yaz: () => {} } as Parameters<typeof listeyiYurut>[0]);
   assert.deepEqual(r.isler.slice(0, 5).map((x) => [x.kimlik, x.durum]), [['plan-1', 'gecti'], ['kusur-a', 'kaldi'], ['plan-2', 'gecti'], ['kusur-a/p1', 'gecti'], ['yayilma-b', 'gecti']], JSON.stringify(r.isler));
-  assert.ok(!existsSync(join(kok, 'bolundu.txt')), 'kalan onarim bolunmez');
+  assert.ok(!existsSync(join(BETIKLER, 'zincir.mjs.bolme')), 'kalan onarim bolunmez');
   const ekler = ekIsleriOku(kok);
   assert.deepEqual(['plan-1', 'kusur-a', 'kusur-a/p1', 'yayilma-b', 'kabul-x'].map((k) => onarimDerinligi(k, ekler)), [0, 1, 2, 2, 0]);
 });
@@ -157,4 +157,25 @@ else sayfa('Bir Iki Uc Ortak-a Ortak-b');`);
   assert.deepEqual(r.isler.map((x) => [x.kimlik, x.durum, x.deneme]), [['plan-Bir', 'gecti', 1], ['plan-Iki', 'gecti', 1], ['plan-Uc', 'gecti', 1], [ekler[0]!.kimlik, 'gecti', 1], ['plan-Dort', 'gecti', 2], ['plan-Bes', 'gecti', 1]], satirlar.join('\n'));
   const bozdu = satirlar.find((x) => x.includes('önceki işlerin testlerini bozdu')) ?? '';
   assert.ok(bozdu.includes('test/b.test.cjs') && !bozdu.includes('test/a.test.cjs'), bozdu);
+});
+
+// Asama 110 kabul olcutu (s0152: kalan bir isin bozdugu kayit bolumu oyunda kaldi, uc gun sonra 10 test birden kaldi): (1) onceki isin
+// testini bozup kalan isin degisiklikleri kendiliginden geri alinir, bolme adimi bunu bilir; (2) hicbir seyi bozmadan kalan isin emegi durur.
+test('KABUL onceki testi bozup kalan is geri alinir; bozmadan kalan isin degisikligi durur', { timeout: 300_000 }, async () => {
+  const kok = proje({ 'denetle.cjs': "process.exit(require('fs').readFileSync('index.html', 'utf8').includes(process.argv[2]) ? 0 : 1);" });
+  ayarYaz(kok, { bekci_dongu: false, cikti_temizligi: false });
+  const ajan = sahte('bozan', `const eski = () => readFileSync('index.html', 'utf8').replace(/[\\s\\S]*<body>|<.body>/g, '').trim();
+if (/mihenk PLANLAMA/.test(istem)) { appendFileSync(process.argv[1] + '.bolme', istem + '\\n=====\\n'); de({ isler: [] }); }
+else if (/Yapilacak: Bir/.test(istem)) sayfa('Bir');
+else if (/Yapilacak: Iki/.test(istem)) { sayfa('Bozuk'); writeFileSync('artik.txt', 'x'); }
+else if (/Yapilacak: Uc/.test(istem)) sayfa(eski() + ' Yarim');
+else if (/Yapilacak: Dort/.test(istem)) sayfa(eski() + ' Dort');`);
+  const satirlar: string[] = [];
+  const r = await listeyiYurut({ kok, liste: { ajan: 'bozan', isler: [is('Bir', 'Bir'), is('Iki', 'Iki'), is('Uc', 'Uc'), is('Dort', 'Dort')] }, saklama: 'yok', denemeSiniri: 1, ajanlar: { bozan: ajan }, korunanDizinler: [], yaz: (x: string) => { satirlar.push(x); } } as Parameters<typeof listeyiYurut>[0]);
+  assert.deepEqual(r.isler.slice(0, 4).map((x) => x.durum), ['gecti', 'belirsiz', 'kaldi', 'gecti'], satirlar.join('\n'));
+  assert.match(readFileSync(join(kok, 'index.html'), 'utf8'), /Bir Yarim Dort/, satirlar.join('\n'));
+  assert.ok(!existsSync(join(kok, 'artik.txt')), 'isin ekledigi dosya da kalkar');
+  assert.equal(satirlar.filter((x) => /geri alındı; program işten önceki haline döndü/.test(x)).length, 1, satirlar.join('\n'));
+  const bolme = readFileSync(join(BETIKLER, 'bozan.mjs.bolme'), 'utf8').split('=====');
+  assert.deepEqual(bolme.slice(0, 2).map((x) => x.includes('degisiklikleri geri alindi')), [true, false]);
 });
