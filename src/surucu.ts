@@ -34,7 +34,7 @@ import { sinirliEkle } from './sinirli-gunluk.js';
 import { beklenenAcik, isKimligi } from './liste-kimlik.js';
 import { EKRAN_BETIGI, EKRAN_MODULU, EKRAN_ZAMAN_ASIMI_SN, ekranBulgulari, girisSayfasi, hataOzu, type EkranSonucu } from './ekran.js';
 import { butunMetni, ekranIsi, isleriAyikla, kapsamOku } from './fikir.js';
-import { denetciIstemi, EKRAN_TEST_KOPRUSU, eksikleriAyikla, ekIsleriOku, ekIsYaz, kabulIstemi, kabulParcalari, kalanKomutlar, onarimDerinligi, onarimMi, parcalamaIstemi, testCiktisi, yayilmaIstemi, type EkIs } from './denetci.js';
+import { denetciIstemi, EKRAN_TEST_KOPRUSU, eksikleriAyikla, ekIsleriOku, ekIsYaz, kabulIstemi, kabulParcalari, kalanKomutlar, onarimDerinligi, onarimMi, parcalamaIstemi, testCiktisi, testKomutlari, testleriTopla, yayilmaIstemi, type EkIs } from './denetci.js';
 import { planlamaKos } from './kapsam.js';
 import { yardimciOturum, yarimYardimciyiGeriAl } from './devam.js';
 import { fotograflariBirak, fotografTut } from './geri.js';
@@ -713,7 +713,11 @@ async function kilitliListeyiYurut(s: SurucuSecenekleri, kok: string): Promise<S
     /** Gecen testin hangi isi olctugu ve gecerken ne kadar surdugu (Asama 97). */
     const testinIsi = new Map<string, EskiIs>();
     const testSureleri = new Map<string, number>();
-    const gecenTest = (komut: string, isId: number, x: ListeIsi, suresi = true): void => {
+    const gecenTest = (toplu: string, isId: number, x: ListeIsi, suresi = true): void => {
+      const tekler = testKomutlari(toplu);
+      // Toplu onarimin testleri yine tek tek izlenir: biri kalirsa yalniz o bildirilir (Asama 109).
+      if (tekler.length > 1) { for (const k of tekler) gecenTest(k, isId, x, false); return; }
+      const komut = toplu;
       gecenKomutlar.add(komut);
       testinIsi.set(komut, { is_id: isId, soru: x.soru, beklenti: x.beklenti, yanlissa: x.yanlissa });
       const ms = suresi && !testSureleri.has(komut) ? defter.gecisSuresi(isId) : undefined;
@@ -783,6 +787,15 @@ async function kilitliListeyiYurut(s: SurucuSecenekleri, kok: string): Promise<S
       kimlik: `kusur-${createHash('sha1').update(hataOzu(ne)).digest('hex').slice(0, 10)}`, tur: 'hata_duzeltme', fikir, soru: kisalt(t('nd_is', { ne }), 3900).metin,
       beklenti: t('nd_is_beklenti'), yanlissa: t('nd_is_yanlissa', { ne: tekSatir(ne, 600) }), ...(komut ? { dogrulama_komutu: komut } : {}),
     });
+    /** Birlikte kalan eski testler tek onarim isi olur: cogu kez tek bozulmanin belirtileridir (Asama 109). Liste surerken onarimi acilmis test
+     *  yeniden acilmaz; son kabulde kalan her test yeniden denenir. */
+    const testKusurlari = (komutlar: readonly string[], fikir: string, sonda = false): EkIs[] => {
+      const acilmis = new Set((sonda ? [] : ekIsleriOku(kok)).filter((e) => e.kimlik.startsWith('kusur-') && e.dogrulama_komutu).flatMap((e) => testKomutlari(e.dogrulama_komutu!)));
+      return testleriTopla(komutlar.filter((k) => !acilmis.has(k))).map((komut) => {
+        const sayi = testKomutlari(komut).length;
+        return sayi > 1 ? { ...kusurIsi(t('nd_testler', { sayi, komut }), fikir, komut), zaman_asimi_sn: GERILEME_ZAMAN_ASIMI_SN } : kusurIsi(t('nd_test', { komut }), fikir, komut);
+      });
+    };
     /** Bulunup duzeltilen kusur baska yerde de var mi (etki analizi)? Varsa hemen ardindan yapilacak is olur. */
     const yayilmaBak = async (x: ListeIsi, ta: AjanTanimi, isId: number, kusurlar: readonly string[]): Promise<void> => {
       if (!kusurlar.length || Date.now() >= listeSonu || onarimDerinligi(isKimligi(x), ekIsleriOku(kok)) >= ONARIM_DERINLIGI) return;
@@ -832,8 +845,8 @@ async function kilitliListeyiYurut(s: SurucuSecenekleri, kok: string): Promise<S
         const onarim = await ekranOnarimi();
         if (onarim) { toplamIs += 1; yield onarim; yield* ertelenenler(); }
         // Aralikli kosuda kacan bozulma liste kapanmadan bulunur.
-        const bozuk: EkIs[] = (calisildi ? await oncekileriKos(listeSonu, { hepsi: true }) : []).map((k) => kusurIsi(t('nd_test', { komut: k }), fikirler[0]!, k));
-        if (bozuk.length) { ekIsYaz(kok, bozuk); for (const x of bozuk) { gecenKomutlar.delete(x.dogrulama_komutu!); toplamIs += 1; yield* dal(x); } yield* ertelenenler(); }
+        const bozuk: EkIs[] = testKusurlari(calisildi ? await oncekileriKos(listeSonu, { hepsi: true }) : [], fikirler[0]!, true);
+        if (bozuk.length) { ekIsYaz(kok, bozuk); for (const x of bozuk) { for (const k of testKomutlari(x.dogrulama_komutu!)) gecenKomutlar.delete(k); toplamIs += 1; yield* dal(x); } yield* ertelenenler(); }
         const ta = ajanBul();
         if (!parcalar.length || !ta || durdu) { if (onarim && tur === 1) return; break; }
         yaz(t('kb_basliyor', { sayi: parcalar.length }));
@@ -1198,8 +1211,7 @@ async function kilitliListeyiYurut(s: SurucuSecenekleri, kok: string): Promise<S
           };
           const once = isOncesi(kok, isId);
           /** Isten once de var olan kusur: is suclanmaz; kusur kendi isi olur ve hemen ardindan giderilir. */
-          const eskiKusur = (ne: string, sinif: 'onceden' | 'acik', komut?: string): void => {
-            const k = kusurIsi(ne, listeIsi.fikir!, komut);
+          const eskiKusur = (ne: string, sinif: 'onceden' | 'acik', k: EkIs = kusurIsi(ne, listeIsi.fikir!)): void => {
             const ekler = ekIsleriOku(kok);
             if (ekler.some((x) => x.kimlik === k.kimlik)) return;
             if (onarimDerinligi(kimlik, ekler) >= ONARIM_DERINLIGI) {
@@ -1237,9 +1249,14 @@ async function kilitliListeyiYurut(s: SurucuSecenekleri, kok: string): Promise<S
           if (bozulan.length) {
             const sinif = await testNedeni(kok, once, bozulan, (d, k) => kalanlar(d, k, sonZamanMs));
             olay('neden', { is_id: isId, siniflar: Object.fromEntries(sinif) });
+            const onceden = [...sinif].filter(([, n]) => n === 'onceden').map(([k]) => k);
+            for (const x of testKusurlari(onceden, listeIsi.fikir)) {
+              const sayi = testKomutlari(x.dogrulama_komutu!).length;
+              eskiKusur(t(sayi > 1 ? 'nd_testler' : 'nd_test', { sayi, komut: x.dogrulama_komutu! }), 'onceden', x);
+            }
+            for (const k of onceden) gecenKomutlar.delete(k);
             for (const [k, n] of sinif) {
-              if (n === 'onceden') { eskiKusur(t('nd_test', { komut: k }), n, k); gecenKomutlar.delete(k); }
-              else if (n === 'olcu') surucuNotu(isId, t('nd_olcu', { komut: k }));
+              if (n === 'olcu') surucuNotu(isId, t('nd_olcu', { komut: k }));
             }
             bozulan = bozulan.filter((k) => sinif.get(k) === 'yeni');
           }

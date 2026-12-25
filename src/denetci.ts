@@ -115,6 +115,18 @@ export function kabulParcalari(basliklar: readonly KapsamBasligi[]): KapsamBasli
 
 const DUGUM_TESTI = /^node --test((?: (?:"[^"]+"|[^\s"-][^\s"]*))+)$/;
 
+/** "node --test a b" komutunu dosya basina birer komuta ayirir; baska komut oldugu gibi kalir. */
+export function testKomutlari(komut: string): string[] {
+  const m = DUGUM_TESTI.exec(komut);
+  return m ? (m[1]!.match(/"[^"]+"|[^\s"]+/g) ?? []).map((d) => `node --test ${d}`) : [komut];
+}
+/** Birlikte kosabilen test komutlarini tek komutta toplar; otekiler ayri kalir (Asama 109). */
+export function testleriTopla(komutlar: readonly string[]): string[] {
+  const dugum = komutlar.filter((k) => DUGUM_TESTI.test(k));
+  const dosyalar = [...new Set(dugum.map((k) => DUGUM_TESTI.exec(k)![1]!.trim()))];
+  return [...(dosyalar.length ? [`node --test ${dosyalar.join(' ')}`] : []), ...komutlar.filter((k) => !DUGUM_TESTI.test(k))];
+}
+
 /** Ayni anda en cok bu kadar test kosar; tarayici acan testler makineyi bogup birbirini geciktirmesin. */
 const PARALEL_TEST = 8;
 /** Kalan test sonsuza dek beklemez: gectigi surenin bu kati (en az asagidaki sure) dolunca kesilir ve kaldi sayilir. */
@@ -150,7 +162,7 @@ export async function kalanKomutlar(kok: string, komutlar: readonly string[], iz
 
 // --- Surucunun kendi actigi isler (takilan isin parcalari, son kabul eksikleri): liste yeniden baslatilinca kaybolmaz.
 
-export interface EkIs { kimlik: string; tur: string; soru: string; beklenti: string; yanlissa: string; dogrulama_komutu?: string; fikir: string; ust?: string }
+export interface EkIs { kimlik: string; tur: string; soru: string; beklenti: string; yanlissa: string; dogrulama_komutu?: string; zaman_asimi_sn?: number; fikir: string; ust?: string }
 const EK_DOSYASI = '.mihenk/ek-isler.json';
 
 export function ekIsleriOku(kok: string): EkIs[] {

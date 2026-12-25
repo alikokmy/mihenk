@@ -2500,3 +2500,25 @@ başlamadı (`spawn ENAMETOOLONG`) ve mihenk bunu "eksik kalmadı" saydı. Kota,
 - **Ölçüm sürüyor:** aynı düzeltme dondurulmuş 0.15.2 kopyasına taşındı; `test/neden.test.ts` o kopyada da 6/6. Yeniden başlayınca 86 kapalı
   iş geçildi, sıradaki iş plandan geldi ("Transfer, kadro ve taktik değişikliklerini yapılır yapılmaz kaydet"); bekleyen onarımlar sona kaldı.
 - **Önceki tahmin yanlıştı:** kullanıcıya 9-12 gün denmişti; onarım işlerinin çoğalması hesaba katılmamıştı.
+
+## Aşama 109 sonucu: birlikte kalan testler tek onarımdır (2026-12-25)
+
+- **Bulgu (futbol ölçümü s0152, mihenk'in zararı):** 25 Aralık 02:45'te bir iş eski 10 testin kaldığını gördü; her biri için ayrı onarım açıldı
+  ve plan 04:46-10:33 arasında bekledi. 10 onarımın 6'sı geçti, 2'si kaldı, 2'si belirsiz. O gün 18 saatte plandan 5 iş ilerledi
+  (önceki iki gün 31 ve 22).
+- **Kök neden:** testlerin çoğu tek bir bozulmadan kalıyordu. 22 Aralık 09:52'de 116. sıradaki onarım (is 244) kayıt ve sezon testlerini birlikte
+  bozdu, üç denemede düzeltemedi, "belirsiz" kapandı ve değişikliği programda kaldı. Üç test (kayıt parçası, taban kaydı, sezon geçişi) programın
+  22-24 Aralık arasındaki 8 eski halinde koşuldu: hepsinde kaldı, ikisi hep aynı "kayıt bulunamadı" hatasıyla. 10 testten yalnız biri
+  (`hedef-ulke-takim-20-ulke-kabul`) ayrı görünüyor: eski hallerin birinde geçti, ikisinde kaldı.
+- **Neden üç gün sonra çıktı:** yarım kalan işten sonra kalan testler izlemeden düşer. Bilgisayar yeniden başlayınca, yarıda kesilmiş iş varsa,
+  geçmiş bütün testler yeniden izlemeye girer (Aşama 97); 10'u birden o zaman göründü.
+- **Değişiklik:** birlikte kalan testler tek işte toplanır (`node --test a b c`), iş metni ortak nedeni önce aramayı ister, doğrulama süresi 600 sn.
+  İş geçince testler yine tek tek izlenir. Yeni uçtan uca test, toplama kapatılınca kırmızı.
+- **Karşı görüş / sınır:** ortak nedeni olmayan testler de aynı işe girer; biri düzelmezse iş geçmez ve hepsi "yalnız not edildi" durumunda
+  kalabilir. Tek işin küçük modele fazla büyük gelip gelmediği ölçülmedi.
+- **Bu aşamada düzeltilmeyen iki kusur (bulundu, açık):** (1) kalan ya da belirsiz işin değişikliği programda duruyor; 116. sıradaki iş geri
+  alınsaydı bu testler onun yüzünden kalmazdı. (2) İş başlarken zaten değişik olan dosya commit'e alınmıyor; bir iş geride değişiklik bırakınca dosya
+  bir daha hiç kaydedilmiyor. Futbolun `index.html` dosyası 20 Aralık 15:11'den beri commit'e girmedi, satırda "yerelde saklandı" yazdığı halde.
+- **Ölçümün geçerliliği:** s0152'nin `var` kolu üç parça okunur: 143. sıraya kadar 0.15.2, sonra 108, bu düzeltmenin takıldığı sıradan sonra 109.
+- `npm test` 445/445 (yeni: `test/neden.test.ts` +2). Sürüm 0.16.11.
+

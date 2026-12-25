@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import type { AjanTanimi } from '../src/ajanlar.js';
 import { ayarYaz } from '../src/ayar.js';
-import { ekIsleriOku, ekIsYaz, kalanKomutlar, onarimDerinligi, type EkIs } from '../src/denetci.js';
+import { ekIsleriOku, ekIsYaz, kalanKomutlar, onarimDerinligi, testKomutlari, testleriTopla, type EkIs } from '../src/denetci.js';
 import { fotografCek } from '../src/geri.js';
 import { etkiAnalizi, etkiMetni, isOncesi, testNedeni, yalnizTestDegisti } from '../src/neden.js';
 import { listeyiYurut, type ListeIsi } from '../src/surucu.js';
@@ -122,4 +122,39 @@ test('KABUL yalniz test degistiren is taninir', () => {
   assert.equal(yalnizTestDegisti(kok, once), true);
   yaz(kok, { 'stil.css': 'c' });
   assert.equal(yalnizTestDegisti(kok, once), false);
+});
+
+// Asama 109 kabul olcutu (futbol olcumu s0152: tek bozulmadan kalan 10 test 10 ayri onarim acti, plan 6 saat bekledi): (1) ayni bakista
+// kaldigi gorulen eski testler tek onarim isi olur ve hepsi birlikte dogrulanir; (2) onarim gecince testler yine tek tek izlenir;
+// (3) onarimi acilmis test icin ikinci is acilmaz.
+test('KABUL test komutlari toplanir ve ayrilir; node --test olmayan ayri kalir', () => {
+  const k = ['node --test test/a.test.js', 'node dene.cjs', 'node --test "test/b c.test.js"', 'node --test test/a.test.js'];
+  assert.deepEqual(testleriTopla(k), ['node --test test/a.test.js "test/b c.test.js"', 'node dene.cjs']);
+  assert.deepEqual(testKomutlari('node --test test/a.test.js "test/b c.test.js"'), ['node --test test/a.test.js', 'node --test "test/b c.test.js"']);
+  assert.deepEqual(testKomutlari('node dene.cjs'), ['node dene.cjs']);
+  assert.deepEqual(testleriTopla([]), []);
+});
+
+test('KABUL birlikte kalan eski testler tek onarim isi olur; gecince tek tek izlenir', { timeout: 300_000 }, async () => {
+  const sina = (soz: string): string => `if (!require('fs').readFileSync('index.html', 'utf8').includes('${soz}')) process.exit(1);`;
+  const kok = proje({ 'denetle.cjs': "process.exit(require('fs').readFileSync('index.html', 'utf8').includes(process.argv[2]) ? 0 : 1);", 'test/a.test.cjs': sina('Bir'), 'test/b.test.cjs': sina('Iki') });
+  ayarYaz(kok, { bekci_dongu: false, cikti_temizligi: false });
+  // Bes: onarimi acilmis a yeniden kalir. Uc: iki eski testin birden is oncesi kodda da kaldigi hal. Dort: onarimdan sonra yalniz b'yi bozar.
+  const ajan = sahte('toplu', `const g = (soz) => writeFileSync('test/' + soz + '.test.cjs', "if (!require('fs').readFileSync('index.html', 'utf8').includes('Ortak-" + soz + "')) process.exit(1);");
+if (/Yapilacak: Bir/.test(istem)) sayfa('Bir');
+else if (/Yapilacak: Iki/.test(istem)) sayfa('Bir Iki');
+else if (/Yapilacak: Uc/.test(istem)) { sayfa('Bir Iki Uc'); g('a'); g('b'); }
+else if (/Yapilacak: Dort/.test(istem)) sayfa(istem.includes('gecen testlerini bozdu') ? 'Bir Iki Uc Ortak-a Ortak-b Dort' : 'Bir Iki Uc Ortak-a Dort');
+else if (/Yapilacak: Bes/.test(istem)) { sayfa('Bir Iki Uc Ortak-a Ortak-b Dort Bes'); writeFileSync('test/a.test.cjs', 'process.exit(1);'); }
+else sayfa('Bir Iki Uc Ortak-a Ortak-b');`);
+  const satirlar: string[] = [];
+  const plan = (soru: string, komut: string): ListeIsi => ({ ...is(soru, soru), kimlik: `plan-${soru}`, dogrulama_komutu: komut });
+  const r = await listeyiYurut({ kok, liste: { ajan: 'toplu', isler: [plan('Bir', 'node --test test/a.test.cjs'), plan('Iki', 'node --test test/b.test.cjs'), plan('Uc', 'node denetle.cjs Uc'), plan('Dort', 'node denetle.cjs Dort'), plan('Bes', 'node denetle.cjs Bes')] },
+    saklama: 'yok', ajanlar: { toplu: ajan }, korunanDizinler: [], yaz: (x: string) => { satirlar.push(x); } });
+  const ekler = ekIsleriOku(kok);
+  assert.deepEqual(ekler.map((x) => [x.ust, x.dogrulama_komutu]), [['plan-Uc', 'node --test test/a.test.cjs test/b.test.cjs']], satirlar.join('\n'));
+  assert.match(ekler[0]!.soru, /2 testi birlikte kalıyor/);
+  assert.deepEqual(r.isler.map((x) => [x.kimlik, x.durum, x.deneme]), [['plan-Bir', 'gecti', 1], ['plan-Iki', 'gecti', 1], ['plan-Uc', 'gecti', 1], [ekler[0]!.kimlik, 'gecti', 1], ['plan-Dort', 'gecti', 2], ['plan-Bes', 'gecti', 1]], satirlar.join('\n'));
+  const bozdu = satirlar.find((x) => x.includes('önceki işlerin testlerini bozdu')) ?? '';
+  assert.ok(bozdu.includes('test/b.test.cjs') && !bozdu.includes('test/a.test.cjs'), bozdu);
 });

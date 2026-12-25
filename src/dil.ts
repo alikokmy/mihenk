@@ -255,6 +255,7 @@ export const METINLER = {
   p_fk_suruyor: { tr: 'Plan kaldığı yerden sürüyor ({ajan}). Bekleyin; sayfayı kapatabilirsiniz.', en: 'Planning continues where it left off ({ajan}). Please wait; you can close the page.' },
   nd_olcu: { tr: 'Test bir kalıyor bir geçiyor; işin değil testin kusuru sayıldı: {komut}', en: 'The test fails once and passes once; counted as a fault of the test, not of the job: {komut}' },
   nd_test: { tr: 'Önceki bir işin testi kalıyor ({komut})', en: 'The test of an earlier job fails ({komut})' },
+  nd_testler: { tr: 'Önceki işlerin {sayi} testi birlikte kalıyor; büyük olasılıkla ortak bir nedeni var. Önce ortak nedeni bul ve programı düzelt ({komut})', en: '{sayi} tests of earlier jobs fail together, most likely for a shared reason. Find that reason first and fix the program ({komut})' },
   nd_is: { tr: 'Önceden var olan ve sonraki bir iş sırasında görünür olan kusuru kökünden gider; belirtisini gizleme, aynı parçayı kullanan bütün yerleri kontrol et. Kusur: {ne}', en: 'Fix at its root a fault that was already there and became visible during a later job; do not hide the symptom, check every place that uses the same part. Fault: {ne}' },
   nd_is_beklenti: { tr: 'Aynı yoldan gidilince kusur görülmez; aynı parçayı kullanan öteki yerler de çalışır.', en: 'Following the same steps the fault is gone; the other places using the same part work too.' },
   nd_is_yanlissa: { tr: 'Şu yine görülür: {ne}', en: 'This is seen again: {ne}' },
