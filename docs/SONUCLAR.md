@@ -2520,5 +2520,7 @@ başlamadı (`spawn ENAMETOOLONG`) ve mihenk bunu "eksik kalmadı" saydı. Kota,
   alınsaydı bu testler onun yüzünden kalmazdı. (2) İş başlarken zaten değişik olan dosya commit'e alınmıyor; bir iş geride değişiklik bırakınca dosya
   bir daha hiç kaydedilmiyor. Futbolun `index.html` dosyası 20 Aralık 15:11'den beri commit'e girmedi, satırda "yerelde saklandı" yazdığı halde.
 - **Ölçümün geçerliliği:** s0152'nin `var` kolu üç parça okunur: 143. sıraya kadar 0.15.2, sonra 108, bu düzeltmenin takıldığı sıradan sonra 109.
-- `npm test` 445/445 (yeni: `test/neden.test.ts` +2). Sürüm 0.16.11.
+- `npm test` 445/445 (yeni: `test/neden.test.ts` +2). Sürüm 0.16.11. Paketler açılış denemesinden geçti, bağlantılar boyutla doğrulandı
+  (45534126 ve 176776571 bayt), v0.16.10'un zip'leri silindi, izlek'e kuruldu (doktor 0 sorun, `mihenk_surumu` 0.16.11). Düzeltme dondurulmuş
+  ölçüm kopyasına da taşındı; `test/neden.test.ts` orada 8/8.
 

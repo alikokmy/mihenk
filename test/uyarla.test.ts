@@ -8,6 +8,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import type { AjanTanimi } from '../src/ajanlar.js';
+import { isFotografi, nesneOku } from '../src/geri.js';
 import { ayarYaz } from '../src/ayar.js';
 import { kalanKomutlar } from '../src/denetci.js';
 import { Defter, SURUCU_ISTEMCISI } from '../src/defter.js';
@@ -93,7 +94,8 @@ for (const [ad, hakem, neden] of RED) test(`KABUL uyarlama reddedilir (${ad}): t
   const { kok, r } = await kos(`red${ad}`, hakem);
   assert.equal(r.isler[1]!.durum, 'belirsiz', JSON.stringify(r.isler));
   assert.equal(readFileSync(join(kok, 'test/bir.test.mjs'), 'utf8'), TEST1);
-  assert.equal(readFileSync(join(kok, 'src/oyun.mjs'), 'utf8'), IKI);
+  // Isin kapandigi andaki kod: uyarlama oturumu koda dokunduysa geri donmus olmali.
+  assert.equal(nesneOku(kok, isFotografi(kok, r.isler[1]!.is_id, 'son')!.dosyalar['src/oyun.mjs']!)?.toString('utf8'), IKI);
   assert.match(readFileSync(join(kok, '.mihenk/is.txt'), 'utf8'), neden);
   assert.equal(existsSync(join(kok, '.mihenk/yardimci.json')), false);
 });
