@@ -2578,3 +2578,6 @@ başlamadı (`spawn ENAMETOOLONG`) ve mihenk bunu "eksik kalmadı" saydı. Kota,
   kaçabilir. Son kabul bütün testleri koşar; ekran gezintisi her işten sonra sürer. Tarayıcı dışındaki programda seçim yalnız "program değişti mi"dir.
 - **Bağımlılık:** acorn 8.19.2 (MIT, bağımlılığı yok).
 - **Denetim:** `test/secim.test.ts` 3 test; seçim kapatılınca ve her şeyi atlayınca sürücü testi kırmızı. `npm test` 452/452. Sürüm 0.16.14.
+- **Yayın:** paketler açılış denemesinden geçti (45697671 ve 176940422 bayt), v0.16.13'ün zip'leri silindi, izlek'e kuruldu (doktor 0 sorun).
+- **Ölçüme takıldı (26 Aralık, liste dururken):** s0152 203. sırada durdurulmuştu (16:35); devam edince 112 ile sürer. İlk tam koşuda izler yazılır,
+  kazanç ondan sonra başlar. `surucu.jsonl` `test_secimi` olayları (hepsi, ilgili, koşulan) süre kazancını ölçmek içindir.
