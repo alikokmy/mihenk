@@ -2592,3 +2592,7 @@ başlamadı (`spawn ENAMETOOLONG`) ve mihenk bunu "eksik kalmadı" saydı. Kota,
 - **Ölçüme takıldı (27 Aralık 01:00, liste durdurulmadan):** kopyadaki dosya değiştirildi, bir sonraki başlatmada geçerli olur. s0152'nin saklama
   kaydına ana dosya ve `ortak-parca.json` elle yazıldı; ikisinin iş başındaki hali son kapanan işin fotoğrafıyla aynıydı. Oyuna dokunulmadı.
 - **Denetim:** `test/surucu.test.ts` yeni kabul testi düzeltmeden önce kırmızı, sonra yeşil. `npm test` 453/453. Sürüm 0.16.15.
+- **Yayın:** paketler açılış denemesinden geçti (45697890 ve 176940641 bayt), v0.16.14'ün zip'leri silindi, izlek'e kuruldu (doktor 0 sorun). İlk tam
+  koşuda `kesif.test.ts`'in bir testi ölçüm yükü altında 180 sn sınırını aştı; tek başına 37 sn, ikinci tam koşu 453/453.
+- **s0152'de görüldü (01:25):** sıradaki geçen iş (616) `index.html`'i 13,5 saat sonra yeniden commit'e aldı; dışarıda kalan oyun dosyası yok. Bu, elle onarılan
+  kaydın sonucu; kesinti ardından başka iş çalışması ölçümde henüz yinelenmedi, onu kabul testi gösteriyor.
