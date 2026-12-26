@@ -2560,3 +2560,6 @@ başlamadı (`spawn ENAMETOOLONG`) ve mihenk bunu "eksik kalmadı" saydı. Kota,
   kırmızı. `npm test` 449/449. Sürüm 0.16.13.
 - **Test kusuru:** `test/devam.test.ts` takım başlarken 30 sn beklemeyi aşıp kalıyor, arkada kalan sahte ajan koşuyu bitirtmiyordu (25 ve
   26 Aralık). Bekleme 90 sn oldu, süreçler kapatılıyor; beklenti aynı.
+- **Yayın:** paketler açılış denemesinden geçti (45538334 ve 176780779 bayt), v0.16.12'nin zip'leri silindi, izlek'e kuruldu (doktor 0 sorun).
+- **Ölçüme takıldı (26 Aralık 13:06):** s0152 231. sırada, iş 581 yarıdayken durduruldu; iş aynı yerden sürecek. Sığmayan onarım elle üçe
+  bölündü (12, 10 ve 9 test) ve planın önünde başladı. 109'un ölçümdeki etkisi buradan sayılır: önceki 16 saatte büyük grup çalışmadı.
