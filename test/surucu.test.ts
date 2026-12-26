@@ -242,6 +242,24 @@ test('KABUL commit: mihenk isinin biraktigi dosya sonraki gecen isle girer; kull
   assert.match(s4.not, /oyun\.html/);
 });
 
+// Asama 113 kabul olcutu (s0152: liste is 581'in ortasinda kesildi, acilista once baska is calisti; 581'in degistirdigi ana dosya kullanicinin sanildi):
+// yarida kesilen isin degistirdigi dosya, araya baska is girse de sonraki gecen isle commit'e girer; kullanicinin dosyasi yine girmez.
+test('KABUL commit: yarida kesilen isin ardindan baska is calisirsa kesilen isin dosyasi yine commit\'e girer', () => {
+  const kok = proje(true);
+  const yaz = (ad: string, m: string): void => writeFileSync(join(kok, ad), m);
+  const git = (...a: string[]): string => spawnSync('git', a, { cwd: kok, encoding: 'utf8' }).stdout.trim();
+  for (const ad of ['oyun.html', 'ek.txt', 'notum.txt']) yaz(ad, '1');
+  git('add', '.'); git('commit', '-q', '-m', 'ilk');
+  yaz('notum.txt', 'kullanici');
+  // Iki is art arda yarida kesilir; ikisi de kapanmaz. Kesilen is kullanicinin dosyasina da dokunmustur.
+  saklamaBasi(kok, 'k1', false); yaz('oyun.html', '2'); yaz('notum.txt', 'kullanici ve is');
+  saklamaBasi(kok, 'k2', false); yaz('ek.txt', '2');
+  const uc = saklamaBasi(kok, 'k3', false); yaz('yeni.txt', '1');
+  const s = sakla(kok, 'yerel', 'is 3', uc, null); saklamaSonu(kok, uc);
+  assert.deepEqual([s.commit, git('diff-tree', '--no-commit-id', '--name-only', '-r', 'HEAD').split('\n').sort()], [true, ['ek.txt', 'oyun.html', 'yeni.txt']], s.not);
+  assert.equal(git('status', '--porcelain', '--', 'notum.txt'), 'M notum.txt');
+});
+
 test('KABUL commit: saklama kaydi olmayan eski listede dosyanin sahibi fotograftan bulunur; istenmezse kullanicinin sayilir', () => {
   for (const [eski, girer] of [[true, true], [false, false]] as const) {
     const kok = proje(true);

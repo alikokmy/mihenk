@@ -76,22 +76,28 @@ function fotograftanBirakilan(kok: string, d: GitDurumu): Record<string, string>
   return s;
 }
 
+const surenDurum = (s: NonNullable<SaklamaKaydi['suren']>): GitDurumu => ({ head: s.head, dal: s.dal, yollar: new Map(s.yollar), ozetler: new Map(s.ozetler) });
+
 /** Isin basindaki git durumu. eskiListe: kayit yoksa onceki islerin biraktiklari fotograflardan bulunur (yalniz mihenk'in kurdugu programda). */
 export function saklamaBasi(kok: string, kimlik: string, eskiListe: boolean): GitDurumu | null {
   const k = kayitOku(kok);
   const d = gitDurumu(kok);
-  if (d && k?.suren?.kimlik === kimlik && k.suren.head === d.head && k.suren.dal === d.dal) return { head: d.head, dal: d.dal, yollar: new Map(k.suren.yollar), ozetler: new Map(k.suren.ozetler) };
-  if (d) kayitYaz(kok, { birakilan: k?.birakilan ?? (eskiListe ? fotograftanBirakilan(kok, d) : {}), suren: { kimlik, head: d.head, dal: d.dal, yollar: [...d.yollar], ozetler: [...d.ozetler] } });
+  if (d && k?.suren?.kimlik === kimlik && k.suren.head === d.head && k.suren.dal === d.dal) return surenDurum(k.suren);
+  // Baska is yarida kesilip kapanmadiysa degistirdikleri mihenk'indir; yazilmazsa bu isin basinda kullanicinin sanilir (Asama 113).
+  const kesilen = d && k?.suren && k.suren.head === d.head && k.suren.dal === d.dal ? surenDurum(k.suren) : null;
+  if (d) kayitYaz(kok, { birakilan: k && kesilen ? birakilanlar(d, kesilen, k.birakilan) : k?.birakilan ?? (eskiListe ? fotograftanBirakilan(kok, d) : {}), suren: { kimlik, head: d.head, dal: d.dal, yollar: [...d.yollar], ozetler: [...d.ozetler] } });
   return d;
 }
 const mihenkinMi = (g: string, once: GitDurumu, birakilan: Record<string, string>): boolean => !once.yollar.has(g) || (once.ozetler.has(g) && birakilan[g] === once.ozetler.get(g));
+
+const birakilanlar = (sonra: GitDurumu, once: GitDurumu, eski: Record<string, string>): Record<string, string> => Object.fromEntries([...sonra.ozetler].filter(([g]) => mihenkinMi(g, once, eski)));
 
 /** Is kapaninca (gecse de kalsa da): commit'e girmeden kalan dosyalardan mihenk'in biraktiklari yazilir. */
 export function saklamaSonu(kok: string, once: GitDurumu | null): void {
   const sonra = once && gitDurumu(kok);
   if (!once || !sonra) return;
   const eski = kayitOku(kok)?.birakilan ?? {};
-  kayitYaz(kok, { birakilan: Object.fromEntries([...sonra.ozetler].filter(([g]) => mihenkinMi(g, once, eski))) });
+  kayitYaz(kok, { birakilan: birakilanlar(sonra, once, eski) });
 }
 
 interface GonderimHedefi {

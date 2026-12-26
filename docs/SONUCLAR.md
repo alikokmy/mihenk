@@ -2581,3 +2581,14 @@ başlamadı (`spawn ENAMETOOLONG`) ve mihenk bunu "eksik kalmadı" saydı. Kota,
 - **Yayın:** paketler açılış denemesinden geçti (45697671 ve 176940422 bayt), v0.16.13'ün zip'leri silindi, izlek'e kuruldu (doktor 0 sorun).
 - **Ölçüme takıldı (26 Aralık, liste dururken):** s0152 203. sırada durdurulmuştu (16:35); devam edince 112 ile sürer. İlk tam koşuda izler yazılır,
   kazanç ondan sonra başlar. `surucu.jsonl` `test_secimi` olayları (hepsi, ilgili, koşulan) süre kazancını ölçmek içindir.
+
+## Aşama 113 sonucu: yarıda kesilen işin dosyası sahipsiz kalmaz (2026-12-27)
+
+- **Neden:** 110'un düzeltmesi 26 Aralık 11:53'e kadar çalıştı, sonra oyunun ana dosyası yine commit'e girmedi. Liste iş 581'in ortasında
+  durduruldu; açılışta önce iş 583 çalıştı. Kayıt yalnız son süren işi tuttuğu için 581'in değişikliği kullanıcının sanıldı ve öyle kaldı.
+- **Değişiklik:** `saklamaBasi`, kapanmamış başka bir iş bulursa onun değiştirdiklerini önce mihenk'in dosyaları arasına yazar.
+- **Karşı görüş / sınır:** liste dururken kullanıcının değiştirdiği dosya da kesilen işin sayılır; aynı işin sürmesinde bu zaten böyleydi.
+  Arada kullanıcı commit atarsa (HEAD değişirse) eski davranış kalır. Önceden sahipsiz kalmış dosya kendiliğinden düzelmez.
+- **Ölçüme takıldı (27 Aralık 01:00, liste durdurulmadan):** kopyadaki dosya değiştirildi, bir sonraki başlatmada geçerli olur. s0152'nin saklama
+  kaydına ana dosya ve `ortak-parca.json` elle yazıldı; ikisinin iş başındaki hali son kapanan işin fotoğrafıyla aynıydı. Oyuna dokunulmadı.
+- **Denetim:** `test/surucu.test.ts` yeni kabul testi düzeltmeden önce kırmızı, sonra yeşil. `npm test` 453/453. Sürüm 0.16.15.
