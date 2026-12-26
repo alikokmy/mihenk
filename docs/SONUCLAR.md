@@ -2547,3 +2547,16 @@ başlamadı (`spawn ENAMETOOLONG`) ve mihenk bunu "eksik kalmadı" saydı. Kota,
   `index.html` ve testlerin (46 dosya) sahibi elle mihenk yazıldı: yarıda kesilen işte dosyanın hali fotoğrafla tutmaz, eski listeyi tanıma
   bu durumda çalışmaz (sınır). `var` kolunun üçüncü parçası buradan başlar; 109 ile 110'un etkisi ayrı okunamaz.
 
+## Aşama 111 sonucu: büyük toplu onarım kayıt sınırına sığar (2026-12-26)
+
+- **Bulgu (Aşama 109'un hatası):** s0152'de 25 Aralık 21:06'da 31 eski test için tek onarım işi açıldı; komutu 1367 karakter oldu, kaydın sınırı
+  500. İş "KAYIT ACILAMADI" deyip hiç başlamadı, testler de "onarımı açılmış" sayıldığı için liste boyunca bir daha ele alınmadı. 109'un testi
+  yalnız 2 testlik grubu deniyordu. 0.16.11 ve 0.16.12'de var.
+- **Değişiklik:** `testleriTopla` komutları sınıra (`SINIRLAR.komut`) sığan en az sayıda parçaya toplar. Sırası gelen onarımın testleri önceki
+  onarımla düzelmişse iş başlatılmaz, satıra not düşer.
+- **Karşı görüş / sınır:** aynı neden ilk onarımda giderilmezse sonraki parçalar onu yeniden arar. Sınırı büyütmek de olurdu; o sınır bütün
+  işleri bağladığı için dokunulmadı. Eski sürümün açtığı sığmayan iş kendiliğinden bölünmez (ölçümde elle bölünecek).
+- **Denetim:** `test/neden.test.ts` +1 (31 test sınıra sığar; ortak neden giderilince ikinci onarım başlatılmaz); iki yarı ayrı ayrı kapatılınca
+  kırmızı. `npm test` 449/449. Sürüm 0.16.13.
+- **Test kusuru:** `test/devam.test.ts` takım başlarken 30 sn beklemeyi aşıp kalıyor, arkada kalan sahte ajan koşuyu bitirtmiyordu (25 ve
+  26 Aralık). Bekleme 90 sn oldu, süreçler kapatılıyor; beklenti aynı.

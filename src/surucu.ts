@@ -833,9 +833,19 @@ async function kilitliListeyiYurut(s: SurucuSecenekleri, kok: string): Promise<S
       ekIsYaz(kok, [{ ...kusurIsi(liste, x.fikir!, d.komut), kimlik: `yayilma-${createHash('sha1').update(liste).digest('hex').slice(0, 10)}`, ust: isKimligi(x) }]);
       yaz(t('satir_not', { baslik: '', not: t('yy_bulundu', { liste: tekSatir(liste, 300) }) + (onarimMi(isKimligi(x)) ? ` ${t('on_sona')}` : '') }));
     };
+    /** Eski testleri onaran is, sirasi gelene dek onceki onarimla duzelmisse baslatilmaz (Asama 111: buyuk grup birkac ise bolunur, nedeni ortaktir). */
+    const zatenDuzeldi = async (x: ListeIsi): Promise<boolean> => {
+      if (durdu || !x.dogrulama_komutu || !/^kusur-[0-9a-f]+$/.test(isKimligi(x)) || defter.etiketleBul(isKimligi(x))) return false;
+      const testler = testKomutlari(x.dogrulama_komutu);
+      if ((await kalanlar(kok, testler, listeSonu)).length) return false;
+      for (const k of testler) gecenKomutlar.add(k);
+      yaz(t('satir_not', { baslik: '', not: t('nd_duzelmis', { sayi: testler.length }) }));
+      return true;
+    };
     const verilen = new Set<string>();
     const dal = async function* (x: ListeIsi): AsyncGenerator<ListeIsi> {
       verilen.add(isKimligi(x));
+      if (await zatenDuzeldi(x)) return;
       yield x;
       await parcala(x);
       // Onarimdan dogan is plandaki isin onune gecmez; liste sonunda yapilir (Asama 108: zincir 10 kat inip plani 14 saat durdurmustu).

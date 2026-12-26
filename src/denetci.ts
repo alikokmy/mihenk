@@ -7,6 +7,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
+import { SINIRLAR } from './defter.js';
 import { gectiMi, komutuCalistir, komutuCoz } from './dogrulama.js';
 import { kapsamMetni, nesneler, type KapsamBasligi } from './kapsam.js';
 import { projeYolu } from './proje-yolu.js';
@@ -120,11 +121,17 @@ export function testKomutlari(komut: string): string[] {
   const m = DUGUM_TESTI.exec(komut);
   return m ? (m[1]!.match(/"[^"]+"|[^\s"]+/g) ?? []).map((d) => `node --test ${d}`) : [komut];
 }
-/** Birlikte kosabilen test komutlarini tek komutta toplar; otekiler ayri kalir (Asama 109). */
+/** Birlikte kosabilen test komutlarini is kaydina sigan en az sayida komutta toplar; otekiler ayri kalir (Asama 109, 111). */
 export function testleriTopla(komutlar: readonly string[]): string[] {
   const dugum = komutlar.filter((k) => DUGUM_TESTI.test(k));
   const dosyalar = [...new Set(dugum.map((k) => DUGUM_TESTI.exec(k)![1]!.trim()))];
-  return [...(dosyalar.length ? [`node --test ${dosyalar.join(' ')}`] : []), ...komutlar.filter((k) => !DUGUM_TESTI.test(k))];
+  const toplu: string[] = [];
+  for (const d of dosyalar) {
+    const son = toplu.at(-1);
+    if (son && son.length + 1 + d.length <= SINIRLAR.komut) toplu[toplu.length - 1] = `${son} ${d}`;
+    else toplu.push(`node --test ${d}`);
+  }
+  return [...toplu, ...komutlar.filter((k) => !DUGUM_TESTI.test(k))];
 }
 
 /** Ayni anda en cok bu kadar test kosar; tarayici acan testler makineyi bogup birbirini geciktirmesin. */

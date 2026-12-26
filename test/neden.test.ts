@@ -159,6 +159,32 @@ else sayfa('Bir Iki Uc Ortak-a Ortak-b');`);
   assert.ok(bozdu.includes('test/b.test.cjs') && !bozdu.includes('test/a.test.cjs'), bozdu);
 });
 
+// Asama 111 kabul olcutu (s0152: 31 testlik onarimin komutu 1367 karakter oldu, kayit siniri 500; is hic baslamadi): (1) toplanan her komut is
+// kaydina sigar ve hicbir test disarida kalmaz; (2) buyuk grubun ilk onarimi ortak nedeni giderince kalan onarimlar baslatilmaz.
+test('KABUL buyuk grup kayit sinirina sigan onarimlara bolunur; ilki ortak nedeni giderince kalani baslatilmaz', { timeout: 300_000 }, async () => {
+  const adlar = Array.from({ length: 31 }, (_, i) => `test/uzun-adli-bir-kabul-testi-${i + 10}.test.cjs`);
+  const komutlar = adlar.map((a) => `node --test ${a}`);
+  const toplu = testleriTopla(komutlar);
+  assert.ok(toplu.length > 1 && toplu.length <= 4 && toplu.every((k) => k.length <= 500), toplu.map((k) => k.length).join());
+  assert.deepEqual(toplu.flatMap(testKomutlari), komutlar);
+
+  const az = Array.from({ length: 5 }, (_, i) => `test/${'uzun-'.repeat(20)}${i}.test.cjs`);
+  const kok = proje({ 'denetle.cjs': "process.exit(require('fs').readFileSync('index.html', 'utf8').includes(process.argv[2]) ? 0 : 1);", ...Object.fromEntries(az.map((a) => [a, ''])) });
+  ayarYaz(kok, { bekci_dongu: false, cikti_temizligi: false });
+  const ajan = sahte('buyuk', `if (/Yapilacak: Bir/.test(istem)) sayfa('Bir');
+else if (/Yapilacak: Iki/.test(istem)) { sayfa('Bir Iki'); for (const a of ${JSON.stringify(az)}) writeFileSync(a, "if (!require('fs').readFileSync('index.html', 'utf8').includes('Ortak')) process.exit(1);"); }
+else sayfa('Bir Iki Ortak');`);
+  const satirlar: string[] = [];
+  const plan = (soru: string, komut: string): ListeIsi => ({ ...is(soru, soru), kimlik: `plan-${soru}`, dogrulama_komutu: komut });
+  const r = await listeyiYurut({ kok, liste: { ajan: 'buyuk', isler: [...az.map((a, i) => plan(`Bir${i}`, `node --test ${a}`)), plan('Iki', 'node denetle.cjs Iki')] },
+    saklama: 'yok', ajanlar: { buyuk: ajan }, korunanDizinler: [], yaz: (x: string) => { satirlar.push(x); } });
+  const ekler = ekIsleriOku(kok);
+  assert.equal(ekler.length, 2, satirlar.join('\n'));
+  assert.deepEqual(ekler.flatMap((x) => testKomutlari(x.dogrulama_komutu!)).sort(), az.map((a) => `node --test ${a}`).sort());
+  assert.deepEqual(r.isler.slice(az.length).map((x) => [x.kimlik, x.durum]), [['plan-Iki', 'gecti'], [ekler[0]!.kimlik, 'gecti']], satirlar.join('\n'));
+  assert.ok(satirlar.some((x) => /Onarım işi başlatılmadı/.test(x)), satirlar.join('\n'));
+});
+
 // Asama 110 kabul olcutu (s0152: kalan bir isin bozdugu kayit bolumu oyunda kaldi, uc gun sonra 10 test birden kaldi): (1) onceki isin
 // testini bozup kalan isin degisiklikleri kendiliginden geri alinir, bolme adimi bunu bilir; (2) hicbir seyi bozmadan kalan isin emegi durur.
 test('KABUL onceki testi bozup kalan is geri alinir; bozmadan kalan isin degisikligi durur', { timeout: 300_000 }, async () => {
