@@ -16,6 +16,7 @@ import { Defter, SURUCU_ISTEMCISI, type Durum, type IsGorunumu, type Zorluk } fr
 import { agaciOldur, gectiMi, komutuCalistir, komutuCoz } from './dogrulama.js';
 import { Ret } from './hata.js';
 import { depoDurumu, gonderimHedefi, sakla, saklamaBasi, saklamaSonu, SAKLAMA_KIPLERI, type SaklamaKipi } from './saklama.js';
+import { etkilenenler } from './secim.js';
 import { ayarlariOku } from './ayar.js';
 import { t } from './dil.js';
 import { bildir } from './bildirim.js';
@@ -34,7 +35,7 @@ import { sinirliEkle } from './sinirli-gunluk.js';
 import { beklenenAcik, isKimligi } from './liste-kimlik.js';
 import { EKRAN_BETIGI, EKRAN_MODULU, EKRAN_ZAMAN_ASIMI_SN, ekranBulgulari, girisSayfasi, hataOzu, type EkranSonucu } from './ekran.js';
 import { butunMetni, ekranIsi, isleriAyikla, kapsamOku } from './fikir.js';
-import { denetciIstemi, EKRAN_TEST_KOPRUSU, eksikleriAyikla, ekIsleriOku, ekIsYaz, kabulIstemi, kabulParcalari, kalanKomutlar, onarimDerinligi, onarimMi, parcalamaIstemi, testCiktisi, testKomutlari, testleriTopla, yayilmaIstemi, type EkIs } from './denetci.js';
+import { denetciIstemi, EKRAN_TEST_KOPRUSU, eksikleriAyikla, ekIsleriOku, ekIsYaz, kabulIstemi, kabulParcalari, kalanKomutlar, onarimDerinligi, onarimMi, parcalamaIstemi, PARALEL_TEST, testCiktisi, testKomutlari, testleriTopla, yayilmaIstemi, type EkIs } from './denetci.js';
 import { planlamaKos } from './kapsam.js';
 import { yardimciOturum, yarimYardimciyiGeriAl } from './devam.js';
 import { fotograflariBirak, fotografTut, geriAl } from './geri.js';
@@ -724,7 +725,7 @@ async function kilitliListeyiYurut(s: SurucuSecenekleri, kok: string): Promise<S
       if (ms !== undefined) testSureleri.set(komut, ms);
     };
     const kalanlar = (d: string, k: readonly string[], son: number, zamanAsimiSn = GERILEME_ZAMAN_ASIMI_SN): Promise<string[]> => kalanKomutlar(d, k, izinli, { zamanAsimiSn, sonZamanMs: son, sureler: testSureleri });
-    const tamKosu = { ms: 0, an: 0 };
+    let sonTamKosu = 0;
     /** Son bakista kalanlar: duzeldigi gorulene dek her kosuda yeniden denenir. */
     const kalmisti = new Set<string>();
     const oncekileriKos = async (son: number, o: { haric?: string; hepsi?: boolean } = {}): Promise<string[]> => {
@@ -732,12 +733,20 @@ async function kilitliListeyiYurut(s: SurucuSecenekleri, kok: string): Promise<S
       if (!k.length || ayarlariOku(kok).gerileme === 'kapali' || Date.now() >= son) return [];
       // Uzun listede testler isin kendisinden uzun surmesin: tam kosu aralikli yapilir. Arada kacan bozulma sonraki tam kosuda cikar;
       // o an ki is suclanmaz (neden adimi "onceden" der) ve ayri is acilir.
-      const tam = o.hepsi || tamKosu.ms < ONCEKI_TEST_UCUZ_MS || Date.now() - tamKosu.an >= tamKosu.ms * ONCEKI_TEST_ARALIK;
-      if (!tam) k = k.filter((x, i) => i >= k.length - ONCEKI_TEST_SON || kalmisti.has(x));
-      const t0 = Date.now();
+      const hepsi = k.length;
+      const sonuncular = new Set(k.slice(-ONCEKI_TEST_SON));
+      // Son gectiginden beri ugradigi hicbir islev degismeyen test kosmaz (Asama 112); liste sonundaki son kabul yine hepsini kosar.
+      if (!o.hepsi) k = etkilenenler(kok, k);
+      const ilgili = k.length;
+      const tahmin = k.reduce((t0, x) => t0 + (testSureleri.get(x) ?? 0), 0) / PARALEL_TEST;
+      const tam = o.hepsi || tahmin < ONCEKI_TEST_UCUZ_MS || Date.now() - sonTamKosu >= tahmin * ONCEKI_TEST_ARALIK;
+      // Ertelenen test etkilenmis kalir: izi yenilenmedigi icin sonraki tam kosuda secilir.
+      if (!tam) k = k.filter((x) => sonuncular.has(x) || kalmisti.has(x));
+      olay('test_secimi', { hepsi, ilgili, kosulan: k.length });
+      if (hepsi > k.length) yaz(t('test_secimi', { hepsi, ilgili, kosulan: k.length }));
+      if (!k.length) return [];
       const kalan = await kalanlar(kok, k, son);
-      // Kalan varsa arama da surer; aralik yalniz temiz kosunun suresinden hesaplanir.
-      if (tam) { tamKosu.an = Date.now(); if (!kalan.length) tamKosu.ms = tamKosu.an - t0; }
+      if (tam) sonTamKosu = Date.now();
       for (const x of k) { if (kalan.includes(x)) kalmisti.add(x); else kalmisti.delete(x); }
       return kalan;
     };

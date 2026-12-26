@@ -10,6 +10,7 @@ import { dirname } from 'node:path';
 import { SINIRLAR } from './defter.js';
 import { gectiMi, komutuCalistir, komutuCoz } from './dogrulama.js';
 import { kapsamMetni, nesneler, type KapsamBasligi } from './kapsam.js';
+import { IZ_ORTAMI, izAc, izKapat } from './secim.js';
 import { projeYolu } from './proje-yolu.js';
 
 /** Son kabulde tek denetci oturumuna verilen kapsam parcasinin en cok uzunlugu (karakter); kalan sonraki oturuma gider. */
@@ -135,7 +136,7 @@ export function testleriTopla(komutlar: readonly string[]): string[] {
 }
 
 /** Ayni anda en cok bu kadar test kosar; tarayici acan testler makineyi bogup birbirini geciktirmesin. */
-const PARALEL_TEST = 8;
+export const PARALEL_TEST = 8;
 /** Kalan test sonsuza dek beklemez: gectigi surenin bu kati (en az asagidaki sure) dolunca kesilir ve kaldi sayilir. */
 const TEST_SURE_KATI = 4;
 const TEST_SURE_TABANI_MS = 60_000;
@@ -154,7 +155,9 @@ export async function kalanKomutlar(kok: string, komutlar: readonly string[], iz
     const onceki = o.sureler?.get(k);
     const sinir = Math.min(o.zamanAsimiSn * 1000, onceki === undefined ? Infinity : Math.max(TEST_SURE_TABANI_MS, onceki * TEST_SURE_KATI));
     try {
-      const s = await komutuCalistir(komutuCoz(k, izinli), { cwd: kok, zamanAsimiMs: sinir, sonZamanMs: o.sonZamanMs, ciktiDosyasi: testCiktisi(kok, k) });
+      const iz = izAc(kok, k);
+      const s = await komutuCalistir(komutuCoz(k, izinli), { cwd: kok, zamanAsimiMs: sinir, sonZamanMs: o.sonZamanMs, ciktiDosyasi: testCiktisi(kok, k), ortam: { [IZ_ORTAMI]: iz } });
+      izKapat(kok, k, iz, gectiMi(s));
       if (gectiMi(s)) o.sureler?.set(k, s.sure_ms);
       else kalan.add(k);
     } catch {

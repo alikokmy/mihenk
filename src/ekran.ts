@@ -5,10 +5,13 @@
 // Programin istenen seye benzeyip benzemedigine bakmaz; onu bilemez.
 // Yalniz giris sayfasi cift tikla acilan projelerde calisir; sunucu isteyen projede (package.json "dev" / "start") ve tarayici yoksa
 // denetim atlanir ve nedeni yazilir: denetlenememek isi kaldirmaz.
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import type { Browser, Page } from 'playwright-core';
+import { dosyaParcalari, type Parcalar } from './parca.js';
+import { araliktanAdlar, IZ_ORTAMI, type HamIz } from './secim.js';
 
 /** Her isten sonraki kisa gezinti ve liste sonundaki uzun gezinti: en cok tiklama ve sure (ms). */
 export const KISA_GEZINTI = { tik: 25, sure: 30000 };
@@ -313,6 +316,47 @@ export interface AcikProgram {
   kapat(): Promise<void>;
 }
 
+/** Testin programin hangi islevlerini calistirdigi (Asama 112): surucu istediyse kaydedilir. Kaydedilemeyen acilis "tamam: false" kalir. */
+async function izBaslat(kok: string, sayfa: Page): Promise<() => Promise<void>> {
+  const dizin = process.env[IZ_ORTAMI];
+  if (!dizin || !existsSync(dizin)) return async () => {};
+  const dosya = join(dizin, `${process.pid}-${randomUUID()}.json`);
+  const ham: HamIz = { tamam: false, islevler: {}, duz: [] };
+  writeFileSync(dosya, JSON.stringify(ham));
+  const taban = `${pathToFileURL(kok).href}/`.toLowerCase();
+  const yerel = (u: string): string | null => (u.toLowerCase().startsWith(taban) ? decodeURIComponent(u.slice(taban.length).split(/[?#]/)[0]!) : null);
+  let eksik = false;
+  // Baska sayfa, cerceve, arka is parcacigi ya da proje disindaki dosya: orada calisan kod kayda girmez, bu test secime alinmaz.
+  sayfa.context().on('page', () => { eksik = true; });
+  sayfa.on('frameattached', () => { eksik = true; });
+  sayfa.on('worker', () => { eksik = true; });
+  sayfa.on('request', (r) => {
+    if (!r.url().startsWith('file:')) return;
+    const y = yerel(r.url());
+    if (y === null) eksik = true;
+    else if (!/\.(html?|[cm]?js)$/i.test(y) && !ham.duz.includes(y)) ham.duz.push(y);
+  });
+  await sayfa.coverage.startJSCoverage({ resetOnNavigation: false });
+  return async () => {
+    try {
+      const parcalar = new Map<string, Parcalar | null>();
+      for (const g of await sayfa.coverage.stopJSCoverage()) {
+        if (!g.url.startsWith('file:')) continue;
+        const y = yerel(g.url);
+        if (y === null) { eksik = true; continue; }
+        if (!parcalar.has(y)) parcalar.set(y, dosyaParcalari(y, readFileSync(join(kok, y), 'utf8')));
+        const p = parcalar.get(y);
+        const no = p?.betikler.indexOf(g.source ?? '') ?? -1;
+        if (!p || no < 0) { eksik = true; continue; }
+        const adlar = araliktanAdlar(p, g.functions.flatMap((f) => (f.ranges[0] && f.ranges[0].count > 0 ? [[f.ranges[0].startOffset, f.ranges[0].endOffset] as const] : [])), no);
+        ham.islevler[y] = [...new Set([...(ham.islevler[y] ?? []), ...adlar])];
+      }
+      ham.tamam = !eksik && Object.keys(ham.islevler).length > 0;
+      writeFileSync(dosya, JSON.stringify(ham));
+    } catch { /* kayit yarim: test hep kosar */ }
+  };
+}
+
 export async function programAc(giris = girisSayfasi(process.cwd()) ?? 'index.html', kok = process.cwd(), sureMs = TEST_PROGRAM_SURE_MS): Promise<AcikProgram> {
   const b = await tarayiciAc();
   if (typeof b === 'string') throw new Error(b);
@@ -325,6 +369,7 @@ export async function programAc(giris = girisSayfasi(process.cwd()) ?? 'index.ht
       hatalar.push(m); console.error(m); void b.close().catch(() => {});
     }, sureMs);
     sayac.unref();
+    const izBitir = await izBaslat(kok, sayfa);
     await sayfa.goto(adres(kok, giris));
     await sayfa.waitForTimeout(ACILIS_BEKLEME_MS);
     return {
@@ -340,7 +385,7 @@ export async function programAc(giris = girisSayfasi(process.cwd()) ?? 'index.ht
       },
       yaz: async (alan, deger) => { await sayfa.getByLabel(alan).or(sayfa.getByPlaceholder(alan)).or(sayfa.locator(`[name=${JSON.stringify(alan)}]`)).first().fill(deger); },
       yenile: async () => { await sayfa.goto(adres(kok, giris)); await sayfa.waitForTimeout(ACILIS_BEKLEME_MS); },
-      kapat: async () => { clearTimeout(sayac); await b.close(); },
+      kapat: async () => { clearTimeout(sayac); await izBitir(); await b.close(); },
     };
   } catch (e) {
     await b.close().catch(() => {});

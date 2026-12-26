@@ -77,6 +77,8 @@ export interface KosuSecenekleri {
   ciktiDosyasi: string;
   /** Dosyaya yazilacak en fazla bayt (disk korumasi). Varsayilan 5 MB. */
   enFazlaBayt?: number;
+  /** Komuta eklenen ortam degiskenleri. */
+  ortam?: Record<string, string>;
 }
 
 export interface KosuSonucu {
@@ -176,11 +178,11 @@ export function sanalOrtam(env: Record<string, string | undefined>, cwd: string)
   return null;
 }
 
-function baslat(k: CozulmusKomut, cwd: string): ChildProcess {
+function baslat(k: CozulmusKomut, cwd: string, ek?: Record<string, string>): ChildProcess {
   // Dogrulama, kullanicinin kendi ortamiyla kosar (sanal ortam, vekil sunucu, dil araclari ne gerektiriyorsa). Ortami suzmek bazi
   // projelerde testi sebebi gorunmeden kirar (2026-12-06 karari: gereksiz onlem yok). Tek istisna: Node'un test kosucusu alt sureclere
   // NODE_TEST_CONTEXT gecirir; ic ice "node --test" bunu gorunce kalan testte de 0 ile cikar (2026-11-20'de yakalandi).
-  const env: Record<string, string | undefined> = { ...process.env };
+  const env: Record<string, string | undefined> = { ...process.env, ...ek };
   delete env.NODE_TEST_CONTEXT;
   sanalOrtam(env, cwd);
   // Python Windows'ta boruya eski kod sayfasiyla (cp1254) yazar; ozet bozulur (izlek #17, Asama 63). Kullanici tanimladiysa ezilmez.
@@ -275,7 +277,7 @@ export function komutuCalistir(k: CozulmusKomut, s: KosuSecenekleri): Promise<Ko
 
     let cocuk: ChildProcess;
     try {
-      cocuk = baslat(k, s.cwd);
+      cocuk = baslat(k, s.cwd, s.ortam);
     } catch (e) {
       bitir(null, e instanceof Error ? e.message : String(e));
       return;

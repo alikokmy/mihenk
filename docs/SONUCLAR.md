@@ -2563,3 +2563,18 @@ başlamadı (`spawn ENAMETOOLONG`) ve mihenk bunu "eksik kalmadı" saydı. Kota,
 - **Yayın:** paketler açılış denemesinden geçti (45538334 ve 176780779 bayt), v0.16.12'nin zip'leri silindi, izlek'e kuruldu (doktor 0 sorun).
 - **Ölçüme takıldı (26 Aralık 13:06):** s0152 231. sırada, iş 581 yarıdayken durduruldu; iş aynı yerden sürecek. Sığmayan onarım elle üçe
   bölündü (12, 10 ve 9 test) ve planın önünde başladı. 109'un ölçümdeki etkisi buradan sayılır: önceki 16 saatte büyük grup çalışmadı.
+
+## Aşama 112 sonucu: eski testlerden yalnız değişen koda uğrayanlar koşar (2026-12-26)
+
+- **Neden:** s0152'de bir onarım işi 95-110 dakika sürdü; yapay zekâ bunun 33-55 dakikasıydı, kalanın çoğu eski testlerin yinelenmesi. Tam koşu
+  (275 test dosyası) yaklaşık 13 dakika. Oyun tek dosya olduğu için dosyaya göre seçim işe yaramaz.
+- **Değişiklik:** tarayıcı köprüsü test geçerken V8'in çalıştığını söylediği işlevleri kaydeder (`.mihenk/iz/`); `src/parca.ts` kaynağı acorn ile adlı
+  parçalara böler, `src/secim.ts` izindeki parça değişmeyen testi atlar. Yorum ve girinti sayılmaz. Yalnız ad ve işlev taşıyan tablo satır satır
+  izlenir. İzi olmayan test (dosya okuyan, süreç açan) program değişince koşar. Aralıklı koşu kuralı (94) kalan testler çoksa sürer.
+- **Ölçü (s0152, fotoğrafı duran 234 iş, 117 testin izi):** 55 iş programa hiç dokunmamış (0 test); 30 iş ortak kısmı değiştirmiş (hepsi); 145 iş
+  ortanca 3 işlev değiştirmiş. Her işten sonra hepsini koşmaya kıyasla koşumların %53'ü kalıyor. Süre kazancı ölçülmedi, sayı test adedidir.
+  Kayıt yazma ve yeni oyun başlatma her testin geçtiği işlevler; onlara dokunan iş testlerin çoğunu yine koşturur.
+- **Karşı görüş / sınır:** rastgele davranan programda o koşuda uğranmayan işlev, yalnız eklenen biçim satırının ya da dinleyicinin eskiyi bozması
+  kaçabilir. Son kabul bütün testleri koşar; ekran gezintisi her işten sonra sürer. Tarayıcı dışındaki programda seçim yalnız "program değişti mi"dir.
+- **Bağımlılık:** acorn 8.19.2 (MIT, bağımlılığı yok).
+- **Denetim:** `test/secim.test.ts` 3 test; seçim kapatılınca ve her şeyi atlayınca sürücü testi kırmızı. `npm test` 452/452. Sürüm 0.16.14.

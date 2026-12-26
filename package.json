@@ -1,6 +1,6 @@
 {
   "name": "mihenk",
-  "version": "0.16.13",
+  "version": "0.16.14",
   "description": "Kodlama ajanlari icin is defteri: kaydi tutar, kaniti kendisi denetler (MCP sunucusu)",
   "private": true,
   "type": "module",
@@ -22,6 +22,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/server": "^2.4.0",
+    "acorn": "8.19.2",
     "playwright-core": "1.66.1",
     "zod": "^4.6.7"
   },
