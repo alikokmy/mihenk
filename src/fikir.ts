@@ -11,6 +11,7 @@ import { projeYolu } from './proje-yolu.js';
 import { projeDosyalari } from './bekci.js';
 import { t } from './dil.js';
 import { kapsamMetni, nesneler, planlamaKos, type KapsamBasligi } from './kapsam.js';
+import { isOzetleri, ozetSiniri, tekrarlariAyikla } from './tekrar.js';
 import { oturumSorunu, type HazirlikKosusu } from './test-once.js';
 
 export interface OnerilenIs {
@@ -25,15 +26,15 @@ export interface OnerilenIs {
 
 /** Tek planlama oturumuna verilen kapsamin en cok uzunlugu (karakter); kalan basliklar sonraki oturuma kalir, hicbiri atilmaz. */
 const GRUP_SINIRI = 5000;
-/** Listede olan islerin planlama istemine giden ozetinin en cok uzunlugu (karakter). */
-const VAR_OLAN_SINIRI = 8000;
+/** Liste bu kadar isten kisaysa tekrar denetimi (tekrar.ts) yapilmaz. */
+const TEKRAR_ESIGI = 20;
 /** Fikrin ajana giden en cok uzunlugu (karakter). */
 const FIKIR_SINIRI = 4000;
 /** Is ajanina giden is listesi ozetinin en cok uzunlugu (karakter). */
 const BUTUN_LISTE_SINIRI = 6000;
 const TUR = /^[a-z0-9_-]{1,40}$/;
 
-export function fikirIstemi(fikir: string, dosyalar: readonly string[], kapsam: readonly KapsamBasligi[] = [], var_olan: readonly OnerilenIs[] = []): string {
+export function fikirIstemi(fikir: string, dosyalar: readonly string[], kapsam: readonly KapsamBasligi[] = [], var_olan: readonly OnerilenIs[] = [], ozetEnCok?: number): string {
   return [
     'Bu bir mihenk PLANLAMA adimidir. Hicbir dosya yazma ya da degistirme; yalniz plan cikar.',
     'Asagidaki fikri, bir yapay zeka kodlama aracinin tek tek yapabilecegi kucuk islere bol. Fikri yazan kisi kodlama bilmiyor.',
@@ -41,7 +42,7 @@ export function fikirIstemi(fikir: string, dosyalar: readonly string[], kapsam: 
     dosyalar.length ? `Projede su dosyalar var (ilk ${dosyalar.length}): ${dosyalar.join(', ')}` : 'Proje klasoru bos: is sifirdan baslar.',
     ...(kapsam.length ? [
       'KAPSAM (kullanici gordu ve onayladi; hepsi yapilacak, disina cikilmaz):', ...kapsamMetni(kapsam),
-      ...(var_olan.length ? ['Su isler zaten listede; onlari yineleme, yalniz yukaridaki basliklarin eksik islerini cikar:', var_olan.map((x) => `- ${x.soru.slice(0, 160)}`).join('\n').slice(-VAR_OLAN_SINIRI)] : []),
+      ...(var_olan.length ? ['Su isler zaten listede; onlari yineleme, yalniz yukaridaki basliklarin eksik islerini cikar:', isOzetleri(var_olan, ozetEnCok).map((x) => `- ${x}`).join('\n')] : []),
     ] : []),
     'Kurallar:',
     ...(kapsam.length ? [
@@ -51,7 +52,9 @@ export function fikirIstemi(fikir: string, dosyalar: readonly string[], kapsam: 
     ] : []),
     '- Is sayisinin siniri yok: ne gerekiyorsa ayri is yaz, kisa olsun diye birlestirme ya da atlama. Is sirayla yapilacak; her is tek basina bitirilip denetlenebilir olmali.',
     '- Her isin bittigi bir testle gosterilebilmeli (beklenti somut ve olculebilir olmali: "x yapilinca y gorulur").',
-    '- Isler tek bir programin parcalaridir. Ilk is programin acilan iskeletini kurar: giris ekrani ve otekilerin baglanacagi yerler. Sonraki her is kendi parcasini o programa baglar.',
+    var_olan.length
+      ? '- Isler tek bir programin parcalaridir. Programin iskeleti, giris ekrani ve temel verisi zaten listede: yeniden kurma, listede verilmis sayilari ve kurallari degistirme. Her is kendi parcasini o programa baglar.'
+      : '- Isler tek bir programin parcalaridir. Ilk is programin acilan iskeletini kurar: giris ekrani ve otekilerin baglanacagi yerler. Sonraki her is kendi parcasini o programa baglar.',
     '- Her beklenti bu bilgisayarda, kurulu olanla denenebilmeli: kurulu olmayan tarayici, baska isletim sistemi, telefon, baska bilgisayar ya da insan deneyi sart kosma. Denemek icin program indirmeyi gerektiren is yazma.',
     '- beklenti, kullanicinin giris ekranindan o ozellige nasil ulasip ne gorecegini de soyler (ekrani olan programda).',
     '- Fikirdeki her istek (sayilar, gorunum, verilmek istenen his dahil) en az bir isin beklentisinde somut olarak gecmeli; hicbirini atlama.',
@@ -112,7 +115,7 @@ export async function fikriBol(o: {
   /** Kullanicinin sectigi kapsam (Asama 93); bossa fikir dogrudan bolunur. */
   kapsam?: readonly KapsamBasligi[];
   kosucu: (tanim: AjanTanimi, istem: string, cwd: string) => Promise<HazirlikKosusu>;
-}): Promise<{ tamam: true; isler: OnerilenIs[]; acikta: string[]; acikta_neden?: string } | { tamam: false; neden: string }> {
+}): Promise<{ tamam: true; isler: OnerilenIs[]; acikta: string[]; acikta_neden?: string; tekrar?: number } | { tamam: false; neden: string }> {
   const fikir = o.fikir.trim();
   if (fikir.length < 10) return { tamam: false, neden: t('fk_kisa') };
   const dosyalar = planlamaDosyalari(o.kok);
@@ -121,12 +124,14 @@ export async function fikriBol(o: {
   const isler: OnerilenIs[] = [];
   const acikta: string[] = [];
   let sonSorun: string | null = null;
+  let oturum = 0;
   // Kapsam parca parca bolunur: ne baslik ne is sayisi sinirlidir. Isi cikmayan baslik sessizce dusmez, bir kez daha sorulur.
   let kalan = kapsam.map((b) => ({ b, deneme: 0 }));
   do {
     let boy = 0;
     const grup = kalan.filter((x, i) => (boy += kapsamMetni([x.b])[0]!.length) <= GRUP_SINIRI || i === 0);
-    const kosu = await planlamaKos(o.tanim, fikirIstemi(kisa, dosyalar, grup.map((x) => x.b), isler), o.kosucu);
+    oturum++;
+    const kosu = await planlamaKos(o.tanim, fikirIstemi(kisa, dosyalar, grup.map((x) => x.b), isler, ozetSiniri(o.tanim)), o.kosucu);
     const cikan = kosu.baslatma_hatasi ? null : baslikliAyikla(kosu.son_metin);
     if (!cikan) sonSorun = oturumSorunu(kosu, false);
     if (!cikan && !isler.length && !grup.some((x) => x.deneme === 0 && kapsam.length)) return { tamam: false, neden: kosu.baslatma_hatasi ? t('to_baslamadi', { hata: kosu.baslatma_hatasi }) : t('fk_ayiklanamadi') };
@@ -138,8 +143,10 @@ export async function fikriBol(o: {
     kalan = [...eksik.filter((x) => x.deneme < 2), ...kalan.filter((x) => !grup.includes(x))];
   } while (kalan.length);
   if (!isler.length) return { tamam: false, neden: t('fk_ayiklanamadi') };
+  // Birkac oturumda cikan uzun listede ayni program yeniden planlanmis olabilir (Asama 114).
+  const ayik = oturum > 1 && isler.length >= TEKRAR_ESIGI ? await tekrarlariAyikla({ isler, tanim: o.tanim, kosucu: o.kosucu }) : null;
   if (kapsam.length) kapsamYaz(o.kok, kisa, kapsam);
-  return { tamam: true, isler: isler.map((x) => ({ ...x, fikir: kisa })), acikta, ...(acikta.length && sonSorun ? { acikta_neden: sonSorun } : {}) };
+  return { tamam: true, isler: (ayik?.isler ?? isler).map((x) => ({ ...x, fikir: kisa })), acikta, ...(acikta.length && sonSorun ? { acikta_neden: sonSorun } : {}), ...(ayik?.atilan.length ? { tekrar: ayik.atilan.length } : {}) };
 }
 
 /** Fikirden cikan isin istemine giden butun: kullanicinin asil istegi, kardes isler ve parcayi programa baglama kurali (Asama 92). */

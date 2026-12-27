@@ -2596,3 +2596,19 @@ başlamadı (`spawn ENAMETOOLONG`) ve mihenk bunu "eksik kalmadı" saydı. Kota,
   koşuda `kesif.test.ts`'in bir testi ölçüm yükü altında 180 sn sınırını aştı; tek başına 37 sn, ikinci tam koşu 453/453.
 - **s0152'de görüldü (01:25):** sıradaki geçen iş (616) `index.html`'i 13,5 saat sonra yeniden commit'e aldı; dışarıda kalan oyun dosyası yok. Bu, elle onarılan
   kaydın sonucu; kesinti ardından başka iş çalışması ölçümde henüz yinelenmedi, onu kabul testi gösteriyor.
+
+## Aşama 114 sonucu: uzun plan aynı programı yeniden istemez (2026-12-27)
+
+- **Bulgu (olumsuz, s0152):** 530 işlik futbol planı aynı oyunu dört kez baştan istiyordu; açılış ekranı 1, 131, 247 ve 420. işlerde yeniden
+  kuruluyordu. Sayılar çelişiyordu: 1.200 kulüp ve 30.000 oyuncu, sonra 368 takım ve 9.200 oyuncu. 27 Aralık gecesi 135-138. işler oyuna ikinci bir
+  dünya ekledi. "530 işin şu kadarı" diye verilen ilerleme ve bitiş tahminleri bu yüzden yanıltıcıydı.
+- **Kök neden:** kapsam bölüm bölüm işlere ayrılırken istem listenin yalnız son 8.000 karakterini (yaklaşık 50 iş) gösteriyor, her bölüme de "ilk iş
+  iskeleti kurar" diyordu. Aşama 93'te yalnız birebir yinelenen işler atılmıştı; yakın anlamlı olanın kaldığı yazılmıştı.
+- **Değişiklik:** istem bütün işleri gösterir, uzun listede iş düşmez, özeti kısalır; ikinci bölümden sonra iskelet yeniden kurdurulmaz. Liste çıkınca
+  `src/tekrar.ts` 40'ar işlik parçalarla tekrarı arar: aynısını isteyen iş atılır, yeni yanı olanın yalnız o yanı kalır.
+- **Gerçek veride deneme (Haiku 5.5, planı çıkaran model):** 135-530 arası 396 işin 208'i atıldı, 71'i daraldı, 117'si olduğu gibi kaldı; 10 oturum,
+  13 dakika. Atılanların hepsine elle bakıldı: 352, 417 ve 515 tartışmalı, kalanı gerçekten tekrar. İlk denemede daralan işler soru biçiminde yazıldı
+  ("…var mı?"), istem düzeltildi.
+- **Karşı görüş / sınır:** yapay zekâ gerekli bir işi de atabilir; son kabul kapsamın bütün başlıklarını yine dener. Var olan listeler kendiliğinden
+  ayıklanmaz. Yirmi işten kısa ya da tek oturumda çıkan listede denetim yapılmaz.
+- **Denetim:** `test/tekrar.test.ts` 4 test; eski kırpma geri konunca birincisi, ayıklama kapatılınca dördüncüsü kırmızı. `npm test` 457/457. Sürüm 0.16.16.

@@ -513,6 +513,7 @@ export const METINLER = {
   p_kp_kaynak_yok: { tr: 'Web\'de arama yapılmadı; plan yapay zekânın bildiklerinden çıktı.', en: 'No web search was done; the plan comes from what the AI already knows.' },
   p_kp_eksik_arama: { tr: 'Eksik araması yarıda kaldı, liste tam olmayabilir. Neden: {neden}.', en: 'The search for missing topics stopped early; the list may be incomplete. Reason: {neden}.' },
   p_kp_doydu: { tr: 'Art arda {sayi} turda yeni temel başlık çıkmadığı için arama durdu; önemli ve ek öneriler hâlâ geliyordu, bulunanlar listede.', en: 'The search stopped after {sayi} rounds in a row found no new core topic; important and extra ideas were still coming, those found are in the list.' },
+  p_fk_tekrar: { tr: 'Başka bir işin aynısı olan {sayi} iş listeye alınmadı.', en: '{sayi} jobs that repeated another job were left out.' },
   p_kp_acikta_neden: { tr: 'Son hata: {neden}.', en: 'Last error: {neden}.' },
   p_kp_acikta: { tr: 'Şu başlıklar için iş çıkmadı, elle ekleyebilirsiniz: {liste}.', en: 'No job came out for these topics; you can add them by hand: {liste}.' },
   kp_ayiklanamadi: { tr: 'Yapay zekâ planı okunabilir biçimde vermedi; bir daha deneyin.', en: 'The AI did not return the plan in a readable form; try again.' },

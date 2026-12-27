@@ -297,7 +297,7 @@ async function listeCiz() {
     if (!f.tamam) return ileti(fikirIletisi, f.neden || '', true);
     if (f.kapsam) { kapsam = f.kapsam; kapsam.basliklar.forEach((b) => { b.secili = true; }); kapsamCiz(); return ileti(fikirIletisi, m('p_kp_hazir', { sayi: kapsam.basliklar.length }) + (f.eksik_arama ? ' ' + m('p_kp_eksik_arama', { neden: f.eksik_arama }) : f.doydu ? ' ' + m('p_kp_doydu', { sayi: f.doydu }) : ''), !!f.eksik_arama); }
     isler = isler.concat(f.isler); kapsam = null; kapsamCiz(); isleriCiz();
-    ileti(fikirIletisi, m('p_fk_eklendi', { sayi: f.isler.length }) + (f.acikta && f.acikta.length ? ' ' + m('p_kp_acikta', { liste: f.acikta.join(', ') }) + (f.acikta_neden ? ' ' + m('p_kp_acikta_neden', { neden: f.acikta_neden }) : '') : ''));
+    ileti(fikirIletisi, m('p_fk_eklendi', { sayi: f.isler.length }) + (f.tekrar ? ' ' + m('p_fk_tekrar', { sayi: f.tekrar }) : '') + (f.acikta && f.acikta.length ? ' ' + m('p_kp_acikta', { liste: f.acikta.join(', ') }) + (f.acikta_neden ? ' ' + m('p_kp_acikta_neden', { neden: f.acikta_neden }) : '') : ''));
   };
   const planla = async (govde, metin) => {
     const acik = (d) => { bol.disabled = !d; };
