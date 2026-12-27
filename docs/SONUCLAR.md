@@ -2612,3 +2612,10 @@ başlamadı (`spawn ENAMETOOLONG`) ve mihenk bunu "eksik kalmadı" saydı. Kota,
 - **Karşı görüş / sınır:** yapay zekâ gerekli bir işi de atabilir; son kabul kapsamın bütün başlıklarını yine dener. Var olan listeler kendiliğinden
   ayıklanmaz. Yirmi işten kısa ya da tek oturumda çıkan listede denetim yapılmaz.
 - **Denetim:** `test/tekrar.test.ts` 4 test; eski kırpma geri konunca birincisi, ayıklama kapatılınca dördüncüsü kırmızı. `npm test` 457/457. Sürüm 0.16.16.
+- **Yayın:** paketler açılış denemesinden geçti (45702427 ve 176945217 bayt), v0.16.15'in zip'leri silindi, izlek'e kuruldu (doktor 0 sorun).
+- **Ölçüme takıldı (27 Aralık 11:07):** düzeltilmiş istemle ikinci ayıklama 396 işin 191'ini attı, 93'ünü daralttı, 112'sini bıraktı; soru biçiminde
+  yazılan kalmadı. İlk denemede olduğu gibi kalan hiçbir iş atılmadı, ama iki koşunun kararları birebir aynı değil. s0152 planı 530'dan 339 işe indi;
+  ilk 134 iş aynı.
+- **s0152 geri alındı:** oyun iş 616'dan sonraki haline (01:25) döndü; 135-138. işlerden doğan 16 ek iş listeden çıktı. Gece ile sabahın yaklaşık 9
+  saatlik işi mihenk'in zararı sayılır; o hal oyunun deposunda `gece-27-aralik-ikinci-dunya` dalında duruyor. Kısıt: ön kayıtlı plan yolda değişti.
+  `bol` kolu 530 işlik ilk planla koşarsa aynı tekrarları yaşar; hangi planla koşacağı ölçüm bitince yazılır.
