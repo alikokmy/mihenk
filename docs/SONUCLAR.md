@@ -2639,6 +2639,10 @@ başlamadı (`spawn ENAMETOOLONG`) ve mihenk bunu "eksik kalmadı" saydı. Kota,
 - **Farkında olmadan yapılan değişiklik:** maç içinde yedeğe basınca onay ve geri alma olmadan değişiklik oluyor; dizilişi değiştirmek de aynı 5 haktan
   düşüyor. Kullanıcının gördüğü "2 değişiklik" bu ikisinden biri olabilir; hangisi olduğu bilinmiyor.
 - **Karar anında bilgi yok:** yedek listesinde yalnız numara, ad ve mevki var; güç ve form yok.
+- **Sezon düğmeye basarak geçiyor (aynı akşam eklendi):** kullanıcı transfer dönemini maçsız 4 hafta sandı; oyunda 1-4. haftalar hem transfer dönemi hem lig
+  haftası, bu ekranda söylenmiyor. Denendi: "Sonraki hafta" ve "Hızlı sonuç" dışında hiçbir şey yapmadan 38 hafta 76 tıklamayla bitti, oyun bir kez bile
+  durmadı. Sonucu var: "kolay" takım 14. oldu, hedef tutmadı, yönetim güveni 10 düştü. Plan da böyle istiyordu (iş 25: 'Sonraki hafta' ile maç oynanır);
+  hazırlık maçları planda 249. sırada, henüz yapılmadı.
 - **mihenk neden kaçırdı:** (1) 88 başlıklık kapsamda ekranlar arası gezinmeye ayrılmış başlık yok; istem alanın uzmanını soruyor, programı kullananı sormuyor.
   Araştırmada bulduğu kaynaklardan biri benzer oyunun menülerini "tangled mess" diye eleştiriyordu, kapsama geçmedi. (2) Denetçi ve ekran denetimi istenenin
   çalışıp çalışmadığına bakıyor; düğme en altta da olsa çalıştığı için geçiyor. Öneri: Aşama 120.
