@@ -2629,3 +2629,16 @@ başlamadı (`spawn ENAMETOOLONG`) ve mihenk bunu "eksik kalmadı" saydı. Kota,
   bozan 19 işin 2'si üçüncüde geçti, bu denemeler 5,9 saat aldı.
 - **Değişiklik kaydedilmeden geçen:** 21 iş, 9,5 saat (üst sınır: bir kısmı 110 ve 113'te düzelen sahiplik hatasından olabilir).
 - **Kısıt:** ölçüm sürüyor; sürüm yolda birkaç kez değişti; yakalanan kusurların gerçek olup olmadığına elle bakılmadı.
+
+### Kullanıcının ilk oynama geri bildirimi (2026-12-27; s0152 sürerken, oyunun `7df7214` hali)
+
+- **Genel:** "genel mantık ve kurgu çok daha iyi ilk versiyonlara göre. şu an bile 6 puanın üstünde" (önceki turda A oyununa 4,5 vermişti).
+  Kısıt: kullanıcı oyunun mihenk'le yapıldığını biliyordu ve sürüm ara haldir; puan kör değildir, ölçümün sonucu sayılmaz.
+- **Geri düğmesi en altta:** 1366x768'de bakılan 7 ekranın 5'inde ilk görünümde değil; kadro ekranı 6, transfer 3 ekran boyu. Planda gezinme işi yok.
+- **Top dışarı çıkınca oyun sürüyor:** şut auta gidince top doğrudan kaleciye geçiyor; taç, aut ve korner canlandırılmıyor. Planda da istenmemiş.
+- **Farkında olmadan yapılan değişiklik:** maç içinde yedeğe basınca onay ve geri alma olmadan değişiklik oluyor; dizilişi değiştirmek de aynı 5 haktan
+  düşüyor. Kullanıcının gördüğü "2 değişiklik" bu ikisinden biri olabilir; hangisi olduğu bilinmiyor.
+- **Karar anında bilgi yok:** yedek listesinde yalnız numara, ad ve mevki var; güç ve form yok.
+- **mihenk neden kaçırdı:** (1) 88 başlıklık kapsamda ekranlar arası gezinmeye ayrılmış başlık yok; istem alanın uzmanını soruyor, programı kullananı sormuyor.
+  Araştırmada bulduğu kaynaklardan biri benzer oyunun menülerini "tangled mess" diye eleştiriyordu, kapsama geçmedi. (2) Denetçi ve ekran denetimi istenenin
+  çalışıp çalışmadığına bakıyor; düğme en altta da olsa çalıştığı için geçiyor. Öneri: Aşama 120.
