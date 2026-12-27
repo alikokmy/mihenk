@@ -2619,3 +2619,13 @@ başlamadı (`spawn ENAMETOOLONG`) ve mihenk bunu "eksik kalmadı" saydı. Kota,
 - **s0152 geri alındı:** oyun iş 616'dan sonraki haline (01:25) döndü; 135-138. işlerden doğan 16 ek iş listeden çıktı. Gece ile sabahın yaklaşık 9
   saatlik işi mihenk'in zararı sayılır; o hal oyunun deposunda `gece-27-aralik-ikinci-dunya` dalında duruyor. Kısıt: ön kayıtlı plan yolda değişti.
   `bol` kolu 530 işlik ilk planla koşarsa aynı tekrarları yaşar; hangi planla koşacağı ölçüm bitince yazılır.
+
+### Aşama 115 ön sayımı (2026-12-27; s0152 sürerken, betimsel)
+
+- **Yöntem:** `surucu.jsonl`'de art arda iki olayın arası sonraki olaya yazıldı; liste başlangıçlarındaki boşluklar (11,4 saat) dışarıda. 158,8 saat.
+- **Saat:** ajan oturumu 51,3; denetçi ve eski testler 46,0 (kayıtta ayrılmıyor); neden arama 24,4; kabul testi hazırlığı 19,4; test uyarlama 6,2.
+- **Karşılığı:** 291 denetimin 84'ünde kusur; 267 hazırlığın 19'u olmadı; bozulan test sınıfları yeni 548, ölçü 373, önceden 181; 548 testin 34'ü uyarlandı.
+- **Deneme sayısı:** birincide 170, ikincide 74, üçüncüde 14 iş geçti; üçüncüye giren 32 iş geçmedi. İlk iki denemede aynı testleri (bütünüyle ya da kısmen)
+  bozan 19 işin 2'si üçüncüde geçti, bu denemeler 5,9 saat aldı.
+- **Değişiklik kaydedilmeden geçen:** 21 iş, 9,5 saat (üst sınır: bir kısmı 110 ve 113'te düzelen sahiplik hatasından olabilir).
+- **Kısıt:** ölçüm sürüyor; sürüm yolda birkaç kez değişti; yakalanan kusurların gerçek olup olmadığına elle bakılmadı.
